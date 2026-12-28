@@ -305,6 +305,9 @@ class Music {
             const auto& track = results[offset+i];
             std::snprintf(items[i].name, sizeof(items[i].name), "%s", track.title.c_str());
             std::snprintf(items[i].subtitle, sizeof(items[i].subtitle), "%s", track.artist.c_str());
+            // Whose picture the row shows: the song's, or a playlist of yours' first song's.
+            const std::string& song = track.isPlaylist ? track.imageUrl : track.id;
+            if (validTrackId(song)) std::snprintf(items[i].detail, sizeof(items[i].detail), "%s", song.c_str());
         }
         auto link = [&](const char* label) { // opens like a playlist; Y passes it by
             items.emplace_back();
@@ -344,6 +347,7 @@ class Music {
         player.stop();
         completed = false;
         releasedAt = 0;
+        reached = 0;
         if (&tracks != &queue) {
             // The queue holds 256: those around the chosen one, of a longer list.
             const size_t start = tracks.size() <= 256 ? 0
@@ -375,6 +379,7 @@ class Music {
 
     void advance(bool automatic) {
         if (queue.empty()) return;
+        refusals = 0;
         if (automatic && repeat == SwitubeRepeatMode_One) play(queue, index);
         else if (shuffle && queue.size() > 1)
             play(queue, (index + 1 + armGetSystemTick() % (queue.size()-1)) % queue.size());
@@ -386,6 +391,25 @@ class Music {
     void reopen(uint32_t at) {
         play(queue, index);
         if (at) player.seekTo(at);
+        reached = at;
+    }
+
+    // YouTube sorts its guests into groups, and refuses one of them every song
+    // (HTTP 403, seen 2026-12-28: about 4 in 10 guests). A guest lasts until the
+    // console restarts, so nothing played: the song again, as another guest.
+    // ponytail: a few tries; if every guest is refused some day, the error shows.
+    uint32_t reached = 0;  // how far the song got (the player forgets as it fails)
+    unsigned refusals = 0; // in a row
+    bool retryRefused(const std::string& error) {
+        if (queue.empty() || error.find("HTTP 403") == error.npos) return false;
+        if (++refusals > 6) {
+            refusals = 0;
+            return false;
+        }
+        nxlog::pushf("[stream] refused: another guest (%u)", refusals);
+        client.forgetVisitor();
+        reopen(reached);
+        return true;
     }
 
     // Y in the queue: a song to another place; the one playing keeps playing.
@@ -425,6 +449,7 @@ class Music {
         nxlog::pushf("[cmd] %d value=%u gen=%llu offset=%zu of %zu", static_cast<int>(msg.command),
                      static_cast<unsigned>(msg.value), static_cast<unsigned long long>(msg.generation),
                      offset, results.size());
+        refusals = 0;
         switch (msg.command) {
         case SwitubeIpcCommand_QueueOnlineTrack:
         case SwitubeIpcCommand_PlayOnlineTrack: {
@@ -632,7 +657,8 @@ public:
                     advance(true); // (repeat goes on even with auto-next off: One plays it again, All moves on and loops)
                 auto error = player.takeError();
                 if (error == "std::bad_alloc") error = outOfMemory();
-                if (!error.empty()) core.publishBrowseError(generation, error, milliseconds());
+                if (const auto at = player.getPositionMs()) reached = at;
+                if (!error.empty() && !retryRefused(error)) core.publishBrowseError(generation, error, milliseconds());
             } catch (const std::bad_alloc&) {
                 core.publishBrowseError(generation, outOfMemory(), milliseconds());
             } catch (const std::exception& e) {

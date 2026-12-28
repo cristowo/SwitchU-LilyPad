@@ -272,6 +272,15 @@ PinInfo Client::pinInfo() const {
     return m_pin;
 }
 
+bool cachePicture(const std::string& url, const std::function<bool()>& cancelled) {
+    const std::string path = ownCoverPath(url);
+    if (fileExists(path)) return true;
+    const auto bytes = themeshop::http::getBytes(url, {}, {}, cancelled);
+    if (!isJpeg(bytes) || bytes.size() > kMaxCoverBytes) return false;
+    writeFileAtomically(path, bytes);
+    return true;
+}
+
 std::vector<std::string> Client::takeFetched() {
     std::lock_guard lock(m_mutex);
     return std::exchange(m_fetched, {});
@@ -489,7 +498,8 @@ void Client::pollStatus() {
         switch (status.serviceState) {
             case 1: case 2: now.state = ServiceState::WaitingForCredentials; break;
             case 4: now.state = ServiceState::Ready; break;
-            case 5: case 6: now.state = ServiceState::NotRunning; break;
+            // 5 is an error (no connection, mostly): it tries again by itself.
+            case 6: now.state = ServiceState::NotRunning; break;
             default: now.state = ServiceState::Connecting; break;
         }
         now.hasTrack = (status.flags & kStatusFlagHasTrack) != 0;
@@ -500,6 +510,7 @@ void Client::pollStatus() {
         now.canSeek = (status.flags & kStatusFlagCanSeek) != 0;
         now.reloading = (status.flags & kStatusFlagReloading) != 0;
         now.refused = !m_target.youtube && (status.flags & kStatusFlagRefused) != 0;
+        now.codeSignIn = !m_target.youtube && (status.flags & kStatusFlagCodeSignIn) != 0;
         now.loading = now.hasTrack && status.playbackState == 1;
         if (m_target.youtube) {
             if (status.queueIndex != m_queueIndex || status.reserved0 != m_queueRevision)
@@ -585,10 +596,15 @@ void Client::pollBrowse() {
             entry.subtitle = boundedString(item.subtitle);
             entry.detail = boundedString(item.detail);
             entry.durationMs = item.durationMs;
-            // A collection's URI and picture, for pinning it. The official
-            // Switify rejects the commands: asked once, then never again.
-            if (m_pinCommands && !entry.track && item.kind != kBrowseKindSection) {
+            if (m_target.youtube) { // the song whose picture it shows
+                entry.imageUrl = ytlists::coverUrl(entry.detail);
+                entry.detail.clear();
+            }
+            // A row's picture, and a collection's URI for pinning it. The
+            // official Switify rejects the commands: asked once, then never again.
+            if (m_pinCommands && item.kind != kBrowseKindSection) {
                 for (const bool image : {false, true}) {
+                    if (!image && entry.track) continue;
                     IpcBrowseText text{};
                     const Result rc = serviceDispatchInOut(sessionOf(m_target),
                         static_cast<std::uint32_t>(image ? IpcCommand::GetBrowseItemImage
@@ -640,6 +656,7 @@ void Client::pollQueuePage() {
         entry.current = index == m_queueIndex;
         entry.name = boundedString(item.name);
         entry.subtitle = boundedString(item.subtitle);
+        entry.imageUrl = ytlists::coverUrl(boundedString(item.detail));
         entry.durationMs = item.durationMs;
         page.items.push_back(std::move(entry));
     }

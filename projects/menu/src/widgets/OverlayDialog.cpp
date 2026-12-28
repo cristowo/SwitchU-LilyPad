@@ -60,6 +60,7 @@ void OverlayDialog::buildWidgetTree() {
     m_buttonFocus.clear();
     m_titleLabel.reset();
     m_messageLabel.reset();
+    m_qrSpace.reset();
     m_buttonRow.reset();
 
     nxui::Font* titleFont = m_font;
@@ -108,9 +109,11 @@ void OverlayDialog::buildWidgetTree() {
     const float buttonStackH = stackButtons
         ? (kButtonH * btnCount + kButtonGap * (btnCount - 1))
         : kButtonH;
+    const float qrH = kQrPlate + (m_qrCaption.empty() ? 0.f : kQrCaptionH);
     m_panelH = kPanelPadY
              + (titleH > 0.f ? titleH + kTitleMsgGap : 0.f)
              + (msgH   > 0.f ? msgH   + kMsgBtnGap   : 0.f)
+             + (m_qr.valid ? qrH + kMsgBtnGap : 0.f)
              + buttonStackH
              + kPanelPadY;
 
@@ -154,6 +157,14 @@ void OverlayDialog::buildWidgetTree() {
         m_messageLabel->setRect({0, 0, contentW, msgH});
         m_messageLabel->setMarginBottom(kMsgBtnGap);
         addChild(m_messageLabel);
+    }
+
+    if (m_qr.valid) {
+        m_qrSpace = std::make_shared<nxui::Box>();
+        m_qrSpace->setRect({0, 0, contentW, qrH});
+        m_qrSpace->setMarginBottom(kMsgBtnGap);
+        m_qrSpace->setWireframeEnabled(false);
+        addChild(m_qrSpace);
     }
 
     const float btnW = stackButtons ? contentW : rowBtnW;
@@ -263,6 +274,7 @@ void OverlayDialog::buildUserSelect() {
     m_buttonFocus.clear();
     m_titleLabel.reset();
     m_messageLabel.reset();
+    m_qrSpace.reset();
     m_buttonRow.reset();
 
     int count = std::max(1, (int)m_users.size());
@@ -299,6 +311,7 @@ void OverlayDialog::buildDateTimeEditor() {
     m_buttonFocus.clear();
     m_titleLabel.reset();
     m_messageLabel.reset();
+    m_qrSpace.reset();
     m_buttonRow.reset();
 
     m_panelW = 760.f;
@@ -454,7 +467,11 @@ void OverlayDialog::show(const std::string& title,
                          const std::string& message,
                          std::vector<ButtonDef> buttons,
                          int initialSelected,
-                         CancelCallback onCancel) {
+                         CancelCallback onCancel,
+                         const switchu::qr::Code& qr,
+                         const std::string& qrCaption) {
+    m_qr = qr;
+    m_qrCaption = qrCaption;
     m_title   = title;
     m_message = message;
     m_buttons = std::move(buttons);
@@ -599,6 +616,7 @@ void OverlayDialog::buildTimezonePicker() {
     m_buttonFocus.clear();
     m_titleLabel.reset();
     m_messageLabel.reset();
+    m_qrSpace.reset();
     m_buttonRow.reset();
 
     m_panelW = 760.f;
@@ -1377,6 +1395,7 @@ void OverlayDialog::syncChildOpacities() {
 
     if (m_titleLabel)   applyStagger(m_titleLabel.get());
     if (m_messageLabel) applyStagger(m_messageLabel.get());
+    if (m_qrSpace)      applyStagger(m_qrSpace.get());
     for (int bi = 0; bi < (int)m_btnWidgets.size(); ++bi) {
         applyStagger(m_btnWidgets[(size_t)bi].get());
         const bool hideLabel = bi < (int)m_buttons.size()
@@ -1650,6 +1669,30 @@ void OverlayDialog::renderGlassPanel(nxui::Renderer& ren,
                                radius, 1.5f);
 }
 
+void OverlayDialog::renderQr(nxui::Renderer& ren) {
+    const nxui::Rect space = m_qrSpace->rect();
+    const float alpha = m_qrSpace->opacity();
+    const nxui::Rect plate{space.x + (space.width - kQrPlate) * 0.5f, space.y, kQrPlate, kQrPlate};
+    // Dark on white in every theme: phones want it that way round.
+    ren.drawRoundedRect(plate, nxui::Color(1.f, 1.f, 1.f, alpha), 12.f);
+    const nxui::Color dark(0.f, 0.f, 0.f, alpha);
+    for (int y = 0; y < switchu::qr::kSide; ++y)
+        for (int x = 0; x < switchu::qr::kSide; ++x) {
+            const int first = x;
+            while (x < switchu::qr::kSide && m_qr.at(x, y)) ++x;
+            if (x > first) // a run at a time: no seams inside it
+                ren.drawRect({plate.x + (first + 4) * kQrModule, plate.y + (y + 4) * kQrModule,
+                              (x - first) * kQrModule, kQrModule}, dark);
+        }
+    if (m_font && !m_qrCaption.empty()) {
+        const nxui::Vec2 size = m_font->measure(m_qrCaption);
+        const nxui::Color ink = m_theme ? m_theme->textPrimary : nxui::Color::white();
+        ren.drawText(m_qrCaption, {space.x + (space.width - size.x) * 0.5f,
+                                   plate.y + kQrPlate + (kQrCaptionH - size.y) * 0.5f + 4.f},
+                     m_font, ink.withAlpha(ink.a * alpha), 1.f);
+    }
+}
+
 void OverlayDialog::render(nxui::Renderer& ren) {
     if (!m_active && !m_animatingOut) return;
 
@@ -1669,6 +1712,7 @@ void OverlayDialog::render(nxui::Renderer& ren) {
     } else {
         for (auto& c : children())
             c->render(ren);
+        if (m_qrSpace) renderQr(ren);
         // Centered icon + label group (Label child is hidden when icon is set).
         if (m_iconFont && m_iconFont->valid()) {
             constexpr float kIconSlot = 22.f;

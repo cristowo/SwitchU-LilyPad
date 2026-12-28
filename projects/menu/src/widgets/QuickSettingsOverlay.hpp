@@ -92,6 +92,18 @@ public:
         // the player hides them and turns the page past its ends. -1: none.
         int pagePrev = -1, pageNext = -1;
         std::string pageLabel; // which page of how many: "2/8", "3/4+" (more to come)
+        // What the player draws of each title (parallel to playlistTitles).
+        struct Row {
+            std::string name, detail; // two lines, or one
+            std::string note;         // at its end: how long, how many
+            std::string picture;      // a URL (onMusicPicture); none: its icon, or its number
+            std::uint32_t icon = 0;
+        };
+        std::vector<Row> rows;
+        bool menu = false;       // a service's menu: its first row is the search field
+        std::string listAction;  // with listStatus: what A does about it
+        bool listBusy = false;   // it is on its way
+        std::string timer;       // what is left of the sleep timer; empty: off
         // The playlist vectors were left empty because the list did not change.
         bool listUnchanged = false;
     };
@@ -127,7 +139,10 @@ public:
         std::function<std::vector<uint8_t>()> onMusicQueryCoverArt;
         /// The player: X searches (streaming sources); the bars (32 levels).
         std::function<void()> onMusicSearch;
+        // A row's picture, once it is here (asking for it is what fetches it).
+        std::function<const nxui::Texture*(const std::string& url)> onMusicPicture;
         std::function<void(int row)> onMusicRowAction; // Y, when rowAction says what
+        std::function<void(const nxui::Rect& anchor)> onMusicTimer; // its choices, by the moon
         // Something on top (the keyboard): its taps are not "outside the panel".
         std::function<bool()> isCovered;
         std::function<const float*()> onMusicBars;
@@ -236,16 +251,29 @@ private:
     void playerTouch(nxui::Input& input);
     void playerCursor(float duration);
     void renderPlayer(nxui::Renderer& ren);
+    bool playerTall() const { return m_canvasW < 1000.f; } // the console upright: the list under the song
+    // The list is a message instead: a page loading, or one that failed.
+    enum class PlayerNotice { None, Loading, Error };
+    PlayerNotice playerNotice() const;
+    MusicUiState::Row playerRow(int index) const;
+    int playerStartRow() const; // where a list opens: its song, or past the search field
+    void playerTurnPage(int dy);
+    std::string playerBackLabel() const;
+    nxui::Rect playerBackRect() const;    // B, beside the title
+    nxui::Rect playerHeadingRect() const; // the page's name
+    nxui::Rect playerSearchRect() const;  // X, at its other end (empty: not here)
     nxui::Rect playerCard() const;
     nxui::Rect playerButtonRect(int col) const;
     nxui::Rect playerProgressRect() const;
     nxui::Rect playerVolumeRect() const;
+    nxui::Rect playerTimerRect() const; // the moon, at the volume's end
     nxui::Rect playerListRect() const;
     nxui::Rect playerRowRect(int row) const;
     nxui::Rect playerSourceRect(int segment) const;
     bool m_player = false;
     int m_playerZone = PlayerButtons;
     int m_playerRow = 0;
+    float m_playerRowH = 52.f; // by what the rows show (syncMusicFromCallbacks)
     float m_playerScroll = 0.f;
     // The chosen row's title and how long the cursor has rested on it: a long
     // one scrolls after kMarqueeDelay (QuickSettingsPlayer.cpp).

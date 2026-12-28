@@ -4,6 +4,7 @@
 #include <functional>
 #include <list>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace themeshop::http {
@@ -35,6 +36,10 @@ void getMany(const std::vector<std::string>& urls,
 std::string getText(const std::string& url,
                     const std::list<std::string>& headers = {},
                     const AbortCheck& shouldAbort = {});
+
+/// Sends a form once, with no second try. The status and the body, also of an
+/// error (OAuth answers "not yet" with a 400); 0 when nothing came back.
+std::pair<long, std::string> postForm(const std::string& url, const std::string& form);
 
 /// Fetch current UTC unix time from public HTTPS Date headers.
 /// Uses relaxed TLS verification so a badly wrong console clock can still

@@ -25,7 +25,7 @@
     "library": "A könyvtárad",
     "load_failed": "Nem sikerült betölteni az oldalt",
     "not_installed": "A Switify nincs telepítve",
-    "not_installed_desc": "Telepítsd a Switify overlayt és a háttérszolgáltatását a Spotify itteni lejátszásához.",
+    "not_installed_desc": "Töltsd le a Switify-LilyPad.zip fájlt innen: github.com/cristowo/Switify, csomagold ki az SD-kártya gyökerébe, és indítsd újra a konzolt.",
     "not_running": "A Switify nem fut",
     "nothing": "Nem szól semmi",
     "press_a": "Indítás az A gombbal",
@@ -38,7 +38,16 @@
     "start": "Indítás",
     "start_desc": "A Switify háttérszolgáltatása elindul, és játék közben is szól a Spotify. A Switify overlayből leállítható.",
     "start_title": "Elindítod a Switifyt?",
-    "starting": "A Switify indítása..."
+    "starting": "A Switify indítása...",
+    "signin_title": "Bejelentkezés a Spotifyba",
+    "signin_asking": "Kód kérése a Spotifytól...",
+    "signin_scan": "Olvasd be a QR-kódot a telefonoddal, vagy nyisd meg a spotify.com/pair oldalt, és írd be az alatta lévő kódot.",
+    "signin_joining": "Kód elfogadva. Csatlakozás a Spotifyhoz...",
+    "signin_done": "Bejelentkezve. A Spotify készen áll.",
+    "signin_failed": "A Spotify nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra.",
+    "signin_sd": "A bejelentkezést nem sikerült menteni az SD-kártyára.",
+    "signin_expired": "A kódot elutasították, vagy lejárt. Kérj újat.",
+    "signin": "Bejelentkezés"
   },
   "lockscreen": {
     "music_volume": "ZL + jobb kar: hangerő",
@@ -634,7 +643,9 @@
       "unlock_animation_desc": "Hogyan térnek vissza az ikonok feloldáskor. Animációval a zárolási képernyőn csak a téma háttere látszik.",
       "lock_screen": "Zárolási képernyő",
       "saver_pauses_music": "Zene szüneteltetése zároláskor",
-      "saver_pauses_music_desc": "Bekapcsolt akkumulátorkímélővel. Kikapcsolva a „Zene kikapcsolt képernyővel” alatt választott források tovább szólnak, és több energiát fogyasztanak."
+      "saver_pauses_music_desc": "Bekapcsolt akkumulátorkímélővel. Kikapcsolva a „Zene kikapcsolt képernyővel” alatt választott források tovább szólnak, és több energiát fogyasztanak.",
+      "spotify_signin": "Bejelentkezés",
+      "spotify_signin_desc": "Kóddal a telefonodon, a Switify alkalmazás nélkül. Fiókváltáshoz is."
     },
     "theme": {
       "builtin_readonly": "A beépített előbeállítások nem törölhetők."
@@ -1623,7 +1634,32 @@
     "search_songs": "Dalok keresése",
     "page": "Oldal",
     "page_next": "Következő",
-    "title": "Zene"
+    "title": "Zene",
+    "about": {
+      "queue": "Ami ezután szól",
+      "current": "A most szóló lista dalai",
+      "library": "Lejátszási listáid és podcastjaid",
+      "home": "Legutóbbiak és neked szólók",
+      "saved": "Amiket elmentettél",
+      "hits": "Amit a legtöbben hallgatnak",
+      "find": "Találj újakat, és mentsd el"
+    },
+    "pages": {
+      "resume": "Folytatás",
+      "recent": "Nemrég hallgatott",
+      "yours": "Lejátszási listáid",
+      "saved": "Listák és kedvelt dalok",
+      "podcasts": "Podcastok"
+    },
+    "timer": {
+      "title": "Elalvási időzítő",
+      "off": "Ki",
+      "min": "perc",
+      "song": "A dal végén",
+      "sleep": "Utána alvó mód",
+      "yes": "Igen",
+      "no": "Nem"
+    }
   },
   "medals": {
     "tab_games": "Játékok",

@@ -579,7 +579,9 @@
       "lock_mode_bars_desc": "Its bars, its name and small cover, and controls on L, R and ZR.",
       "lock_mode_cover_desc": "Its cover in the middle, on the player below, over the bars. Not with a password, which needs the middle.",
       "saver_pauses_music": "Pause Music When Locking",
-      "saver_pauses_music_desc": "With the battery saver on. Turned off, the sources chosen in “Music With the Screen Off” keep playing, and use more battery."
+      "saver_pauses_music_desc": "With the battery saver on. Turned off, the sources chosen in “Music With the Screen Off” keep playing, and use more battery.",
+      "spotify_signin": "Sign in",
+      "spotify_signin_desc": "With a code on your phone, without the Switify app. Also to change the account."
     },
     "theme": {
       "builtin_readonly": "Built-in presets cannot be deleted."
@@ -1362,7 +1364,7 @@
   "switify": {
     "refused": "Spotify won't send the sound. Trying again...",
     "not_installed": "Switify is not installed",
-    "not_installed_desc": "Install the Switify overlay and its background service to play Spotify here.",
+    "not_installed_desc": "Download Switify-LilyPad.zip from github.com/cristowo/Switify, extract it to the root of the SD card and restart the console.",
     "not_running": "Switify is not running",
     "press_play": "Press Play to start it",
     "press_a": "Press A to start it",
@@ -1381,7 +1383,16 @@
     "search": "Search...",
     "search_title": "Search Spotify",
     "loading": "Loading...",
-    "load_failed": "Could not load this page"
+    "load_failed": "Could not load this page",
+    "signin_title": "Sign in to Spotify",
+    "signin_asking": "Asking Spotify for a code...",
+    "signin_scan": "Scan the QR with your phone, or go to spotify.com/pair and type the code below it.",
+    "signin_joining": "Code accepted. Connecting to Spotify...",
+    "signin_done": "Signed in. Spotify is ready to play.",
+    "signin_failed": "Spotify could not be reached. Check the connection and try again.",
+    "signin_sd": "The sign-in could not be saved on the SD card.",
+    "signin_expired": "The code was refused or ran out of time. Ask for a new one.",
+    "signin": "Sign in"
   },
   "calendar": {
     "day_month_year": "%m %d, %y",
@@ -1403,7 +1414,32 @@
     "page": "Page",
     "page_prev": "Previous",
     "page_next": "Next",
-    "title": "Music"
+    "title": "Music",
+    "about": {
+      "queue": "What plays next",
+      "current": "Every song of the one that is playing",
+      "library": "Your playlists and podcasts",
+      "home": "Recent, and made for you",
+      "saved": "The ones you saved",
+      "hits": "What people are playing",
+      "find": "Find new ones and save them"
+    },
+    "pages": {
+      "resume": "Jump back in",
+      "recent": "Recently played",
+      "yours": "Your playlists",
+      "saved": "Playlists and liked songs",
+      "podcasts": "Podcasts"
+    },
+    "timer": {
+      "title": "Sleep timer",
+      "off": "Off",
+      "min": "min",
+      "song": "When this song ends",
+      "sleep": "Then, sleep mode",
+      "yes": "Yes",
+      "no": "No"
+    }
   },
   "ytmusic": {
     "playlists": "Playlists",

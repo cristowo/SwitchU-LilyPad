@@ -95,6 +95,11 @@ public:
     bool  isPlaying() const { return m_playing.load(); }
     bool  isPaused() const { return m_paused; }
 
+    // The timer's "when this song ends": the next one waits, paused, and this
+    // is false again. (Skipping by hand does not count.)
+    void setPauseAtSongEnd(bool pause) { m_pauseAtSongEnd = pause; }
+    bool pauseAtSongEnd() const { return m_pauseAtSongEnd; }
+
     void setMusicFade(float fade);
     float musicFade() const { return m_musicFade; }
 
@@ -202,6 +207,7 @@ private:
     std::atomic<bool> m_seekWorkerDone{false};
     bool  m_seekWorkerActive = false;
     std::atomic<bool> m_playing{false};
+    bool m_pauseAtSongEnd = false;
     bool m_resumeExact = false; // paused in place: play() continues the same stream
     bool  m_paused = false;
     bool  m_shuffle = false;

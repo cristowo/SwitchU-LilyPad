@@ -103,6 +103,7 @@ struct AppConfig {
     // Sleep requests only turn the backlight off while music plays.
     int   screenOffMusicSources = 0;
     bool  musicKeepsAwake = true; // no auto-sleep while music plays
+    bool  musicTimerSleeps = false; // the music's timer puts the console to sleep too
     int   lockAlbumSources = 0;   // the album lock screen: cover, spinning record
     int   lockMusicModel = 2;     // what it shows: widgets::MusicStyle, but the cover alone
     // Plays on the lock screen and shows nothing of the song. A source has this

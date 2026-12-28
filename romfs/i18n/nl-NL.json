@@ -361,7 +361,9 @@
       "shutdown": "Uitschakelen",
       "sleep_now": "Slaapstand",
       "saver_pauses_music": "Muziek pauzeren bij vergrendelen",
-      "saver_pauses_music_desc": "Met batterijbesparing aan. Uitgeschakeld blijven de bronnen uit ‘Muziek met scherm uit’ spelen, wat meer batterij kost."
+      "saver_pauses_music_desc": "Met batterijbesparing aan. Uitgeschakeld blijven de bronnen uit ‘Muziek met scherm uit’ spelen, wat meer batterij kost.",
+      "spotify_signin": "Inloggen",
+      "spotify_signin_desc": "Met een code op je telefoon, zonder de Switify-app. Ook om van account te wisselen."
     },
     "theme": {
       "builtin_readonly": "Ingebouwde voorinstellingen kunnen niet worden verwijderd."
@@ -1392,7 +1394,7 @@
   "switify": {
     "refused": "Spotify stuurt geen geluid. Opnieuw proberen...",
     "not_installed": "Switify is niet geïnstalleerd",
-    "not_installed_desc": "Installeer de Switify-overlay en de achtergronddienst om hier Spotify te luisteren.",
+    "not_installed_desc": "Download Switify-LilyPad.zip van github.com/cristowo/Switify, pak het uit in de hoofdmap van de SD-kaart en herstart de console.",
     "not_running": "Switify is niet actief",
     "press_play": "Druk op Afspelen om het te starten",
     "press_a": "Druk op A om het te starten",
@@ -1411,7 +1413,16 @@
     "search": "Zoeken...",
     "search_title": "Zoeken op Spotify",
     "loading": "Laden...",
-    "load_failed": "Deze pagina kon niet worden geladen"
+    "load_failed": "Deze pagina kon niet worden geladen",
+    "signin_title": "Inloggen bij Spotify",
+    "signin_asking": "Code aanvragen bij Spotify...",
+    "signin_scan": "Scan de QR met je telefoon, of ga naar spotify.com/pair en typ de code eronder.",
+    "signin_joining": "Code geaccepteerd. Verbinden met Spotify...",
+    "signin_done": "Ingelogd. Spotify is klaar.",
+    "signin_failed": "Spotify is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
+    "signin_sd": "De aanmelding kon niet op de SD-kaart worden opgeslagen.",
+    "signin_expired": "De code is geweigerd of verlopen. Vraag een nieuwe aan.",
+    "signin": "Inloggen"
   },
   "calendar": {
     "day_month_year": "%d %m %y",
@@ -1437,7 +1448,32 @@
     "page": "Pagina",
     "page_prev": "Vorige",
     "page_next": "Volgende",
-    "title": "Muziek"
+    "title": "Muziek",
+    "about": {
+      "queue": "Wat hierna speelt",
+      "current": "Alle nummers van wat nu speelt",
+      "library": "Je playlists en podcasts",
+      "home": "Recent en voor jou",
+      "saved": "Die je hebt bewaard",
+      "hits": "Wat veel wordt gespeeld",
+      "find": "Vind nieuwe en bewaar ze"
+    },
+    "pages": {
+      "resume": "Verder luisteren",
+      "recent": "Onlangs gespeeld",
+      "yours": "Jouw playlists",
+      "saved": "Playlists en nummers die je leuk vindt",
+      "podcasts": "Podcasts"
+    },
+    "timer": {
+      "title": "Slaaptimer",
+      "off": "Uit",
+      "min": "min",
+      "song": "Als dit nummer eindigt",
+      "sleep": "Daarna slaapstand",
+      "yes": "Ja",
+      "no": "Nee"
+    }
   },
   "ytmusic": {
     "playlists": "Afspeellijsten",

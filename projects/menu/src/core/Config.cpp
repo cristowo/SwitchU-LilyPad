@@ -173,6 +173,7 @@ bool AppConfig::load() {
     readJsonOpt(j, "lockShapes", lockShapes);
     sourcesOf("screenOffMusicSources", "screenOffMusic", screenOffMusicSources);
     readJsonOpt(j, "musicKeepsAwake", musicKeepsAwake);
+    readJsonOpt(j, "musicTimerSleeps", musicTimerSleeps);
     {
         int legacyStyle = 0; // the build before had one style for both
         readJsonOpt(j, "lockStyle", legacyStyle);
@@ -579,6 +580,7 @@ bool AppConfig::save() const {
     j["lockShapes"] = lockShapes;
     j["screenOffMusicSources"] = screenOffMusicSources;
     j["musicKeepsAwake"] = musicKeepsAwake;
+    j["musicTimerSleeps"] = musicTimerSleeps;
     j["lockAlbumSources"] = lockAlbumSources;
     j["lockMusicModel"] = lockMusicModel;
     j["lockHiddenSources"] = lockHiddenSources;

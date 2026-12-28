@@ -1,4 +1,5 @@
 #include <switchu/control_cache.hpp>
+#include <switchu/music_timer.hpp>
 #include "WiiUMenuApp.hpp"
 #include "settings/ShellRows.hpp"
 #include "CoverColor.hpp"
@@ -594,6 +595,7 @@ void WiiUMenuApp::setStartupStatus(const switchu::smi::SystemStatus& status, boo
     m_consoleBoot = consoleBoot;
     m_launcher.setStartupStatus(status.suspended_app_id, status.app_running);
     m_startupFailure = status.last_failure;
+    applyMusicTimer(status.music_timer);
     m_fastReturnRequested = fastReturn || status.suspended_app_id != 0;
     m_lockScreenOnStart = lockScreen;
     // HOME (or wake) straight out of a title, not a return from Album & co.
@@ -1822,6 +1824,7 @@ void WiiUMenuApp::onDestroy() {
     // only then shut down HTTP, Bluetooth, accessibility and audio.
     m_iconStreamer.cancelPending();
     m_stopEmptyingTrash = true;
+    if (m_musicPictureJob) m_musicPictureJob->cancelled = true;
     if (m_recentWidgetAssetDecode)
         m_recentWidgetAssetDecode->cancelled.store(true);
     for (auto& job : m_gameArtworkJobs)
@@ -9958,6 +9961,8 @@ void WiiUMenuApp::enterSystemSleep() {
     m_screenOff = false;
     app().setRenderEnabled(true);
     m_systemAsleep = true;
+    applyMusicTimer(switchu::musictimer::kOff);
+    m_musicTimerSleep = 0.f;
     DebugLog::log("[power] console sleeping: frames stopped, music paused");
 
     // Theme Shop preview workers (especially Icons HSL scrubbing) must not keep
@@ -10180,7 +10185,7 @@ void WiiUMenuApp::updateLockScreen(float dt) {
     }
 
     auto& input = app().input();
-    // These three are the player's while its card is up, not part of the unlock.
+    // These four are the player's while its card is up, not part of the unlock.
     const bool musicControls = m_lockMusicShown && m_lockTask == LockTask::Unlock;
     if (musicControls) {
         if (input.isDown(nxui::Button::ZR)) {
@@ -10193,12 +10198,13 @@ void WiiUMenuApp::updateLockScreen(float dt) {
             m_lockMusicKeep = true;
         }
     }
-    // The right stick moves what plays; with ZL held, the volume.
+    // ZL and the right stick: the volume, in every look. The stick alone moves
+    // what plays, where it is in 3D.
     const bool deckControls = musicControls && lockMusic3d();
     {
         nxui::Vec2 stick{input.rightStickX(), input.rightStickY()};
         const bool screenOn = !m_screenOff && !m_sleepPrepare;
-        if (deckControls && screenOn && input.isHeld(nxui::Button::ZL)) {
+        if (musicControls && screenOn && input.isHeld(nxui::Button::ZL)) {
             if (std::fabs(stick.y) > 0.3f) {
                 setMusicVolume(std::clamp(musicVolume() + stick.y * dt * 0.6f, 0.f, 1.f));
                 m_lockIdleTimer = 0.f;
@@ -10229,9 +10235,7 @@ void WiiUMenuApp::updateLockScreen(float dt) {
     } else {
         for (nxui::Button button : kLockButtons) {
             if (musicControls && (button == nxui::Button::ZR || button == nxui::Button::L
-                                  || button == nxui::Button::R))
-                continue;
-            if (deckControls && button == nxui::Button::ZL)
+                                  || button == nxui::Button::R || button == nxui::Button::ZL))
                 continue;
             if (input.isDown(button)) {
                 // One-press mode is A only, so a stray button does not unlock.
@@ -12688,6 +12692,9 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
                 // react: stop presenting, pause the music and park the frame
                 // work before the console stops responding.
                 enterSystemSleep();
+                break;
+            case switchu::smi::MenuMessage::MusicTimerEnded:
+                musicTimerEnded();
                 break;
             case switchu::smi::MenuMessage::ScreenOff:
                 enterScreenOff();

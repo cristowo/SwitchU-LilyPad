@@ -576,7 +576,9 @@
       "shutdown": "Éteindre",
       "sleep_now": "Veille",
       "saver_pauses_music": "Mettre la musique en pause au verrouillage",
-      "saver_pauses_music_desc": "Avec l'économie de batterie activée. Désactivé, les sources choisies dans « Musique écran éteint » continuent et consomment plus de batterie."
+      "saver_pauses_music_desc": "Avec l'économie de batterie activée. Désactivé, les sources choisies dans « Musique écran éteint » continuent et consomment plus de batterie.",
+      "spotify_signin": "Se connecter",
+      "spotify_signin_desc": "Avec un code sur ton téléphone, sans l'app Switify. Aussi pour changer de compte."
     },
     "theme": {
       "builtin_readonly": "Les presets intégrés ne peuvent pas être supprimés."
@@ -1418,7 +1420,7 @@
   "switify": {
     "refused": "Spotify n'envoie pas le son. Nouvel essai...",
     "not_installed": "Switify n'est pas installé",
-    "not_installed_desc": "Installez l'overlay Switify et son service en arrière-plan pour écouter Spotify ici.",
+    "not_installed_desc": "Téléchargez Switify-LilyPad.zip sur github.com/cristowo/Switify, extrayez-le à la racine de la carte SD et redémarrez la console.",
     "not_running": "Switify n'est pas lancé",
     "press_play": "Appuyez sur Lecture pour le lancer",
     "press_a": "Appuyez sur A pour le lancer",
@@ -1437,7 +1439,16 @@
     "search": "Rechercher...",
     "search_title": "Rechercher sur Spotify",
     "loading": "Chargement...",
-    "load_failed": "Impossible de charger cette page"
+    "load_failed": "Impossible de charger cette page",
+    "signin_title": "Se connecter à Spotify",
+    "signin_asking": "Demande d'un code à Spotify...",
+    "signin_scan": "Scanne le QR avec ton téléphone, ou va sur spotify.com/pair et saisis le code en dessous.",
+    "signin_joining": "Code accepté. Connexion à Spotify...",
+    "signin_done": "Connecté. Spotify est prêt.",
+    "signin_failed": "Impossible de joindre Spotify. Vérifie la connexion et réessaie.",
+    "signin_sd": "La connexion n'a pas pu être enregistrée sur la carte SD.",
+    "signin_expired": "Le code a été refusé ou a expiré. Demandes-en un nouveau.",
+    "signin": "Se connecter"
   },
   "calendar": {
     "day_month_year": "%d %m %y",
@@ -1463,7 +1474,32 @@
     "page": "Page",
     "page_prev": "Précédente",
     "page_next": "Suivante",
-    "title": "Musique"
+    "title": "Musique",
+    "about": {
+      "queue": "Ce qui suit",
+      "current": "Les titres de celle en cours",
+      "library": "Tes playlists et podcasts",
+      "home": "Récents et faits pour toi",
+      "saved": "Celles que tu as gardées",
+      "hits": "Ce qui s'écoute le plus",
+      "find": "Trouves-en et garde-les"
+    },
+    "pages": {
+      "resume": "Reprendre l'écoute",
+      "recent": "Écoutés récemment",
+      "yours": "Tes playlists",
+      "saved": "Playlists et titres likés",
+      "podcasts": "Podcasts"
+    },
+    "timer": {
+      "title": "Minuterie",
+      "off": "Non",
+      "min": "min",
+      "song": "À la fin de ce titre",
+      "sleep": "Puis mode veille",
+      "yes": "Oui",
+      "no": "Non"
+    }
   },
   "ytmusic": {
     "playlists": "Playlists",

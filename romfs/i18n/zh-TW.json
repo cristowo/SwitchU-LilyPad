@@ -25,7 +25,7 @@
     "library": "音樂庫",
     "load_failed": "無法載入此頁面",
     "not_installed": "未安裝 Switify",
-    "not_installed_desc": "請安裝 Switify 外掛及其背景服務，以在此播放 Spotify。",
+    "not_installed_desc": "從 github.com/cristowo/Switify 下載 Switify-LilyPad.zip，解壓縮到 SD 卡根目錄，然後重新啟動主機。",
     "not_running": "Switify 未執行",
     "nothing": "沒有正在播放的內容",
     "press_a": "按 A 啟動",
@@ -38,7 +38,16 @@
     "start": "啟動",
     "start_desc": "Switify 的背景服務將啟動，遊戲時也會繼續播放 Spotify。可在 Switify 外掛中停止。",
     "start_title": "啟動 Switify？",
-    "starting": "正在啟動 Switify..."
+    "starting": "正在啟動 Switify...",
+    "signin_title": "登入 Spotify",
+    "signin_asking": "正在向 Spotify 取得代碼...",
+    "signin_scan": "用手機掃描 QR 碼，或開啟 spotify.com/pair 並輸入下方的代碼。",
+    "signin_joining": "代碼已通過，正在連線 Spotify...",
+    "signin_done": "已登入，Spotify 可以播放了。",
+    "signin_failed": "無法連線 Spotify。請檢查網路後重試。",
+    "signin_sd": "無法將登入資訊儲存到 SD 卡。",
+    "signin_expired": "代碼被拒絕或已過期，請重新取得。",
+    "signin": "登入"
   },
   "lockscreen": {
     "music_volume": "ZL + 右搖桿：音量",
@@ -634,7 +643,9 @@
       "sleep_now": "睡眠",
       "lock_screen": "鎖定畫面",
       "saver_pauses_music": "鎖定時暫停音樂",
-      "saver_pauses_music_desc": "省電模式開啟時生效。關閉後，「關閉螢幕播放音樂」中選擇的來源會繼續播放，耗電更多。"
+      "saver_pauses_music_desc": "省電模式開啟時生效。關閉後，「關閉螢幕播放音樂」中選擇的來源會繼續播放，耗電更多。",
+      "spotify_signin": "登入",
+      "spotify_signin_desc": "在手機上用代碼登入，不需要 Switify 應用程式，也可用來更換帳號。"
     },
     "theme": {
       "builtin_readonly": "內建的預設組合無法刪除。"
@@ -1753,7 +1764,32 @@
     "page_prev": "上一頁",
     "search_songs": "搜尋歌曲",
     "page": "頁",
-    "title": "音樂"
+    "title": "音樂",
+    "about": {
+      "queue": "接下來播放的歌曲",
+      "current": "正在播放清單中的歌曲",
+      "library": "你的播放清單和 Podcast",
+      "home": "最近播放與為你推薦",
+      "saved": "你儲存的清單",
+      "hits": "大家都在聽",
+      "find": "尋找新清單並儲存"
+    },
+    "pages": {
+      "resume": "繼續收聽",
+      "recent": "最近播放",
+      "yours": "你的播放清單",
+      "saved": "播放清單和喜歡的歌曲",
+      "podcasts": "Podcast"
+    },
+    "timer": {
+      "title": "睡眠定時",
+      "off": "關",
+      "min": "分鐘",
+      "song": "本曲結束時",
+      "sleep": "然後休眠",
+      "yes": "是",
+      "no": "否"
+    }
   },
   "musicchip": {
     "hint": "按 A 開啟音樂播放器。",

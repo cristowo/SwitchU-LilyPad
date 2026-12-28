@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Download</b></a> ·
+  <a href="#-add-spotify"><b>⬇ Spotify</b></a> ·
   <a href="#-install">Install</a> ·
   <a href="#-music">Music</a> ·
   <a href="#-the-lilypad-icon-pack">Icons</a> ·
@@ -99,6 +100,7 @@ Spotify and YouTube also inside games.
 
 - **YouTube Music with no account**: save public playlists or paste your links in `config/SwitchU/ytmusic/links.txt`.
 - **Real spectrum bars**, search, playlists and a queue (**Y** moves songs).
+- **Sleep timer** (**L3** in the player): from 15 minutes, or when the song ends. The music fades out and, if you want, the console sleeps.
 - **You choose what the lock screen shows**: turntable, cassette, disc or a record with its sleeve.
 - When the console wakes up, the same song goes on.
 
@@ -157,25 +159,31 @@ support your system version.
 Already using SwitchU? Extract over it: your settings, folders and covers are kept. To turn it off or remove it, see
 [If something goes wrong](#-if-something-goes-wrong).
 
+### 🎧 Add Spotify
+
+Optional, and it needs Spotify Premium. One download, ours: **you don't need the original Switify**.
+
+**[⬇ Download Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)** ([all versions](https://github.com/cristowo/Switify/releases))
+
+1. Extract it to the **root of the SD card**, over what is there, and reboot.
+2. On HOME, open **Settings → Music → Spotify and YouTube → Sign in to Spotify**.
+3. Scan the QR with your phone, or go to `spotify.com/pair` and type the code. Only once.
+
+Already using the original Switify? Extract ours over it: your session is kept. If you update the official overlay later, extract ours again.
+
 <details>
-<summary><b>Add Spotify</b> (optional, needs Spotify Premium)</summary>
+<summary><b>If the code doesn't work, Spotify inside games and from your phone</b></summary>
 
-1. From the [official Switify release](https://github.com/DomazinUS/Switify/releases/latest), extract the app (`Switify-….zip`) and the
-   overlay (`Switify-Overlay-….zip`) to the root of the SD card.
-2. Extract over them `Switify-LilyPad.zip`, from [our Switify](https://github.com/cristowo/Switify/releases/latest).
-3. Reboot.
-4. Open the **Switify** app and, with your phone on the same Wi-Fi, choose **Switify** in Spotify's *Connect to a device*. Only once.
-
-Step 2 only changes the service that plays in the background. Without it Spotify plays too, but with no real bars, no Spotify playlists on
-HOME, and cuts after waking the console up. If you update the official overlay, do step 2 again.
+**If the code doesn't work.** Sign in with the app of the [original Switify](https://github.com/DomazinUS/Switify/releases/latest) (`Switify-….zip`): open it and, with your phone on the
+same Wi-Fi, choose **Switify** in Spotify's *Connect to a device*. Only once.
 
 | Inside a game | Keeps playing | Change song |
 | --- | --- | --- |
-| Spotify | Yes | HOME button, or the **Switify** overlay in [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) |
+| Spotify | Yes | HOME button. Or the overlay of the [original Switify](https://github.com/DomazinUS/Switify/releases/latest), for [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay): extract ours again after it |
 | YouTube Music | Yes | HOME button |
 
-**From Spotify's phone or desktop app.** With *Allow Spotify remote control* on (Switify app, *Settings* → *Playback controls*), Spotify on your phone or
-computer controls the console: play and pause, previous and next, volume, and which playlist or album plays. Only when you control it
+**From Spotify's phone or desktop app.** Turn it on with an empty file called `remote-control.enabled` in `config/Switify`, and reboot (it is *Allow Spotify
+remote control* in the original Switify app). Spotify on your phone or computer then controls the console: play and pause, previous and next, volume, and which playlist or album plays. Only when you control it
 from there, for now:
 
 - Choosing one song may start its playlist from another one.
@@ -241,7 +249,7 @@ Say your system version, your Atmosphère version and what you were doing, and a
 - `menu.log` and `daemon.log`, from `config/SwitchU`. If you have restarted since, also the `menu-…` and `daemon-…` logs of that moment.
 - The latest report in `atmosphere/crash_reports` or `atmosphere/fatal_errors`, if there is one.
 
-**Never share** `config/SwitchU/settings.json` or `config/Switify/credentials.json`: they can hold your SteamGridDB key and your Spotify
+**Never share** `config/SwitchU/settings.json`, or `credentials.json` and `oauth.json` in `config/Switify`: they can hold your SteamGridDB key and your Spotify
 session.
 
 </details>
@@ -255,6 +263,7 @@ session.
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Design of the player, power buttons with Hekate, fade to the system menus, HTTPS certificates. |
 | [Switube](https://github.com/dl3g0/Switube) | [dl3g0](https://github.com/dl3g0) | The YouTube Music module (GPL-3.0), in the version adapted by HomeNX and CardsNX. |
 | [Switify](https://github.com/DomazinUS/Switify) | HiroshiYamauchi | Spotify (GPL-3.0 / GPL-2.0), on [cspot](https://github.com/feelfreelinux/cspot) by feelfreelinux. |
+| [NXtify](https://github.com/noesio582/NXtify) | [noesio582](https://github.com/noesio582) | Signing in to Spotify with a code, and how its service keeps trying to connect (GPL-3.0). |
 | [hekate](https://github.com/CTCaer/hekate) | [CTCaer](https://github.com/CTCaer) | The Hekate button reboots into its menu. |
 | [iiSU Complete](https://github.com/PoloNX/SwitchU-Themes) | iiSU Team and the SwitchU-Themes community | The style of the LilyPad pack and six of its icons (album, controller, settings, grid, face and plug). |
 

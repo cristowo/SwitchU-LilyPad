@@ -201,6 +201,19 @@ inline Result setScreenOffMusic(bool wanted, bool spotifyPlaying) {
     return pushOutStorage(buf, sizeof(buf));
 }
 
+// Fire-and-forget: the daemon counts it.
+inline Result setMusicTimer(uint32_t end) {
+    uint8_t buf[sizeof(smi::CommandHeader) + sizeof(smi::MusicTimerArgs)]{};
+    auto* hdr = reinterpret_cast<smi::CommandHeader*>(buf);
+    auto* args = reinterpret_cast<smi::MusicTimerArgs*>(buf + sizeof(smi::CommandHeader));
+
+    hdr->magic = smi::kCommandMagic;
+    hdr->message = static_cast<uint32_t>(smi::SystemMessage::SetMusicTimer);
+    hdr->request_id = nextRequestId();
+    args->end = end;
+    return pushOutStorage(buf, sizeof(buf));
+}
+
 // Fire-and-forget (the fork): the daemon keeps the gate it sets on receipt,
 // and the menu never waits on its answer (that wait was the 673 ms stall).
 inline Result setLockScreen(bool enabled, bool whenDocked) {

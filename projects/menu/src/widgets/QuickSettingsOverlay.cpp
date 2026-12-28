@@ -667,6 +667,10 @@ void QuickSettingsOverlay::syncMusicFromCallbacks() {
     m_music.playingSource = next.playingSource;
     m_music.playlistHeader = std::move(next.playlistHeader);
     m_music.listStatus = std::move(next.listStatus);
+    m_music.listAction = std::move(next.listAction);
+    m_music.listBusy = next.listBusy;
+    m_music.timer = std::move(next.timer);
+    m_music.menu = next.menu;
     m_music.title = std::move(next.title);
     m_music.subtitle = std::move(next.subtitle);
     m_music.canGoBack = next.canGoBack;
@@ -682,6 +686,10 @@ void QuickSettingsOverlay::syncMusicFromCallbacks() {
         m_music.playlistFilenames = std::move(next.playlistFilenames);
         m_music.playlistOrderKeys = std::move(next.playlistOrderKeys);
         m_music.playlistAlbumFolders = std::move(next.playlistAlbumFolders);
+        m_music.rows = std::move(next.rows);
+        m_playerRowH = m_music.menu ? 80.f
+            : std::any_of(m_music.rows.begin(), m_music.rows.end(), [](const auto& row) {
+                  return row.icon != 0 || !row.picture.empty(); }) ? 64.f : 52.f;
         if (m_music.hasAlbumFolders && m_playlistReorderMode)
             cancelPlaylistReorder();
         // A new Spotify page (opened, loaded or went back) starts at its top.
@@ -693,8 +701,8 @@ void QuickSettingsOverlay::syncMusicFromCallbacks() {
             // (The player's rows leave the page links out: its row, not the index.)
             const auto rows = playerRows();
             const auto at = std::find(rows.begin(), rows.end(),
-                                      next.focusRow >= 0 ? next.focusRow : m_music.currentIndex);
-            m_playerRow = at == rows.end() ? 0 : static_cast<int>(at - rows.begin());
+                                      next.focusRow);
+            m_playerRow = at == rows.end() ? playerStartRow() : static_cast<int>(at - rows.begin());
             m_playerScroll = 0.f;
             m_playerManualScroll = false;
         }
@@ -2025,7 +2033,10 @@ void QuickSettingsOverlay::setupNavigationActions() {
     };
     addAction(static_cast<uint64_t>(nxui::Button::Plus), [mode]() { mode(true); });
     addAction(static_cast<uint64_t>(nxui::Button::Minus), [mode]() { mode(false); });
-    // L3 / R3 are no longer bound here: R3 is the global legend (Info) toggle.
+    // The player's sleep timer. (R3 is the global legend toggle.)
+    addAction(static_cast<uint64_t>(nxui::Button::LStick), [this]() {
+        if (m_active && m_player && m_callbacks.onMusicTimer) m_callbacks.onMusicTimer(playerTimerRect());
+    });
 }
 
 void QuickSettingsOverlay::setInitialValues(float brightness, float bgmVolume, float sfxVolume,

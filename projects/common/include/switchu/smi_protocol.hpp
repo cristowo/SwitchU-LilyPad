@@ -30,6 +30,8 @@ enum class MenuMessage : uint32_t {
     // The fork's: a sleep request only turned the backlight off / back on.
     ScreenOff             = 15,
     ScreenOn              = 16,
+    // The music's timer ran out (music_timer.hpp).
+    MusicTimerEnded       = 17,
 };
 
 enum class SystemMessage : uint32_t {
@@ -86,6 +88,8 @@ enum class SystemMessage : uint32_t {
     // Reboot through am: Atmosphère sends am's reboots (not spsm's) to the
     // payload the menu handed to bpc:ams (Reboot to Hekate on Erista).
     RebootToPayload       = 46,
+    // The music's timer (music_timer.hpp): when it ends.
+    SetMusicTimer         = 47,
 };
 
 enum class MenuStartMode : uint32_t {
@@ -163,6 +167,12 @@ struct ScreenOffMusicArgs {
 };
 static_assert(sizeof(ScreenOffMusicArgs) == 8);
 
+struct MusicTimerArgs {
+    uint32_t end; // musictimer::kOff, kSongEnd, or the second it ends at
+    uint32_t _pad;
+};
+static_assert(sizeof(MusicTimerArgs) == 8);
+
 struct BrightnessArgs {
     float brightness; // 0..1
     uint32_t _pad;
@@ -202,7 +212,7 @@ struct SystemStatus {
     uint8_t   lock_wake;
     // PlayGuard / stock pctl: menu must show Lock and require PIN to leave.
     uint8_t   parental_lock;
-    uint8_t   _pad[4];
+    uint32_t  music_timer; // as MusicTimerArgs::end
     OperationOutcome last_failure;
 };
 static_assert(sizeof(SystemStatus) == 56);

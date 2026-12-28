@@ -20,6 +20,7 @@
 #include <nxui/core/I18n.hpp>
 #include <nxui/core/SharedFonts.hpp>
 #include <switchu/control_cache.hpp>
+#include <switchu/music_timer.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -493,6 +494,9 @@ void WiiUMenuApp::createSettings() {
         (source == 1 ? m_switify : m_youtube).restartService();
         m_musicLinkPollIn = 0.f;
     });
+    m_settings->onSpotifySignIn([this]() {
+        signInToSpotify();
+    });
     m_settings->onLockStyleChange([this](int sources) {
         m_config.lockAlbumSources = sources;
     });
@@ -931,11 +935,15 @@ void WiiUMenuApp::createQuickSettings() {
         else setMusicSource(source);
     };
     callbacks.onMusicSearch = [this]() { withMusicSource(musicView(), [this]() { openMusicSearch(); }); };
+    callbacks.onMusicPicture = [this](const std::string& url) { return musicPicture(url); };
     callbacks.onMusicRowAction = [this](int index) {
         withMusicSource(musicView(), [&]() { musicRowAction(index); });
     };
+    callbacks.onMusicTimer = [this](const nxui::Rect& anchor) {
+        showMusicTimer(anchor, m_musicTimer == switchu::musictimer::kOff ? 1 : 0); // running: on "Off"
+    };
     callbacks.isCovered = [this]() {
-        return (m_textEntry && m_textEntry->isActive()) || (m_dialog && m_dialog->isActive());
+        return (m_contextMenu && m_contextMenu->isActive()) || (m_textEntry && m_textEntry->isActive()) || (m_dialog && m_dialog->isActive());
     };
     callbacks.onMusicBars = [this]() -> const float* { return m_musicBars.data(); };
     callbacks.onMusicBrowseBack = [this]() {
@@ -970,9 +978,13 @@ void WiiUMenuApp::createQuickSettings() {
         state.playlistOrderKeys = m_audio.playlistOrderKeys();
         state.playlistTitles.reserve(m_audio.tracks().size());
         state.playlistAlbumFolders.reserve(m_audio.tracks().size());
+        state.rows.reserve(m_audio.tracks().size());
         for (const auto& track : m_audio.tracks()) {
             state.playlistTitles.push_back(track.displayTitle());
             state.playlistAlbumFolders.push_back(track.albumFolder);
+            state.rows.push_back(track.title.empty()
+                ? QuickSettingsOverlay::MusicUiState::Row{track.displayTitle()}
+                : QuickSettingsOverlay::MusicUiState::Row{track.title, track.artist});
         }
         return state;
     }]() {
@@ -984,6 +996,16 @@ void WiiUMenuApp::createQuickSettings() {
         if (musicView() != m_config.musicSource) {
             fillPlayingFields(state);
             state.currentIndex = -1; // its song is not in this list
+        }
+        if (m_musicTimer != switchu::musictimer::kOff) {
+            // Rounded up: it starts at the time chosen.
+            const float left = m_musicTimer != switchu::musictimer::kSongEnd
+                ? static_cast<float>(musicTimerLeftMs()) / 1000.f
+                : state.durationSeconds - state.positionSeconds;
+            const int seconds = std::max(0, static_cast<int>(std::ceil(left)));
+            char text[16];
+            std::snprintf(text, sizeof(text), "%d:%02d", seconds / 60, seconds % 60);
+            state.timer = text;
         }
         return state;
     };

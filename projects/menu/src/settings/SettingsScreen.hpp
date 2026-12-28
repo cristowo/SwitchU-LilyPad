@@ -67,6 +67,7 @@ public:
     void onMusicResumePositionChange(BoolCb cb) { m_musicResumePositionCb = std::move(cb); }
     // 1 Spotify, 2 YouTube: stop its service and start it again.
     void onRestartMusicService(IntCb cb) { m_restartMusicServiceCb = std::move(cb); }
+    void onSpotifySignIn(VoidCb cb) { m_spotifySignInCb = std::move(cb); }
     void onLockStyleChange(IntCb cb) { m_lockStyleCb = std::move(cb); }
     void onLockModelChange(IntCb cb) { m_lockModelCb = std::move(cb); }
     void onLockHiddenChange(IntCb cb) { m_lockHiddenCb = std::move(cb); }
@@ -207,6 +208,7 @@ private:
     FloatCb m_sfxVolumeCb;
     BoolCb m_musicResumePositionCb;
     IntCb m_restartMusicServiceCb;
+    VoidCb m_spotifySignInCb;
     IntCb m_lockStyleCb;
     IntCb m_lockModelCb;
     IntCb m_lockHiddenCb;

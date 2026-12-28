@@ -88,6 +88,8 @@ inline constexpr std::uint32_t kStatusFlagHasTrack = 1u << 6;
 inline constexpr std::uint32_t kStatusFlagReloading = 1u << 8;
 // Same: Spotify refuses the songs' audio keys, so nothing sounds.
 inline constexpr std::uint32_t kStatusFlagRefused = 1u << 9;
+// Same: it signs in with what SpotifySignIn.hpp leaves on the SD.
+inline constexpr std::uint32_t kStatusFlagCodeSignIn = 1u << 10;
 
 // Our YouTube module's lastResult when it could not read the playlist asked for.
 inline constexpr std::uint32_t kResultPlaylistFailed = 100;

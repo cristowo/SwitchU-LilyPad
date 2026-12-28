@@ -361,7 +361,9 @@
       "sleep_now_desc": "Mette la console in sospensione.",
       "shutdown": "Spegni",
       "saver_pauses_music": "Metti in pausa la musica al blocco",
-      "saver_pauses_music_desc": "Con il risparmio batteria attivo. Se la disattivi, le fonti scelte in “Musica a schermo spento” continuano a suonare e consumano più batteria."
+      "saver_pauses_music_desc": "Con il risparmio batteria attivo. Se la disattivi, le fonti scelte in “Musica a schermo spento” continuano a suonare e consumano più batteria.",
+      "spotify_signin": "Accedi",
+      "spotify_signin_desc": "Con un codice sul telefono, senza l'app Switify. Anche per cambiare account."
     },
     "theme": {
       "builtin_readonly": "I preset integrati non possono essere eliminati."
@@ -1392,7 +1394,7 @@
   "switify": {
     "refused": "Spotify non invia l'audio. Nuovo tentativo...",
     "not_installed": "Switify non è installato",
-    "not_installed_desc": "Installa l'overlay di Switify e il suo servizio in background per ascoltare Spotify qui.",
+    "not_installed_desc": "Scarica Switify-LilyPad.zip da github.com/cristowo/Switify, estrailo nella radice della scheda SD e riavvia la console.",
     "not_running": "Switify non è in esecuzione",
     "press_play": "Premi Riproduci per avviarlo",
     "press_a": "Premi A per avviarlo",
@@ -1411,7 +1413,16 @@
     "search": "Cerca...",
     "search_title": "Cerca su Spotify",
     "loading": "Caricamento...",
-    "load_failed": "Impossibile caricare questa pagina"
+    "load_failed": "Impossibile caricare questa pagina",
+    "signin_title": "Accedi a Spotify",
+    "signin_asking": "Richiesta di un codice a Spotify...",
+    "signin_scan": "Scansiona il QR con il telefono, oppure vai su spotify.com/pair e scrivi il codice qui sotto.",
+    "signin_joining": "Codice accettato. Connessione a Spotify...",
+    "signin_done": "Accesso effettuato. Spotify è pronto.",
+    "signin_failed": "Impossibile raggiungere Spotify. Controlla la connessione e riprova.",
+    "signin_sd": "Impossibile salvare l'accesso sulla scheda SD.",
+    "signin_expired": "Il codice è stato rifiutato o è scaduto. Chiedine uno nuovo.",
+    "signin": "Accedi"
   },
   "calendar": {
     "day_month_year": "%d %m %y",
@@ -1437,7 +1448,32 @@
     "page": "Pagina",
     "page_prev": "Precedente",
     "page_next": "Successiva",
-    "title": "Musica"
+    "title": "Musica",
+    "about": {
+      "queue": "Cosa suonerà dopo",
+      "current": "I brani di quella in riproduzione",
+      "library": "Le tue playlist e i podcast",
+      "home": "Recenti e pensati per te",
+      "saved": "Quelle che hai salvato",
+      "hits": "I più ascoltati",
+      "find": "Trovane di nuove e salvale"
+    },
+    "pages": {
+      "resume": "Riprendi l'ascolto",
+      "recent": "Ascoltati di recente",
+      "yours": "Le tue playlist",
+      "saved": "Playlist e brani che ti piacciono",
+      "podcasts": "Podcast"
+    },
+    "timer": {
+      "title": "Timer",
+      "off": "No",
+      "min": "min",
+      "song": "Alla fine di questo brano",
+      "sleep": "Poi, riposo",
+      "yes": "Sì",
+      "no": "No"
+    }
   },
   "ytmusic": {
     "playlists": "Playlist",

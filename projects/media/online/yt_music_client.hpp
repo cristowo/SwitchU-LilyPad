@@ -53,6 +53,8 @@ class YtMusicClient {
 
   // 1. Resuelve la URL directa de audio Opus/AAC
   bool resolveAudioStream(const std::string& videoId, AudioStreamUrl& outStream);
+  // The next request comes as another guest.
+  void forgetVisitor() { visitorData_.clear(); }
 
   // 2. Búsqueda de pistas en YouTube Music con filtros y paginación
   bool searchTracks(const std::string& query,

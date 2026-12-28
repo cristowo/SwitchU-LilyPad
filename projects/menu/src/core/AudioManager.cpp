@@ -14,6 +14,7 @@
 #include <fstream>
 #include <random>
 #include <system_error>
+#include <utility>
 #include <thread>
 
 namespace {
@@ -814,9 +815,10 @@ void AudioManager::handleTrackFinished() {
         std::lock_guard<std::mutex> lk(m_trackMutex);
         m_positionSeconds = 0.f;
         playCurrentInternal(true);
-        return;
+    } else {
+        nextTrack();
     }
-    nextTrack();
+    if (std::exchange(m_pauseAtSongEnd, false)) pause();
 }
 
 void AudioManager::rebuildShuffleOrder(bool keepCurrent) {

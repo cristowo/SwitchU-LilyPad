@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Descargar</b></a> ·
+  <a href="#-añadir-spotify"><b>⬇ Spotify</b></a> ·
   <a href="#-instalar">Instalar</a> ·
   <a href="#-música">Música</a> ·
   <a href="#-el-pack-de-iconos-lilypad">Iconos</a> ·
@@ -96,6 +97,7 @@ Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho.
 
 - **YouTube Music sin cuenta**: guarda playlists públicas o pega tus enlaces en `config/SwitchU/ytmusic/links.txt`.
 - **Barras de espectro reales**, búsqueda, playlists y cola (**Y** mueve canciones).
+- **Temporizador** (**L3** en el reproductor): desde 15 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
 - **En el bloqueo eliges** qué se ve: tocadiscos, casete, disco o vinilo con su funda.
 - Al despertar la consola, sigue la misma canción.
 
@@ -154,26 +156,31 @@ Atmosphère tiene que ser compatible con la versión de tu consola.
 ¿Ya usabas SwitchU? Extrae encima: tus ajustes, carpetas y carátulas se conservan. Para desactivarlo o quitarlo, mira
 [Si algo falla](#-si-algo-falla).
 
+### 🎧 Añadir Spotify
+
+Opcional, y necesita Spotify Premium. Una sola descarga, la nuestra: **no hace falta el Switify original**.
+
+**[⬇ Descargar Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)** ([todas las versiones](https://github.com/cristowo/Switify/releases))
+
+1. Extráelo en la **raíz de la SD**, encima de lo que haya, y reinicia.
+2. En HOME, abre **Ajustes → Música → Spotify y YouTube → Iniciar sesión en Spotify**.
+3. Escanea el QR con el móvil, o entra en `spotify.com/pair` y escribe el código. Solo se hace una vez.
+
+¿Ya usabas el Switify original? Extrae el nuestro encima: tu sesión se conserva. Si más adelante actualizas el overlay oficial, vuelve a extraer el nuestro.
+
 <details>
-<summary><b>Añadir Spotify</b> (opcional, necesita Spotify Premium)</summary>
+<summary><b>Si el código no funciona, Spotify dentro de los juegos y desde el móvil</b></summary>
 
-1. De la [release oficial de Switify](https://github.com/DomazinUS/Switify/releases/latest), extrae en la raíz de la SD la app
-   (`Switify-….zip`) y el overlay (`Switify-Overlay-….zip`).
-2. Extrae encima `Switify-LilyPad.zip`, de [nuestro Switify](https://github.com/cristowo/Switify/releases/latest).
-3. Reinicia.
-4. Abre la app **Switify** y, con el móvil en la misma Wi-Fi, elige **Switify** en *Conectar a un dispositivo* de Spotify.
-   Solo se hace una vez.
-
-El paso 2 solo cambia el servicio que suena de fondo. Sin él Spotify también suena, pero sin barras reales, sin playlists de Spotify en
-HOME y con cortes al despertar la consola. Si actualizas el overlay oficial, repite el paso 2.
+**Si el código no funciona.** Inicia sesión con la app del [Switify original](https://github.com/DomazinUS/Switify/releases/latest) (`Switify-….zip`): ábrela y, con el móvil en la misma
+Wi-Fi, elige **Switify** en *Conectar a un dispositivo* de Spotify. Solo se hace una vez.
 
 | Dentro de un juego | Sigue sonando | Cambiar canción |
 | --- | --- | --- |
-| Spotify | Sí | Botón HOME, o el overlay **Switify** en [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) |
+| Spotify | Sí | Botón HOME. O el overlay del [Switify original](https://github.com/DomazinUS/Switify/releases/latest), para [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay): después, vuelve a extraer el nuestro |
 | YouTube Music | Sí | Botón HOME |
 
-**Desde la app de Spotify del celular o del escritorio.** Con *Allow Spotify remote control* activado (app Switify, *Settings* → *Playback controls*),
-el Spotify del celular o del computador maneja la consola: reproducir y pausar, anterior y siguiente, volumen, y qué playlist o álbum
+**Desde la app de Spotify del celular o del escritorio.** Se activa con un archivo vacío llamado `remote-control.enabled` en `config/Switify`, y
+reiniciando (es *Allow Spotify remote control* en la app del Switify original). Entonces, el Spotify del celular o del computador maneja la consola: reproducir y pausar, anterior y siguiente, volumen, y qué playlist o álbum
 suena. Solo cuando la manejas desde ahí, por ahora:
 
 - Elegir una canción puede empezar su playlist por otra.
@@ -239,7 +246,7 @@ Di tu versión de sistema, la de Atmosphère y qué estabas haciendo, y adjunta:
 - `menu.log` y `daemon.log`, de `config/SwitchU`. Si ya reiniciaste, también los `menu-…` y `daemon-…` de ese momento.
 - El último informe de `atmosphere/crash_reports` o `atmosphere/fatal_errors`, si hay alguno.
 
-**No compartas nunca** `config/SwitchU/settings.json` ni `config/Switify/credentials.json`: pueden llevar tu clave de SteamGridDB y tu
+**No compartas nunca** `config/SwitchU/settings.json`, ni `credentials.json` u `oauth.json` de `config/Switify`: pueden llevar tu clave de SteamGridDB y tu
 sesión de Spotify.
 
 </details>
@@ -253,6 +260,7 @@ sesión de Spotify.
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Diseño del reproductor, botones de energía con Hekate, fundido a los menús del sistema, certificados HTTPS. |
 | [Switube](https://github.com/dl3g0/Switube) | [dl3g0](https://github.com/dl3g0) | El módulo de YouTube Music (GPL-3.0), en la versión adaptada por HomeNX y CardsNX. |
 | [Switify](https://github.com/DomazinUS/Switify) | HiroshiYamauchi | Spotify (GPL-3.0 / GPL-2.0), sobre [cspot](https://github.com/feelfreelinux/cspot) de feelfreelinux. |
+| [NXtify](https://github.com/noesio582/NXtify) | [noesio582](https://github.com/noesio582) | Iniciar sesión en Spotify con un código, y cómo su servicio insiste en conectar (GPL-3.0). |
 | [hekate](https://github.com/CTCaer/hekate) | [CTCaer](https://github.com/CTCaer) | El botón Hekate reinicia en su menú. |
 | [iiSU Complete](https://github.com/PoloNX/SwitchU-Themes) | iiSU Team y la comunidad de SwitchU-Themes | El estilo del pack LilyPad y seis de sus iconos (álbum, mando, ajustes, cuadrícula, cara y enchufe). |
 

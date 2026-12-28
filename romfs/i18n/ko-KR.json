@@ -25,7 +25,7 @@
     "library": "내 라이브러리",
     "load_failed": "페이지를 불러오지 못했습니다",
     "not_installed": "Switify가 설치되어 있지 않습니다",
-    "not_installed_desc": "여기서 Spotify를 재생하려면 Switify 오버레이와 백그라운드 서비스를 설치하세요.",
+    "not_installed_desc": "github.com/cristowo/Switify 에서 Switify-LilyPad.zip 파일을 받아 SD 카드 루트에 압축을 풀고 콘솔을 다시 시작하세요.",
     "not_running": "Switify가 실행 중이 아닙니다",
     "nothing": "재생 중인 곡 없음",
     "press_a": "A를 눌러 시작",
@@ -38,7 +38,16 @@
     "start": "시작",
     "start_desc": "Switify 백그라운드 서비스가 시작되어 게임 중에도 Spotify를 재생합니다. Switify 오버레이에서 멈출 수 있습니다.",
     "start_title": "Switify를 시작할까요?",
-    "starting": "Switify를 시작하는 중..."
+    "starting": "Switify를 시작하는 중...",
+    "signin_title": "Spotify 로그인",
+    "signin_asking": "Spotify에 코드를 요청하는 중...",
+    "signin_scan": "휴대폰으로 QR을 스캔하거나 spotify.com/pair에서 아래 코드를 입력하세요.",
+    "signin_joining": "코드가 승인되었습니다. Spotify에 연결하는 중...",
+    "signin_done": "로그인했습니다. Spotify를 재생할 수 있습니다.",
+    "signin_failed": "Spotify에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+    "signin_sd": "로그인을 SD 카드에 저장할 수 없습니다.",
+    "signin_expired": "코드가 거부되었거나 만료되었습니다. 새 코드를 요청하세요.",
+    "signin": "로그인"
   },
   "lockscreen": {
     "music_volume": "ZL + 오른쪽 스틱: 음량",
@@ -634,7 +643,9 @@
       "sleep_now": "절전",
       "lock_screen": "잠금 화면",
       "saver_pauses_music": "잠글 때 음악 일시정지",
-      "saver_pauses_music_desc": "절전 모드가 켜져 있을 때. 끄면 ‘화면을 끄고 음악 재생’에서 고른 음원이 계속 재생되고 배터리를 더 씁니다."
+      "saver_pauses_music_desc": "절전 모드가 켜져 있을 때. 끄면 ‘화면을 끄고 음악 재생’에서 고른 음원이 계속 재생되고 배터리를 더 씁니다.",
+      "spotify_signin": "로그인",
+      "spotify_signin_desc": "휴대폰에서 코드로 로그인합니다. Switify 앱은 필요 없습니다. 계정 변경도 가능합니다."
     },
     "theme": {
       "builtin_readonly": "기본 제공 프리셋은 삭제할 수 없습니다."
@@ -1623,7 +1634,32 @@
     "search_songs": "곡 검색",
     "page": "페이지",
     "page_next": "다음",
-    "title": "음악"
+    "title": "음악",
+    "about": {
+      "queue": "다음에 재생될 곡",
+      "current": "재생 중인 목록의 모든 곡",
+      "library": "내 플레이리스트와 팟캐스트",
+      "home": "최근 항목과 추천",
+      "saved": "저장한 목록",
+      "hits": "많이 듣는 곡",
+      "find": "새 목록을 찾아 저장"
+    },
+    "pages": {
+      "resume": "이어서 듣기",
+      "recent": "최근 재생",
+      "yours": "내 플레이리스트",
+      "saved": "플레이리스트와 좋아요 표시한 곡",
+      "podcasts": "팟캐스트"
+    },
+    "timer": {
+      "title": "취침 타이머",
+      "off": "끔",
+      "min": "분",
+      "song": "이 곡이 끝나면",
+      "sleep": "이후 절전 모드",
+      "yes": "예",
+      "no": "아니요"
+    }
   },
   "medals": {
     "tab_games": "게임",

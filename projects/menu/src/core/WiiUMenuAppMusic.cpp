@@ -12,6 +12,8 @@
 #include "widgets/GlossyIcon.hpp"
 #include "CoverColor.hpp"
 #include "DebugLog.hpp"
+#include "SpotifySignIn.hpp"
+#include <switchu/music_timer.hpp>
 #ifdef SWITCHU_MENU
 #include "smi_commands.hpp"
 #include "themeshop/ThemeHttp.hpp"
@@ -28,6 +30,7 @@
 #include <nxui/third_party/stb/stb_image.h>
 
 namespace sw = switchu::switify;
+namespace musictimer = switchu::musictimer;
 
 namespace {
 
@@ -82,9 +85,9 @@ bool networkGetsThrough() {
 }
 constexpr auto kPendingVolumeHold = std::chrono::milliseconds(1500);
 
-enum SpotifyRootRow { RootQueue, RootPlaylist, RootLibrary, RootHome, RootSearch, RootCount };
+enum SpotifyRootRow { RootSearch, RootQueue, RootPlaylist, RootLibrary, RootHome };
 // YouTube Music has no library or current playlist: its queue, top hits, search.
-enum YouTubeRootRow { YtRootQueue, YtRootPlaylists, YtRootHome, YtRootSearch, YtRootSearchPlaylists };
+enum YouTubeRootRow { YtRootSearch, YtRootQueue, YtRootPlaylists, YtRootHome, YtRootSearchPlaylists };
 
 std::string switifyStatusText(const sw::NowPlaying& now, bool youtube = false) {
     auto& i18n = nxui::I18n::instance();
@@ -103,13 +106,45 @@ std::string switifyStatusText(const sw::NowPlaying& now, bool youtube = false) {
         case sw::ServiceState::Starting:
             return i18n.tr("switify.starting", "Starting Switify...");
         case sw::ServiceState::WaitingForCredentials:
-            return i18n.tr("switify.sign_in", "Sign in with the Switify app");
+            return now.codeSignIn ? i18n.tr("switify.signin_title", "Sign in to Spotify")
+                                  : i18n.tr("switify.sign_in", "Sign in with the Switify app");
         case sw::ServiceState::Connecting:
             return i18n.tr("switify.connecting", "Connecting...");
         case sw::ServiceState::Ready:
             break;
     }
     return now.hasTrack ? std::string() : i18n.tr("switify.nothing", "Nothing playing");
+}
+
+// The services name their pages in English: ours, where it is one of theirs.
+std::string pageName(const std::string& name) {
+    static constexpr std::array<const char*, 2> kNames[] = {
+        {"Home", "switify.home"}, {"Your Library", "switify.library"}, {"Queue", "switify.queue"},
+        {"Search", "music.legend.search"}, {"Jump back in", "music.pages.resume"},
+        {"Recently played", "music.pages.recent"}, {"Your playlists", "music.pages.yours"},
+        {"Playlists and liked songs", "music.pages.saved"}, {"Podcasts", "music.pages.podcasts"},
+        {"Tracks", "quicksettings.source_local"}, {"Playlists", "ytmusic.playlists"},
+        {"Top Hits", "ytmusic.top_hits"},
+    };
+    for (const auto& [english, key] : kNames)
+        if (name == english) return nxui::I18n::instance().tr(key, english);
+    return name;
+}
+
+std::uint32_t kindIcon(std::uint32_t kind) {
+    switch (kind) {
+        case 2: return 0xE05F;  // playlist
+        case 3: return 0xE019;  // album
+        case 4: return 0xE7FD;  // artist
+        case 5: return 0xF048;  // podcast
+        default: return 0xE03D; // a list of any of them
+    }
+}
+
+std::string clockText(std::uint32_t ms) {
+    char text[16];
+    std::snprintf(text, sizeof(text), "%u:%02u", static_cast<unsigned>(ms / 60000), static_cast<unsigned>(ms / 1000 % 60));
+    return text;
 }
 
 // Spotify keeps the song's sound to itself: say so, or it just looks broken.
@@ -255,14 +290,8 @@ void WiiUMenuApp::requestSwitifyPlayback() {
     }
     switch (now.state) {
         case sw::ServiceState::NotInstalled:
-            showInfo(i18n.tr("switify.not_installed", "Switify is not installed"),
-                i18n.tr("switify.not_installed_desc",
-                    "Install the Switify overlay and its background service to play Spotify here."));
-            return;
         case sw::ServiceState::WaitingForCredentials:
-            showInfo(i18n.tr("switify.sign_in", "Sign in with the Switify app"),
-                i18n.tr("switify.sign_in_desc",
-                    "Open the Switify app once and sign in to Spotify. The background service reuses that session."));
+            signInToSpotify();
             return;
         case sw::ServiceState::NotRunning:
             if (!m_dialog) return;
@@ -288,6 +317,155 @@ void WiiUMenuApp::requestSwitifyPlayback() {
             m_switify.send(sw::IpcCommand::PlayPause);
             return;
     }
+}
+
+void WiiUMenuApp::showSpotifySignIn(const std::string& text, bool failed, bool showCode) {
+    if (!m_dialog) return;
+    auto& i18n = nxui::I18n::instance();
+    const bool over = m_signIn.step == SpotifySignIn::Step::Idle;
+    if (focusManager().current() != m_dialog.get())
+        m_dialogReturnFocus = focusManager().current();
+    const auto leave = [this]() { m_signIn = {}; };
+    std::vector<OverlayDialog::ButtonDef> buttons;
+    if (!over) buttons = {{i18n.tr("button.cancel", "Cancel"), leave, true}};
+    else if (failed) buttons = {{i18n.tr("button.cancel", "Cancel"), []() {}, true},
+                                {i18n.tr("button.retry", "Try again"), [this]() { startSpotifySignIn(); }, true}};
+    else buttons = {{i18n.tr("button.ok", "OK"), []() {}, true}};
+    m_dialog->show(i18n.tr("switify.signin_title", "Sign in to Spotify"), text, std::move(buttons),
+                   over && failed ? 1 : 0, leave,
+                   showCode ? switchu::qr::encode(m_signIn.code->link) : switchu::qr::Code{},
+                   showCode ? m_signIn.code->user : std::string());
+    focusManager().setFocus(m_dialog.get());
+}
+
+void WiiUMenuApp::signInToSpotify() {
+    auto& i18n = nxui::I18n::instance();
+    const auto now = m_switify.status();
+    // Until it runs it does not say whether it is ours, which is the usual one:
+    // the other says so once it has started (pollSpotifySignIn).
+    if (now.codeSignIn || now.state == sw::ServiceState::NotRunning || now.state == sw::ServiceState::Starting) {
+        startSpotifySignIn();
+        return;
+    }
+    if (!m_dialog) return;
+    const bool missing = now.state == sw::ServiceState::NotInstalled;
+    if (focusManager().current() != m_dialog.get())
+        m_dialogReturnFocus = focusManager().current();
+    m_dialog->show(missing ? i18n.tr("switify.not_installed", "Switify is not installed")
+                           : i18n.tr("switify.sign_in", "Sign in with the Switify app"),
+        missing ? i18n.tr("switify.not_installed_desc",
+                      "Download Switify-LilyPad.zip from github.com/cristowo/Switify, extract it to the root of the SD card and restart the console.")
+                : i18n.tr("switify.sign_in_desc",
+                      "Open the Switify app once and sign in to Spotify. The background service reuses that session."),
+        {{i18n.tr("button.ok", "OK"), []() {}, true}});
+    focusManager().setFocus(m_dialog.get());
+}
+
+// Spotify's code on the screen, typed (or its QR read) on a phone. The answer
+// goes to the SD and Switify starts over with it.
+void WiiUMenuApp::startSpotifySignIn() {
+    m_signIn = {};
+    m_signIn.step = SpotifySignIn::Step::Asking;
+    askSpotifySignIn(switchu::spotify::kDeviceUrl, switchu::spotify::deviceForm());
+    showSpotifySignIn(nxui::I18n::instance().tr("switify.signin_asking", "Asking Spotify for a code..."));
+}
+
+void WiiUMenuApp::askSpotifySignIn(std::string url, std::string form) {
+    // Its own copy: closing the dialog forgets the answer, not the request.
+    m_signIn.answer = std::make_shared<std::pair<long, std::string>>();
+    m_signIn.job = m_threadPool.submit([answer = m_signIn.answer, url = std::move(url), form = std::move(form)]() {
+        *answer = themeshop::http::postForm(url, form);
+    });
+}
+
+void WiiUMenuApp::pollSpotifySignIn(float dt) {
+    using Step = SpotifySignIn::Step;
+    if (m_signIn.step == Step::Idle) return;
+    auto& i18n = nxui::I18n::instance();
+    const auto finish = [this](const std::string& text, bool failed) {
+        m_signIn = {};
+        showSpotifySignIn(text, failed);
+    };
+    const auto offline = [&i18n]() {
+        return i18n.tr("switify.signin_failed", "Spotify could not be reached. Check the connection and try again.");
+    };
+    m_signIn.left -= dt;
+    m_signIn.wait -= dt;
+
+    if (m_signIn.step == Step::Joining) {
+        // The state from before the restart is still read for a moment.
+        const auto now = m_switify.status();
+        const auto state = now.state;
+        if (m_signIn.wait > 0.f) return;
+        if (state == sw::ServiceState::Ready) {
+            DebugLog::log("[music] spotify signed in");
+            finish(i18n.tr("switify.signin_done", "Signed in. Spotify is ready to play."), false);
+        } else if (state == sw::ServiceState::WaitingForCredentials && !now.codeSignIn) {
+            m_signIn = {};
+            signInToSpotify(); // the official Switify: only its app signs in
+        } else if (state == sw::ServiceState::WaitingForCredentials || m_signIn.left <= 0.f) {
+            DebugLog::log("[music] spotify sign-in: the service did not get in");
+            finish(offline(), true);
+        }
+        return;
+    }
+
+    if (m_signIn.job.valid()) {
+        if (m_signIn.job.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        m_signIn.job.get();
+        const auto [status, body] = *m_signIn.answer;
+        if (m_signIn.step == Step::Asking) {
+            m_signIn.code = std::make_shared<switchu::spotify::DeviceCode>(
+                switchu::spotify::readDeviceCode(status, body));
+            if (m_signIn.code->user.empty() || m_signIn.code->device.empty()) {
+                DebugLog::log("[music] spotify sign-in: no code (HTTP %ld)", status);
+                finish(offline(), true);
+                return;
+            }
+            m_signIn.step = Step::Waiting;
+            m_signIn.wait = m_signIn.code->interval;
+            m_signIn.left = m_signIn.code->lifetime;
+            showSpotifySignIn(i18n.tr("switify.signin_scan",
+                "Scan the QR with your phone, or go to spotify.com/pair and type the code below it."), false, true);
+            return;
+        }
+        std::string file;
+        switch (switchu::spotify::readToken(status, body, file)) {
+            case switchu::spotify::Answer::WaitLonger:
+                m_signIn.code->interval += 5.f;
+                [[fallthrough]];
+            case switchu::spotify::Answer::Wait:
+                m_signIn.wait = m_signIn.code->interval;
+                break;
+            case switchu::spotify::Answer::Refused:
+                m_signIn.left = 0.f;
+                break;
+            case switchu::spotify::Answer::Accepted: {
+                std::error_code error;
+                std::filesystem::create_directories("sdmc:/config/Switify", error);
+                std::ofstream out(switchu::spotify::kOAuthPath, std::ios::binary | std::ios::trunc);
+                out << file;
+                out.close();
+                if (!out) {
+                    DebugLog::log("[music] spotify sign-in: could not write to the SD");
+                    finish(i18n.tr("switify.signin_sd", "The sign-in could not be saved on the SD card."), true);
+                    return;
+                }
+                m_switify.restartService();
+                m_signIn.step = Step::Joining;
+                m_signIn.wait = 3.f;
+                m_signIn.left = 45.f;
+                showSpotifySignIn(i18n.tr("switify.signin_joining", "Code accepted. Connecting to Spotify..."));
+                return;
+            }
+        }
+    }
+    if (m_signIn.left <= 0.f) {
+        finish(i18n.tr("switify.signin_expired", "The code was refused or ran out of time. Ask for a new one."), true);
+        return;
+    }
+    if (m_signIn.wait <= 0.f && !m_signIn.job.valid())
+        askSpotifySignIn(switchu::spotify::kTokenUrl, switchu::spotify::tokenForm(*m_signIn.code));
 }
 
 void WiiUMenuApp::toggleActiveMusic() {
@@ -376,32 +554,47 @@ QuickSettingsOverlay::MusicUiState WiiUMenuApp::spotifyMusicState() {
     if (!now.controllable()) {
         state.listStatus = switifyStatusText(now, youtube);
         if (now.state == sw::ServiceState::NotRunning)
-            state.listStatus += " \u00B7 " + i18n.tr("switify.start", "Start");
+            state.listAction = i18n.tr("switify.start", "Start");
+        else if (now.state == sw::ServiceState::WaitingForCredentials && now.codeSignIn)
+            state.listAction = i18n.tr("switify.signin", "Sign in");
+        state.listBusy = now.state == sw::ServiceState::Starting || now.state == sw::ServiceState::Connecting;
         return state;
     }
 
-    auto addRow = [&state](std::string title, std::string key) {
+    auto addRow = [&state](std::string title, std::string key, QuickSettingsOverlay::MusicUiState::Row row) {
         state.playlistTitles.push_back(std::move(title));
         state.playlistOrderKeys.push_back(std::move(key));
+        state.rows.push_back(std::move(row));
+    };
+    // The menu: the search field, then its pages, each with what is in it.
+    const auto addPage = [&](const char* key, const char* name, const char* nameEn,
+                             const char* about, const char* aboutEn, std::uint32_t icon) {
+        std::string title = i18n.tr(name, nameEn);
+        addRow(title, key, {title, about ? i18n.tr(about, aboutEn) : std::string(), {}, {}, icon});
     };
     if (m_spotifyBrowseRoot) {
         state.focusRow = std::exchange(m_musicFocusRow, -1);
         m_musicOpenedRows.clear(); // its menu: nothing below it is open
     }
     if (m_spotifyBrowseRoot && youtube) {
-        addRow(i18n.tr("switify.queue", "Queue"), "root:queue");
-        addRow(i18n.tr("ytmusic.playlists", "Playlists"), "root:playlists");
-        addRow(i18n.tr("ytmusic.top_hits", "Top hits"), "root:home");
-        addRow(i18n.tr("switify.search", "Search..."), "root:search");
-        addRow(i18n.tr("ytmusic.search_playlists", "Search playlists..."), "root:search_playlists");
+        state.menu = true;
+        addPage("root:search", "ytmusic.search_title", "Search YouTube Music", nullptr, nullptr, 0xE8B6);
+        addPage("root:queue", "switify.queue", "Queue", "music.about.queue", "What plays next", 0xE03D);
+        addPage("root:playlists", "ytmusic.playlists", "Playlists", "music.about.saved", "The ones you saved", 0xE030);
+        addPage("root:home", "ytmusic.top_hits", "Top hits", "music.about.hits", "What people are playing", 0xE8E5);
+        addPage("root:search_playlists", "ytmusic.search_playlists", "Search playlists...",
+                "music.about.find", "Find new ones and save them", 0xF02F);
         return state;
     }
     if (m_spotifyBrowseRoot) {
-        addRow(i18n.tr("switify.queue", "Queue"), "root:queue");
-        addRow(i18n.tr("switify.current_playlist", "Current playlist"), "root:playlist");
-        addRow(i18n.tr("switify.library", "Your Library"), "root:library");
-        addRow(i18n.tr("switify.home", "Home"), "root:home");
-        addRow(i18n.tr("switify.search", "Search..."), "root:search");
+        state.menu = true;
+        addPage("root:search", "switify.search_title", "Search Spotify", nullptr, nullptr, 0xE8B6);
+        addPage("root:queue", "switify.queue", "Queue", "music.about.queue", "What plays next", 0xE03D);
+        addPage("root:playlist", "switify.current_playlist", "Current playlist",
+                "music.about.current", "Every song of the one that is playing", 0xE05F);
+        addPage("root:library", "switify.library", "Your Library",
+                "music.about.library", "Your playlists and podcasts", 0xE030);
+        addPage("root:home", "switify.home", "Home", "music.about.home", "Recent, and made for you", 0xE88A);
         return state;
     }
 
@@ -412,7 +605,7 @@ QuickSettingsOverlay::MusicUiState WiiUMenuApp::spotifyMusicState() {
         m_spotifyBrowseRoot = true;
         return spotifyMusicState();
     }
-    if (!page.title.empty()) state.playlistHeader = page.title;
+    if (!page.title.empty()) state.playlistHeader = pageName(page.title);
     // YouTube's pages say what they are (subtitle): what Y does on them.
     // One thing per page: moving songs in the queue, saving a playlist found
     // (its rows only) or the open one (the page: no row glyph), editing yours.
@@ -434,13 +627,13 @@ QuickSettingsOverlay::MusicUiState WiiUMenuApp::spotifyMusicState() {
         state.playlistHeader = "\u2713 " + i18n.tr("ytmusic.saved", "Saved to Playlists");
     const std::string generation = std::to_string(page.generation);
     if (page.state == sw::kBrowseLoading) {
-        addRow(i18n.tr("switify.loading", "Loading..."), "loading:" + generation);
+        const std::string loading = i18n.tr("switify.loading", "Loading...");
+        addRow(loading, "loading:" + generation, {loading});
     } else if (page.state == sw::kBrowseError) {
         m_musicFocusRow = -1;
-        addRow(page.message.empty()
-                   ? i18n.tr("switify.load_failed", "Could not load this page")
-                   : page.message,
-               "error:" + generation);
+        const std::string error = page.message.empty()
+            ? i18n.tr("switify.load_failed", "Could not load this page") : page.message;
+        addRow(error, "error:" + generation, {error});
     } else {
         state.focusRow = std::exchange(m_musicFocusRow, -1);
         for (std::size_t i = 0; i < page.items.size(); ++i) {
@@ -459,7 +652,19 @@ QuickSettingsOverlay::MusicUiState WiiUMenuApp::spotifyMusicState() {
                 if (!item.detail.empty()) title += "  (" + item.detail + ")";
                 else if (!item.subtitle.empty()) title += "  (" + item.subtitle + ")";
             }
-            addRow(std::move(title), generation + ":" + std::to_string(i));
+            QuickSettingsOverlay::MusicUiState::Row row{item.name, item.subtitle, {}, item.imageUrl};
+            if (item.track) {
+                if (item.durationMs > 0) row.note = clockText(item.durationMs);
+            } else if (item.kind == sw::kBrowseKindSection) { // "15 collections": the number says it
+                row.name = pageName(item.name);
+                row.note = item.subtitle.substr(0, item.subtitle.find_first_not_of("0123456789"));
+                row.detail.clear();
+                row.icon = kindIcon(item.kind);
+            } else {
+                row.note = item.detail.substr(0, item.detail.find_first_not_of("0123456789"));
+                row.icon = kindIcon(item.kind);
+            }
+            addRow(std::move(title), generation + ":" + std::to_string(i), std::move(row));
         }
         // Where in the list this page is: YouTube's title ends in it
         // ("Mix · 31-60 / 200+"), Spotify's subtitle is it ("Songs 26-50 of 200").
@@ -483,9 +688,9 @@ void WiiUMenuApp::activateSpotifyRow(int index) {
     }
     if (m_spotifyBrowseRoot) {
         const bool youtube = youtubeSource();
-        const int search = youtube ? YtRootSearch : RootSearch;
-        if (index == search || (youtube && index == YtRootSearchPlaylists)) {
-            openMusicSearch(index != search);
+        static_assert(int(RootSearch) == 0 && int(YtRootSearch) == 0); // the field, then the pages
+        if (index == 0 || (youtube && index == YtRootSearchPlaylists)) {
+            openMusicSearch(index != 0);
             return;
         }
         static constexpr sw::IpcCommand kRootCommands[] = {
@@ -493,10 +698,10 @@ void WiiUMenuApp::activateSpotifyRow(int index) {
             sw::IpcCommand::BrowseLibrary, sw::IpcCommand::BrowseHome};
         static constexpr sw::IpcCommand kYouTubeRootCommands[] = {
             sw::IpcCommand::BrowseQueue, sw::IpcCommand::YtListPlaylists, sw::IpcCommand::BrowseHome};
-        if (index < 0 || index >= search) return;
+        if (index < 0 || index > (youtube ? int(YtRootHome) : int(RootHome))) return;
         m_spotifyBrowseRoot = false;
         m_musicOpenedRows.assign(1, index);
-        remote().browse((youtube ? kYouTubeRootCommands : kRootCommands)[index]);
+        remote().browse((youtube ? kYouTubeRootCommands : kRootCommands)[index - 1]);
         return;
     }
 
@@ -1449,6 +1654,63 @@ void WiiUMenuApp::pollPlaylistCover() {
     }
 }
 
+// The player's rows: their pictures, one at a time and only of what is on
+// screen. Kept on the card (the same files as the song's cover).
+const nxui::Texture* WiiUMenuApp::musicPicture(const std::string& url) {
+    const auto at = m_musicPictures.find(url);
+    if (at == m_musicPictures.end()) {
+        if (m_musicPicturesWanted.size() < 16) m_musicPicturesWanted.push_back(url);
+        return nullptr;
+    }
+    at->second.used = ++m_musicPictureUse;
+    return at->second.texture.get();
+}
+
+void WiiUMenuApp::pollMusicPictures() {
+    const bool open = m_quickSettings && m_quickSettings->isActive() && m_quickSettings->isPlayerMode();
+    if (!open && (!m_musicPictures.empty() || m_musicPictureJob)) {
+        m_musicPictures.clear();
+        if (m_musicPictureJob) m_musicPictureJob->cancelled = true;
+        m_musicPictureJob.reset(); // (the worker keeps its own hold of it)
+    }
+    if (auto job = m_musicPictureJob; job && job->done.load(std::memory_order_acquire)) {
+        m_musicPictureJob.reset();
+        auto& picture = m_musicPictures[job->url]; // without one: not asked again while it is open
+        picture.used = ++m_musicPictureUse;
+        if (job->pixels) {
+            auto texture = std::make_unique<nxui::Texture>();
+            if (texture->loadFromPixels(app().gpu(), app().renderer(), job->pixels, job->w, job->h) && texture->valid())
+                picture.texture = std::move(texture);
+        }
+        if (m_musicPictures.size() > 64) // about five screens of them
+            m_musicPictures.erase(std::min_element(m_musicPictures.begin(), m_musicPictures.end(),
+                [](const auto& a, const auto& b) { return a.second.used < b.second.used; }));
+    }
+    const auto wanted = std::exchange(m_musicPicturesWanted, {});
+    if (!open || m_musicPictureJob) return;
+    const auto next = std::find_if(wanted.begin(), wanted.end(),
+                                   [this](const std::string& url) { return !m_musicPictures.contains(url); });
+    if (next == wanted.end()) return;
+    auto job = m_musicPictureJob = std::make_shared<MusicPictureJob>();
+    job->url = *next;
+    m_threadPool.submit([job, prune = !std::exchange(m_musicPicturesPruned, true)]() {
+        const std::string path = sw::ownCoverPath(job->url);
+        try {
+            if (prune) { // ponytail: all of them at once; by age if it is ever noticed
+                std::error_code error;
+                std::filesystem::directory_iterator all(sw::kOwnCoverCacheDir, error);
+                if (!error && std::distance(begin(all), end(all)) > 800)
+                    std::filesystem::remove_all(sw::kOwnCoverCacheDir, error);
+            }
+            if (!job->cancelled) sw::cachePicture(job->url, [job]() { return job->cancelled.load(); });
+        } catch (const std::exception& failure) {
+            DebugLog::log("[music] row picture: %s", failure.what());
+        }
+        if (!job->cancelled) job->pixels = nxui::image::decodeFile(path.c_str(), 160, job->w, job->h);
+        job->done.store(true, std::memory_order_release);
+    });
+}
+
 void WiiUMenuApp::stepPlaylistShelf(int delta) {
     auto& shelf = m_playlistShelf;
     if (shelf.names.empty()) {
@@ -2046,16 +2308,105 @@ void WiiUMenuApp::renderLockMusic(nxui::Renderer& ren, float y, float a, bool al
                      {kMargin, kRowTop + y}, &m_fontSmall, soft);
         ren.drawText(i18n.tr("lockscreen.music_play", "ZR: Play/Pause"),
                      {kMargin, kRowTop + y + kRowGap}, &m_fontSmall, soft);
-        if (lockMusic3d())
-            ren.drawText(i18n.tr("lockscreen.music_volume", "ZL + right stick: Volume") + " "
-                             + std::to_string(static_cast<int>(musicVolume() * 100.f + 0.5f)) + "%",
-                         {kMargin, kRowTop + y - kRowGap}, &m_fontSmall, soft);
+        ren.drawText(i18n.tr("lockscreen.music_volume", "ZL + right stick: Volume") + " "
+                         + std::to_string(static_cast<int>(musicVolume() * 100.f + 0.5f)) + "%",
+                     {kMargin, kRowTop + y - kRowGap}, &m_fontSmall, soft);
     }
+}
+
+std::int64_t WiiUMenuApp::musicTimerLeftMs() const {
+    return static_cast<std::int64_t>(m_musicTimer) * 1000
+        - static_cast<std::int64_t>(armTicksToNs(armGetSystemTick()) / 1'000'000ULL);
+}
+
+void WiiUMenuApp::applyMusicTimer(std::uint32_t end) {
+    if (std::exchange(m_musicTimerFading, false)) m_audio.setMusicFade(1.f);
+    m_musicTimer = end;
+    m_audio.setPauseAtSongEnd(end == musictimer::kSongEnd);
+}
+
+void WiiUMenuApp::setMusicTimer(std::uint32_t end) {
+    DebugLog::log("[music-timer] end=%u", static_cast<unsigned>(end));
+    applyMusicTimer(end);
+    m_musicTimerSleep = 0.f;
+#ifdef SWITCHU_MENU
+    switchu::menu::smi_cmd::setMusicTimer(end);
+#endif
+}
+
+void WiiUMenuApp::pollMusicTimer() {
+    if (m_musicTimer == musictimer::kOff) return;
+    if (m_musicTimer == musictimer::kSongEnd) {
+        if (m_audio.pauseAtSongEnd()) return;
+        musicTimerEnded(); // ours ended (the daemon says when a service's does)
+        setMusicTimer(musictimer::kOff);
+        return;
+    }
+    const std::int64_t left = musicTimerLeftMs();
+    if (left <= 0) {
+        musicTimerEnded();
+    } else if (left < musictimer::kFadeMs && !m_musicFadeActive && m_audio.isPlaying()) {
+        m_musicTimerFading = true; // (a game or an applet opening fades them its own way)
+        m_audio.setMusicFade(musictimer::level(left));
+    }
+}
+
+// Spotify and YouTube are the daemon's to pause.
+void WiiUMenuApp::musicTimerEnded() {
+    if (m_musicTimer == musictimer::kOff) return;
+    DebugLog::log("[music-timer] ended");
+    m_audio.pause();
+    if (!remoteSource()) { // paused as by hand: HOME does not start them again
+        m_config.musicEnabled = false;
+        persistMusicPlaybackState(false);
+        queueConfigSave();
+    }
+    applyMusicTimer(musictimer::kOff);
+    // Never over a game, nor with someone at the controls. A few seconds, for
+    // the service's pause and its volume.
+    if (m_config.musicTimerSleeps && !m_launcher.isAppRunning() && m_sinceInput > 60.f)
+        m_musicTimerSleep = 4.f;
+}
+
+void WiiUMenuApp::showMusicTimer(const nxui::Rect& anchor, int selected) {
+    auto& i18n = nxui::I18n::instance();
+    const bool refresh = m_contextMenu->isActive();
+    const auto choose = [this](std::uint32_t end) {
+        m_contextMenu->hide();
+        setMusicTimer(end);
+    };
+    std::vector<ContextMenu::Item> items;
+    items.push_back({i18n.tr("music.timer.off", "Off"), [choose]() { choose(musictimer::kOff); },
+                     m_musicTimer != musictimer::kOff, {}, 0xE426}); // timer_off
+    for (const int minutes : {15, 30, 45, 60})
+        items.push_back({std::to_string(minutes) + " " + i18n.tr("music.timer.min", "min"), [choose, minutes]() {
+            choose(static_cast<std::uint32_t>(armTicksToNs(armGetSystemTick()) / 1'000'000'000ULL) + minutes * 60);
+        }, true, {}, 0xE425}); // timer
+    items.push_back({i18n.tr("music.timer.song", "When this song ends"),
+                     [choose]() { choose(musictimer::kSongEnd); }, true, {}, 0xE405}); // music_note
+    const bool game = m_launcher.isAppRunning();
+    items.push_back({i18n.tr("music.timer.sleep", "Then, sleep mode"), [this, anchor, row = static_cast<int>(items.size())]() {
+        m_config.musicTimerSleeps = !m_config.musicTimerSleeps;
+        queueConfigSave();
+        showMusicTimer(anchor, row);
+    }, !game, m_config.musicTimerSleeps && !game ? i18n.tr("music.timer.yes", "Yes") : i18n.tr("music.timer.no", "No"),
+        0xE3A8, true}); // brightness_3
+    if (!refresh) {
+        m_contextMenuReturnFocus = focusManager().current();
+        m_overlayLayer->removeChild(m_contextMenu.get()); // over the player
+        m_overlayLayer->addChild(m_contextMenu);
+        m_audio.playSfx(Sfx::ModalShow);
+    }
+    m_contextMenu->show(anchor, i18n.tr("music.timer.title", "Sleep timer"), std::move(items), selected);
+    focusManager().setFocus(m_contextMenu.get());
 }
 
 void WiiUMenuApp::pollMusicLink(float dt) {
     m_switify.start();
     m_youtube.start();
+    pollMusicTimer();
+    pollSpotifySignIn(dt);
+    pollMusicPictures();
     if (m_youtubeResumeWait > 0.f) {
         m_youtubeResumeWait -= dt;
         m_youtubeResumePoll -= dt;
@@ -2212,6 +2563,15 @@ void WiiUMenuApp::pollMusicLink(float dt) {
         m_screenOffSilence = 0.f;
         DebugLog::log("[power] dark and silent: sleeping");
         m_launcher.enterSleep();
+    }
+    // The timer's: unless music plays again, or someone is back.
+    if (m_musicTimerSleep > 0.f) {
+        if (m_sinceInput < 10.f || remotePlaying() || m_audio.isPlaying()) {
+            m_musicTimerSleep = 0.f;
+        } else if ((m_musicTimerSleep -= kMusicLinkPeriod) <= 0.f) {
+            DebugLog::log("[music-timer] sleeping");
+            m_launcher.enterSleep();
+        }
     }
 #endif
 

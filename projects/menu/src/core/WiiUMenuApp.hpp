@@ -105,6 +105,8 @@ static constexpr const char* SD_ASSETS = "romfs:";
 static constexpr const char* SD_ASSETS = "sdmc:/switch/SwitchU";
 #endif
 
+namespace switchu::spotify { struct DeviceCode; }
+
 class WiiUMenuApp : public nxui::Activity {
 public:
     WiiUMenuApp();
@@ -342,6 +344,8 @@ private:
     void syncStorageLive();
     void syncPlaylistLive();
     void pollPlaylistCover();
+    const nxui::Texture* musicPicture(const std::string& url);
+    void pollMusicPictures();
     void loadLargeFont();
     bool saveWidgetsOrReport(const char* operation);
     void normalizeWidgetPlacements();
@@ -428,6 +432,11 @@ private:
     void pauseSpotifyForLocal();
     void pauseLocalForSpotify();
     void requestSwitifyPlayback();
+    void signInToSpotify();
+    void startSpotifySignIn();
+    void askSpotifySignIn(std::string url, std::string form);
+    void pollSpotifySignIn(float dt);
+    void showSpotifySignIn(const std::string& text, bool failed = false, bool showCode = false);
     // A Spotify or YouTube playlist pinned on HOME. It is an image widget: its
     // picture is the playlist's (widgets/assets/pins/<key>.jpg) and a text file
     // beside it holds what plays it.
@@ -471,6 +480,13 @@ private:
     void playlistsMissing(const std::vector<std::string>& uris, bool youtube);
     void removeGonePlaylists();
     void pollMusicLink(float dt);
+    // The music's timer (music_timer.hpp).
+    void showMusicTimer(const nxui::Rect& anchor, int selected);
+    void setMusicTimer(std::uint32_t end);
+    void applyMusicTimer(std::uint32_t end); // here only: the daemon has it
+    void pollMusicTimer();
+    void musicTimerEnded();
+    std::int64_t musicTimerLeftMs() const;
     // HOME's songs stay off over a suspended title; Spotify is not HOME's.
     int activeMusicSource() const {
         return youtubeSource() ? kMusicSourceYouTube : remoteSource() ? kMusicSourceSpotify : kMusicSourceSongs;
@@ -1417,6 +1433,9 @@ private:
     std::uint32_t m_lockFrost = 0; // Renderer::captures() when its background was blurred
     bool m_lockMusicShown = false;
     bool m_lockMusicPlaying = false;
+    std::uint32_t m_musicTimer = 0;  // musictimer::kOff, kSongEnd, or the second it ends at
+    bool m_musicTimerFading = false; // our songs, going quiet
+    float m_musicTimerSleep = 0.f;   // to sleep in this long
     bool m_lockMusicKeep = false; // paused from the lock: its controls must stay
     std::array<float, SpectrumAnalyzer::kBands> m_musicBars{};
     PlaylistShelf m_playlistShelf;
@@ -1660,6 +1679,14 @@ private:
         u32 strength = 0;
     };
     std::future<void> m_netPoll;
+    struct SpotifySignIn {
+        enum class Step { Idle, Asking, Waiting, Joining } step = Step::Idle;
+        std::shared_ptr<switchu::spotify::DeviceCode> code;
+        float wait = 0.f; // until the next question
+        float left = 600.f; // until it is given up
+        std::shared_ptr<std::pair<long, std::string>> answer;
+        std::future<void> job;
+    } m_signIn;
     std::future<void> m_powerJob; // AM power/link calls, off the UI thread
     NetPollResult m_netPollResult;
     // nifm can say Connected while nothing gets through (seen after the screen
@@ -1721,6 +1748,22 @@ private:
     std::unordered_map<int, SizePreviewArt> m_sizePreviewArt; // by ArtworkKind
     std::unordered_map<std::string, SizePreviewArt> m_widgetPreviewArt; // by file and side
     SizePreviewArt m_playlistCover;  // the playlist on show
+    struct MusicPicture {
+        std::unique_ptr<nxui::Texture> texture; // none: it could not be had
+        std::uint64_t used = 0;
+    };
+    struct MusicPictureJob {
+        std::string url;
+        std::atomic<bool> done{false}, cancelled{false};
+        std::uint8_t* pixels = nullptr;
+        int w = 0, h = 0;
+        ~MusicPictureJob() { if (pixels) std::free(pixels); }
+    };
+    std::unordered_map<std::string, MusicPicture> m_musicPictures; // by URL
+    std::vector<std::string> m_musicPicturesWanted;
+    std::shared_ptr<MusicPictureJob> m_musicPictureJob;
+    std::uint64_t m_musicPictureUse = 0;
+    bool m_musicPicturesPruned = false;
     std::string m_playlistCoverPath;
     struct GameArtworkDecodeState {
         std::uint64_t titleId = 0;

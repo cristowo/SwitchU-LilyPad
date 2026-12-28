@@ -678,6 +678,24 @@ std::string getText(const std::string& url,
     return std::string(bytes.begin(), bytes.end());
 }
 
+std::pair<long, std::string> postForm(const std::string& url, const std::string& form) {
+    std::lock_guard<std::mutex> lk(g_themeHttpMutex);
+    try {
+        if (!initializeRuntimeLocked()) return {0, {}};
+        ensureInternetConnectionReady(url);
+        std::ostringstream response;
+        curlpp::Easy request;
+        configureRequest(request, url, response, {"Accept: application/json"});
+        request.setOpt<curlpp::options::PostFields>(form);
+        request.setOpt<curlpp::options::PostFieldSize>(static_cast<long>(form.size()));
+        request.perform();
+        return {curlpp::infos::ResponseCode::get(request), response.str()};
+    } catch (const std::exception& error) {
+        DebugLog::log("[http] %s: %s", url.c_str(), error.what());
+        return {0, {}};
+    }
+}
+
 std::uint64_t fetchUtcUnixTime(const AbortCheck& shouldAbort) {
     return performUtcUnixTime(shouldAbort);
 }

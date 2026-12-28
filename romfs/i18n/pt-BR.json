@@ -361,7 +361,9 @@
       "sleep_now_desc": "Coloca o console em modo de descanso.",
       "shutdown": "Desligar",
       "saver_pauses_music": "Pausar a música ao bloquear",
-      "saver_pauses_music_desc": "Com a economia de bateria ligada. Se desativar, as fontes escolhidas em “Música com a tela desligada” continuam tocando e gastam mais bateria."
+      "saver_pauses_music_desc": "Com a economia de bateria ligada. Se desativar, as fontes escolhidas em “Música com a tela desligada” continuam tocando e gastam mais bateria.",
+      "spotify_signin": "Entrar",
+      "spotify_signin_desc": "Com um código no celular, sem o app Switify. Também para trocar de conta."
     },
     "theme": {
       "builtin_readonly": "Predefinições integradas não podem ser excluídas."
@@ -1392,7 +1394,7 @@
   "switify": {
     "refused": "O Spotify não envia o som. Tentando de novo...",
     "not_installed": "O Switify não está instalado",
-    "not_installed_desc": "Instale o overlay do Switify e o serviço em segundo plano para ouvir o Spotify aqui.",
+    "not_installed_desc": "Baixe Switify-LilyPad.zip em github.com/cristowo/Switify, extraia na raiz do cartão SD e reinicie o console.",
     "not_running": "O Switify não está em execução",
     "press_play": "Pressione Reproduzir para iniciá-lo",
     "press_a": "Pressione A para iniciá-lo",
@@ -1411,7 +1413,16 @@
     "search": "Buscar...",
     "search_title": "Buscar no Spotify",
     "loading": "Carregando...",
-    "load_failed": "Não foi possível carregar esta página"
+    "load_failed": "Não foi possível carregar esta página",
+    "signin_title": "Entrar no Spotify",
+    "signin_asking": "Pedindo um código ao Spotify...",
+    "signin_scan": "Leia o QR com o celular ou acesse spotify.com/pair e digite o código abaixo dele.",
+    "signin_joining": "Código aceito. Conectando ao Spotify...",
+    "signin_done": "Sessão iniciada. O Spotify está pronto.",
+    "signin_failed": "Não foi possível conectar ao Spotify. Verifique a conexão e tente de novo.",
+    "signin_sd": "Não foi possível salvar a sessão no cartão SD.",
+    "signin_expired": "O código foi recusado ou expirou. Peça um novo.",
+    "signin": "Entrar"
   },
   "calendar": {
     "day_month_year": "%d de %m de %y",
@@ -1437,7 +1448,32 @@
     "page": "Página",
     "page_prev": "Anterior",
     "page_next": "Próxima",
-    "title": "Música"
+    "title": "Música",
+    "about": {
+      "queue": "O que toca a seguir",
+      "current": "As músicas da que está tocando",
+      "library": "Suas playlists e podcasts",
+      "home": "Recentes e feitos para você",
+      "saved": "As que você salvou",
+      "hits": "O que mais se ouve",
+      "find": "Encontre novas e salve"
+    },
+    "pages": {
+      "resume": "Continuar ouvindo",
+      "recent": "Tocadas recentemente",
+      "yours": "Suas playlists",
+      "saved": "Playlists e músicas curtidas",
+      "podcasts": "Podcasts"
+    },
+    "timer": {
+      "title": "Temporizador",
+      "off": "Não",
+      "min": "min",
+      "song": "Quando esta música acabar",
+      "sleep": "Depois, suspender",
+      "yes": "Sim",
+      "no": "Não"
+    }
   },
   "ytmusic": {
     "playlists": "Playlists",

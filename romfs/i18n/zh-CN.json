@@ -25,7 +25,7 @@
     "library": "音乐库",
     "load_failed": "无法加载此页面",
     "not_installed": "未安装 Switify",
-    "not_installed_desc": "请安装 Switify 插件及其后台服务，以在此播放 Spotify。",
+    "not_installed_desc": "从 github.com/cristowo/Switify 下载 Switify-LilyPad.zip，解压到 SD 卡根目录，然后重启主机。",
     "not_running": "Switify 未运行",
     "nothing": "没有正在播放的内容",
     "press_a": "按 A 启动",
@@ -38,7 +38,16 @@
     "start": "启动",
     "start_desc": "Switify 的后台服务将启动，游戏时也会继续播放 Spotify。可在 Switify 插件中停止。",
     "start_title": "启动 Switify？",
-    "starting": "正在启动 Switify..."
+    "starting": "正在启动 Switify...",
+    "signin_title": "登录 Spotify",
+    "signin_asking": "正在向 Spotify 获取代码...",
+    "signin_scan": "用手机扫描二维码，或打开 spotify.com/pair 并输入下方的代码。",
+    "signin_joining": "代码已通过，正在连接 Spotify...",
+    "signin_done": "已登录，Spotify 可以播放了。",
+    "signin_failed": "无法连接 Spotify。请检查网络后重试。",
+    "signin_sd": "无法将登录信息保存到 SD 卡。",
+    "signin_expired": "代码被拒绝或已过期，请重新获取。",
+    "signin": "登录"
   },
   "lockscreen": {
     "music_volume": "ZL + 右摇杆：音量",
@@ -634,7 +643,9 @@
       "sleep_now": "休眠",
       "lock_screen": "锁屏",
       "saver_pauses_music": "锁定时暂停音乐",
-      "saver_pauses_music_desc": "省电模式开启时生效。关闭后，“熄屏播放音乐”中选择的来源会继续播放，耗电更多。"
+      "saver_pauses_music_desc": "省电模式开启时生效。关闭后，“熄屏播放音乐”中选择的来源会继续播放，耗电更多。",
+      "spotify_signin": "登录",
+      "spotify_signin_desc": "在手机上用代码登录，无需 Switify 应用，也可用来更换账号。"
     },
     "theme": {
       "builtin_readonly": "内置预设无法删除。"
@@ -1753,7 +1764,32 @@
     "page_prev": "上一页",
     "search_songs": "搜索歌曲",
     "page": "页",
-    "title": "音乐"
+    "title": "音乐",
+    "about": {
+      "queue": "接下来播放的歌曲",
+      "current": "正在播放的歌单中的歌曲",
+      "library": "你的歌单和播客",
+      "home": "最近播放和为你推荐",
+      "saved": "你保存的歌单",
+      "hits": "大家都在听",
+      "find": "查找新歌单并保存"
+    },
+    "pages": {
+      "resume": "继续收听",
+      "recent": "最近播放",
+      "yours": "你的歌单",
+      "saved": "歌单和喜欢的歌曲",
+      "podcasts": "播客"
+    },
+    "timer": {
+      "title": "睡眠定时",
+      "off": "关",
+      "min": "分钟",
+      "song": "本曲结束时",
+      "sleep": "然后休眠",
+      "yes": "是",
+      "no": "否"
+    }
   },
   "musicchip": {
     "hint": "按 A 打开音乐播放器。",

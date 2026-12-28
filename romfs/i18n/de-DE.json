@@ -361,7 +361,9 @@
       "sleep_now_desc": "Die Konsole in den Standby versetzen.",
       "shutdown": "Ausschalten",
       "saver_pauses_music": "Musik beim Sperren pausieren",
-      "saver_pauses_music_desc": "Bei aktivem Energiesparmodus. Ausgeschaltet spielen die unter „Musik bei ausgeschaltetem Bildschirm“ gewählten Quellen weiter und verbrauchen mehr Akku."
+      "saver_pauses_music_desc": "Bei aktivem Energiesparmodus. Ausgeschaltet spielen die unter „Musik bei ausgeschaltetem Bildschirm“ gewählten Quellen weiter und verbrauchen mehr Akku.",
+      "spotify_signin": "Anmelden",
+      "spotify_signin_desc": "Mit einem Code auf dem Handy, ohne die Switify-App. Auch zum Wechseln des Kontos."
     },
     "theme": {
       "builtin_readonly": "Integrierte Voreinstellungen können nicht gelöscht werden."
@@ -1392,7 +1394,7 @@
   "switify": {
     "refused": "Spotify liefert keinen Ton. Neuer Versuch...",
     "not_installed": "Switify ist nicht installiert",
-    "not_installed_desc": "Installiere das Switify-Overlay und seinen Hintergrunddienst, um hier Spotify zu hören.",
+    "not_installed_desc": "Lade Switify-LilyPad.zip von github.com/cristowo/Switify herunter, entpacke es ins Hauptverzeichnis der SD-Karte und starte die Konsole neu.",
     "not_running": "Switify läuft nicht",
     "press_play": "Drücke Wiedergabe, um es zu starten",
     "press_a": "Drücke A, um es zu starten",
@@ -1411,7 +1413,16 @@
     "search": "Suchen...",
     "search_title": "Spotify durchsuchen",
     "loading": "Wird geladen...",
-    "load_failed": "Diese Seite konnte nicht geladen werden"
+    "load_failed": "Diese Seite konnte nicht geladen werden",
+    "signin_title": "Bei Spotify anmelden",
+    "signin_asking": "Code wird bei Spotify angefordert...",
+    "signin_scan": "Scanne den QR-Code mit dem Handy oder öffne spotify.com/pair und gib den Code darunter ein.",
+    "signin_joining": "Code angenommen. Verbindung mit Spotify...",
+    "signin_done": "Angemeldet. Spotify ist bereit.",
+    "signin_failed": "Spotify ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
+    "signin_sd": "Die Anmeldung konnte nicht auf der SD-Karte gespeichert werden.",
+    "signin_expired": "Der Code wurde abgelehnt oder ist abgelaufen. Fordere einen neuen an.",
+    "signin": "Anmelden"
   },
   "calendar": {
     "day_month_year": "%d. %m %y",
@@ -1437,7 +1448,32 @@
     "page": "Seite",
     "page_prev": "Zurück",
     "page_next": "Weiter",
-    "title": "Musik"
+    "title": "Musik",
+    "about": {
+      "queue": "Was als Nächstes läuft",
+      "current": "Alle Titel der laufenden Playlist",
+      "library": "Deine Playlists und Podcasts",
+      "home": "Zuletzt gehört und für dich",
+      "saved": "Die du gespeichert hast",
+      "hits": "Was gerade viel gehört wird",
+      "find": "Neue finden und speichern"
+    },
+    "pages": {
+      "resume": "Weiterhören",
+      "recent": "Zuletzt gehört",
+      "yours": "Deine Playlists",
+      "saved": "Playlists und Lieblingssongs",
+      "podcasts": "Podcasts"
+    },
+    "timer": {
+      "title": "Einschlaf-Timer",
+      "off": "Aus",
+      "min": "Min.",
+      "song": "Am Ende dieses Songs",
+      "sleep": "Danach Ruhezustand",
+      "yes": "Ja",
+      "no": "Nein"
+    }
   },
   "ytmusic": {
     "playlists": "Playlists",

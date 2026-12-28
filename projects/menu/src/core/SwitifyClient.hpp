@@ -7,6 +7,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -37,6 +38,7 @@ struct PlayStatus {
     bool canSeek = false;
     bool reloading = false; // waiting for the connection to load the song again
     bool refused = false;   // Spotify does not hand over the song's sound
+    bool codeSignIn = false; // our Switify: signing in with a code works
     bool loading = false;   // a song picked, its audio not there yet
     bool playlistFailed = false; // YouTube: the last one asked for could not be read
     int repeat = 0; // SwitchU MusicRepeatMode numbering
@@ -61,9 +63,8 @@ struct BrowseItem {
     std::string subtitle;
     std::string detail;
     std::uint32_t durationMs = 0;
-    // Collections only, and only from our Switify build: what pins one.
-    std::string uri;
-    std::string imageUrl;
+    std::string uri;      // what pins a collection (our Switify build)
+    std::string imageUrl; // its picture (our builds of both services)
 };
 
 // What became of the last playUri().
@@ -93,6 +94,9 @@ struct Cover {
     int width = 0;
     int height = 0;
 };
+
+// A cover to the card (ownCoverPath), unless it is there. Blocks: for a worker.
+bool cachePicture(const std::string& url, const std::function<bool()>& cancelled);
 
 // Which service: Switify (Spotify), or SwitchU's YouTube Music module, which
 // speaks the same protocol (see SwitifyProtocol.hpp for where they part).

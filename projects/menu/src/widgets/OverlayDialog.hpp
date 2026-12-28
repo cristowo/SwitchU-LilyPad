@@ -10,6 +10,7 @@
 #include <nxui/Theme.hpp>
 #include "ActionButton.hpp"
 #include "SelectionCursor.hpp"
+#include "../core/QrCode.hpp"
 #include <switch.h>
 #include <cstdint>
 #include <vector>
@@ -57,7 +58,9 @@ public:
               const std::string& message,
               std::vector<ButtonDef> buttons,
               int initialSelected = 0,
-              CancelCallback onCancel = {});
+              CancelCallback onCancel = {},
+              const switchu::qr::Code& qr = {},      // between the message and the buttons,
+              const std::string& qrCaption = {});    // with this under it, large
     bool loadUsers(nxui::GpuDevice& gpu, nxui::Renderer& ren);
     void showUserSelect(UserSelectCallback onSelect, CancelCallback onCancel = {});
     void showDateTimeEditor(const DateTimeValue& initial,
@@ -137,6 +140,7 @@ private:
     void syncChildOpacities();
     void syncUserOpacities();
     nxui::Rect userAvatarRect(int index) const;
+    void renderQr(nxui::Renderer& ren);
     void renderUserContent(nxui::Renderer& ren, float alpha);
     void renderDateTimeContent(nxui::Renderer& ren, float alpha);
     void renderTimezoneContent(nxui::Renderer& ren, float alpha);
@@ -169,6 +173,8 @@ private:
     std::string              m_title;
     std::string              m_message;
     std::vector<ButtonDef>   m_buttons;
+    switchu::qr::Code        m_qr;
+    std::string              m_qrCaption;
     std::vector<UserEntry>   m_users;
     int  m_selected     = 0;
     bool m_active       = false;
@@ -177,6 +183,7 @@ private:
 
     std::shared_ptr<nxui::Label>                     m_titleLabel;
     std::shared_ptr<nxui::Label>                     m_messageLabel;
+    std::shared_ptr<nxui::Box>                       m_qrSpace;
     std::shared_ptr<nxui::Box>                       m_buttonRow;
     std::vector<std::shared_ptr<ActionButton>>       m_btnWidgets;
     SelectionCursor m_cursor;
@@ -234,6 +241,9 @@ private:
     static constexpr float kButtonGap    = 14.f;
     static constexpr float kTitleMsgGap  = 14.f;
     static constexpr float kMsgBtnGap    = 24.f;
+    static constexpr float kQrModule     = 6.f;
+    static constexpr float kQrPlate      = (switchu::qr::kSide + 8) * kQrModule; // with its white margin
+    static constexpr float kQrCaptionH   = 46.f;
     static constexpr float kUserAvatarSize = 96.f;
     static constexpr float kUserAvatarGap = 32.f;
     static constexpr float kUserTitleGap = 30.f;

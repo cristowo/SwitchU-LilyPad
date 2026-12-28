@@ -1,13 +1,14 @@
-// The music player: CardsNX's layout (record, song, buttons, volume, list,
-// bars) in Quick Settings' colours, cursor and icons. It is a mode of Quick
-// Settings so it shares its input, focus and music callbacks; the music icon
-// in the top bar opens it.
+// The music player: the record, the song and its buttons on one side; the list,
+// the full height of the card, on the other (console upright: under it). In
+// Quick Settings' colours, cursor and icons. It is a mode of Quick Settings so
+// it shares its input, focus and music callbacks; the music icon in the top bar
+// opens it.
 //
 // The controller: the list is the only focus (up/down), left/right its source
 // tabs, and every other job has its own button, drawn beside the control it
 // works. The music's buttons are the lock screen's: L previous, R next, ZR
-// play/pause; - shuffle, + repeat, the right stick the volume, A play the
-// row, X search, B back or close. A tab only looks: the song keeps playing
+// play/pause; - shuffle, + repeat, the right stick the volume, L3 the sleep
+// timer, A play the row, X search, B back or close. A tab only looks: the song keeps playing
 // until one from another tab starts.
 #include "QuickSettingsOverlay.hpp"
 #include "WidgetFace.hpp"
@@ -27,10 +28,14 @@ constexpr float kCardW = 1060.f;
 constexpr float kCardH = 628.f;
 constexpr float kRecordR = 122.f;
 constexpr float kLabelR = 56.f;
-constexpr float kInfoX = 360.f, kInfoW = 340.f; // from the card's left
-constexpr float kListX = 742.f, kListW = 290.f, kListTop = 120.f, kListBottom = 430.f;
-constexpr float kRowH = 46.f;
-constexpr float kPageBarH = 34.f; // under the list, when it has pages
+// From the card's corner. The song's column (all of it centred), then the list's.
+constexpr float kSongX = 50.f, kSongW = 440.f, kSplit = 522.f;
+constexpr float kListX = 546.f, kListW = 474.f, kListTop = 128.f, kListBottom = 548.f;
+constexpr float kHeadY = 100.f, kVolumeY = 588.f;
+constexpr float kTimerW = 116.f; // the sleep timer, after the volume
+constexpr float kFootH = 32.f; // under the list: its pages, or what Y does to it
+// Upright: the song goes this much lower (the tabs take a line), the list under it.
+constexpr float kTallShift = 52.f, kTallHeadY = 665.f, kTallListTop = 692.f;
 constexpr int kBands = 32;
 constexpr QuickSettingsOverlay::MusicControl kButtons[5] = {
     QuickSettingsOverlay::MusicControl::Shuffle, QuickSettingsOverlay::MusicControl::Prev,
@@ -41,7 +46,7 @@ enum LegendAction { kShuffle = 4, kRepeat = 5 }; // - and +
 constexpr std::uint32_t kGlyphY = 0xE0E3;
 constexpr std::uint32_t kGlyphA = 0xE0E0, kGlyphB = 0xE0E1, kGlyphX = 0xE0E2, kGlyphL = 0xE0E4,
                         kGlyphR = 0xE0E5, kGlyphZL = 0xE0E6, kGlyphZR = 0xE0E7, kGlyphPlus = 0xE0F1, kGlyphMinus = 0xE0F2,
-                        kGlyphRStick = 0xE0C5;
+                        kGlyphRStick = 0xE0C5, kGlyphLStick = 0xE0C4;
 constexpr std::uint32_t kButtonGlyphs[5] = {kGlyphMinus, kGlyphL, kGlyphZR, kGlyphR, kGlyphPlus};
 
 // Lower case without accents, for the song filter: "cancion" finds "Canción".
@@ -91,11 +96,26 @@ std::string fit(nxui::Font* font, const std::string& text, float width, float sc
     return out + "...";
 }
 
+// The square of a picture that is its cover (YouTube's 4:3 has bands around it).
+nxui::Rect coverSquare(const nxui::Texture& picture) {
+    const float w = static_cast<float>(picture.width()), h = static_cast<float>(picture.height());
+    const float side = w > h ? std::min(w, h * 0.75f) : std::min(w, h);
+    return {(w - side) * 0.5f, (h - side) * 0.5f, side, side};
+}
+
 // Text whose middle sits at y.
 void textMid(nxui::Renderer& ren, nxui::Font* font, const std::string& text, float x, float y,
              const nxui::Color& color, float scale) {
     if (!font || text.empty()) return;
     ren.drawText(text, {x, y - font->measure("Ag").y * scale * 0.5f}, font, color, scale);
+}
+
+// And at x too, cut to a width.
+void textCentred(nxui::Renderer& ren, nxui::Font* font, const std::string& text, nxui::Vec2 c, float width,
+                 const nxui::Color& color, float scale) {
+    if (!font) return;
+    const std::string shown = fit(font, text, width, scale);
+    textMid(ren, font, shown, c.x - font->measure(shown).x * scale * 0.5f, c.y, color, scale);
 }
 
 } // namespace
@@ -118,9 +138,7 @@ void QuickSettingsOverlay::showPlayer() {
     m_playerDrag = PlayerDrag::None;
     m_playerZone = PlayerList;
     m_playerFilter.clear();
-    const auto rows = playerRows();
-    const auto at = std::find(rows.begin(), rows.end(), m_music.currentIndex);
-    m_playerRow = at == rows.end() ? 0 : static_cast<int>(at - rows.begin());
+    m_playerRow = playerStartRow();
     m_playerScroll = 0.f;
     m_playerManualScroll = false;
     m_playerMix = 1.f; // straight from HOME: the card's own rise
@@ -145,6 +163,27 @@ std::vector<int> QuickSettingsOverlay::playerRows() const {
             (want.empty() || lower(m_music.playlistTitles[i]).find(want) != std::string::npos))
             rows.push_back(static_cast<int>(i));
     return rows;
+}
+
+int QuickSettingsOverlay::playerStartRow() const {
+    const auto rows = playerRows();
+    const auto at = std::find(rows.begin(), rows.end(), m_music.currentIndex);
+    if (at != rows.end()) return static_cast<int>(at - rows.begin());
+    return m_music.menu && rows.size() > 1 ? 1 : 0; // A by habit must not open the keyboard
+}
+
+QuickSettingsOverlay::MusicUiState::Row QuickSettingsOverlay::playerRow(int index) const {
+    const auto at = static_cast<std::size_t>(index);
+    if (index >= 0 && at < m_music.rows.size() && m_music.rows.size() == m_music.playlistTitles.size())
+        return m_music.rows[at];
+    return {index >= 0 && at < m_music.playlistTitles.size() ? m_music.playlistTitles[at] : std::string{}};
+}
+
+QuickSettingsOverlay::PlayerNotice QuickSettingsOverlay::playerNotice() const {
+    if (m_music.playlistOrderKeys.size() != 1) return PlayerNotice::None;
+    const std::string& key = m_music.playlistOrderKeys[0];
+    return key.rfind("loading:", 0) == 0 ? PlayerNotice::Loading
+         : key.rfind("error:", 0) == 0 ? PlayerNotice::Error : PlayerNotice::None;
 }
 
 bool QuickSettingsOverlay::playerRightStick() const {
@@ -267,58 +306,104 @@ void QuickSettingsOverlay::drawSourceLogo(nxui::Renderer& ren, int source, nxui:
 }
 
 nxui::Rect QuickSettingsOverlay::playerCard() const {
-    // ponytail: landscape layout; portrait gets the same card, narrower.
     const float w = std::min(kCardW, m_canvasW - 40.f);
-    const float h = std::min(kCardH, m_canvasH - 40.f);
+    const float h = std::min(playerTall() ? 1180.f : kCardH, m_canvasH - 40.f);
     const float rise = (1.f - easeOut(m_animProgress)) * 24.f;
     return {(m_canvasW - w) * 0.5f, (m_canvasH - h) * 0.5f + rise, w, h};
 }
 
 nxui::Rect QuickSettingsOverlay::playerButtonRect(int col) const {
     const nxui::Rect card = playerCard();
-    const float d = col == 2 ? 66.f : 48.f;
-    const float cx = card.x + kInfoX + 34.f + 68.f * static_cast<float>(col);
-    const float cy = card.y + 284.f;
+    const float d = col == 2 ? 68.f : 50.f;
+    const float cx = playerProgressRect().center().x + 78.f * static_cast<float>(col - 2);
+    const float cy = card.y + 520.f + (playerTall() ? kTallShift : 0.f);
     return {cx - d * 0.5f, cy - d * 0.5f, d, d};
 }
 
 nxui::Rect QuickSettingsOverlay::playerProgressRect() const {
     const nxui::Rect card = playerCard();
-    return {card.x + kInfoX, card.y + 206.f, kInfoW, 6.f};
+    if (playerTall()) return {card.x + (card.width - kSongW) * 0.5f, card.y + 440.f + kTallShift, kSongW, 6.f};
+    return {card.x + kSongX, card.y + 440.f, kSongW, 6.f};
 }
 
 nxui::Rect QuickSettingsOverlay::playerVolumeRect() const {
-    const nxui::Rect card = playerCard();
-    return {card.x + kInfoX + 44.f, card.y + 356.f, kInfoW - (playerTurntable() ? 140.f : 110.f), 8.f};
+    const nxui::Rect card = playerCard(), list = playerListRect();
+    const float x = playerTall() ? list.x : card.x + kListX; // (the list slides, it does not)
+    return {x + 40.f, playerTall() ? card.bottom() - 40.f : card.y + kVolumeY,
+            list.width - 40.f - (playerTurntable() ? 124.f : 96.f) - kTimerW - 8.f, 8.f};
+}
+
+nxui::Rect QuickSettingsOverlay::playerTimerRect() const {
+    const nxui::Rect vol = playerVolumeRect();
+    return {vol.x - 40.f + playerListRect().width - kTimerW, vol.y + 4.f - 17.f, kTimerW, 34.f};
 }
 
 nxui::Rect QuickSettingsOverlay::playerListRect() const {
     const nxui::Rect card = playerCard();
     const float slide = 44.f * m_playerTabSlide * std::fabs(m_playerTabSlide); // eases in
-    const bool pages = m_playerFilter.empty() && (m_music.pagePrev >= 0 || m_music.pageNext >= 0);
-    return {card.x + kListX + slide, card.y + kListTop, kListW,
-            kListBottom - kListTop - (pages ? kPageBarH : 0.f)};
+    float foot = 0.f;
+    if (m_playerFilter.empty() && (m_music.pagePrev >= 0 || m_music.pageNext >= 0)) foot += kFootH;
+    if (!m_music.rowAction.empty()) foot += kFootH;
+    if (playerTall())
+        return {card.x + 32.f + slide, card.y + kTallListTop, card.width - 64.f,
+                card.height - kTallListTop - 76.f - foot};
+    return {card.x + kListX + slide, card.y + kListTop, kListW, kListBottom - kListTop - foot};
 }
 
 nxui::Rect QuickSettingsOverlay::playerRowRect(int row) const {
     const nxui::Rect list = playerListRect();
-    return {list.x, list.y + static_cast<float>(row) * kRowH - m_playerScroll, list.width, kRowH - 6.f};
+    const nxui::Rect whole{list.x, list.y + static_cast<float>(row) * m_playerRowH - m_playerScroll,
+                           list.width, m_playerRowH - 6.f};
+    if (!m_music.menu || row != 0) return whole;
+    return {whole.x, whole.y + 9.f, whole.width, whole.height - 18.f}; // the search field
+}
+
+std::string QuickSettingsOverlay::playerBackLabel() const {
+    auto& i18n = nxui::I18n::instance();
+    return playerCanGoBack() ? i18n.tr("music.legend.back", "Back") : i18n.tr("music.legend.close", "Close");
+}
+
+nxui::Rect QuickSettingsOverlay::playerBackRect() const {
+    const nxui::Rect card = playerCard();
+    nxui::Font* big = m_font ? m_font : m_smallFont;
+    const float title = big ? big->measure(nxui::I18n::instance().tr("music.title", "Music")).x * 0.9f : 80.f;
+    const float label = m_smallFont ? m_smallFont->measure(playerBackLabel()).x * 0.66f : 50.f;
+    return {card.x + 72.f + title + 10.f, card.y + 26.f, label + 44.f, 40.f};
+}
+
+nxui::Rect QuickSettingsOverlay::playerSearchRect() const {
+    const nxui::Rect card = playerCard(), list = playerListRect();
+    const bool nothing = m_music.spotify && m_music.playlistTitles.empty(); // no service to ask
+    if (m_music.menu || nothing) return {};
+    const float label = m_smallFont
+        ? m_smallFont->measure(nxui::I18n::instance().tr("music.legend.search", "Search")).x * 0.66f : 50.f;
+    const float w = std::min(label + 76.f, list.width * 0.5f);
+    return {list.right() - w, card.y + (playerTall() ? kTallHeadY : kHeadY) - 17.f, w, 34.f};
+}
+
+nxui::Rect QuickSettingsOverlay::playerHeadingRect() const {
+    const nxui::Rect card = playerCard(), list = playerListRect(), search = playerSearchRect();
+    return {list.x, card.y + (playerTall() ? kTallHeadY : kHeadY) - 17.f,
+            list.width - (search.width > 0.f ? search.width + 12.f : 0.f), 34.f};
 }
 
 nxui::Rect QuickSettingsOverlay::playerSourceRect(int segment) const {
     const nxui::Rect card = playerCard();
     constexpr float kTabW = 150.f, kGap = 6.f;
-    const nxui::Rect whole{card.x + card.width - 70.f - (kTabW * 3.f + kGap * 2.f), card.y + 26.f,
-                           kTabW * 3.f + kGap * 2.f, 40.f};
+    constexpr float kWhole = kTabW * 3.f + kGap * 2.f; // over the list; upright, on a line of their own
+    const float middle = playerTall() ? card.width * 0.5f : kListX + kListW * 0.5f;
+    const nxui::Rect whole{card.x + middle - kWhole * 0.5f, card.y + (playerTall() ? 76.f : 26.f), kWhole, 40.f};
     if (segment < 0) return whole;
     return {whole.x + (kTabW + kGap) * static_cast<float>(segment), whole.y, kTabW, whole.height};
 }
 
 void QuickSettingsOverlay::playerCursor(float duration) {
     const int rows = static_cast<int>(playerRows().size());
-    m_cursor.setVisible(rows > 0);
-    if (rows > 0)
-        m_cursor.moveTo(playerRowRect(std::clamp(m_playerRow, 0, rows - 1)), 12.f, duration);
+    const bool shown = rows > 0 && playerNotice() == PlayerNotice::None;
+    m_cursor.setVisible(shown);
+    if (!shown) return;
+    const nxui::Rect row = playerRowRect(std::clamp(m_playerRow, 0, rows - 1));
+    m_cursor.moveTo(row, m_music.menu && m_playerRow == 0 ? row.height * 0.5f : 12.f, duration);
 }
 
 void QuickSettingsOverlay::playerSetSource(int source) {
@@ -326,7 +411,7 @@ void QuickSettingsOverlay::playerSetSource(int source) {
     m_playerTabSlide = source > m_music.source ? 1.f : -1.f;
     setMusicSource(source);
     m_playerFilter.clear();
-    m_playerRow = std::max(0, m_music.currentIndex);
+    m_playerRow = playerStartRow();
     m_playerScroll = 0.f;
     m_playerManualScroll = false;
     playerCursor(0.15f);
@@ -358,10 +443,7 @@ void QuickSettingsOverlay::playerNavigate(int dx, int dy) {
     const int want = m_playerRow + dy;
     if ((want < 0 || want >= rows) && link >= 0 && m_playerFilter.empty() &&
         m_callbacks.onMusicSelectTrack) {
-        m_playerPageTurn = dy;
-        m_callbacks.onMusicSelectTrack(link);
-        if (m_callbacks.onNavigateSfx) m_callbacks.onNavigateSfx();
-        syncMusicFromCallbacks();
+        playerTurnPage(dy);
         return;
     }
     const int before = m_playerRow;
@@ -369,6 +451,15 @@ void QuickSettingsOverlay::playerNavigate(int dx, int dy) {
     m_playerManualScroll = false;
     if (m_playerRow != before && m_callbacks.onNavigateSfx) m_callbacks.onNavigateSfx();
     playerCursor(0.15f);
+}
+
+void QuickSettingsOverlay::playerTurnPage(int dy) {
+    const int link = dy > 0 ? m_music.pageNext : m_music.pagePrev;
+    if (link < 0 || !m_callbacks.onMusicSelectTrack) return;
+    m_playerPageTurn = dy;
+    m_callbacks.onMusicSelectTrack(link);
+    if (m_callbacks.onNavigateSfx) m_callbacks.onNavigateSfx();
+    syncMusicFromCallbacks();
 }
 
 void QuickSettingsOverlay::playerActivate() {
@@ -437,8 +528,7 @@ void QuickSettingsOverlay::playerUpdate(float dt) {
     if (m_playerRow >= rows) m_playerRow = std::max(0, rows - 1); // the list got shorter
     // Resting on a row (same title, not carrying it) runs its marquee clock.
     const int restIndex = rows > 0 ? shown[static_cast<std::size_t>(m_playerRow)] : -1;
-    const std::string& restTitle = restIndex >= 0 && restIndex < static_cast<int>(m_music.playlistTitles.size())
-        ? m_music.playlistTitles[static_cast<std::size_t>(restIndex)] : std::string{};
+    const std::string restTitle = playerRow(restIndex).name;
     if (m_playerMoving || restTitle != m_playerMarqueeTitle) {
         m_playerMarqueeTitle = restTitle;
         m_playerMarqueeTime = 0.f;
@@ -446,9 +536,9 @@ void QuickSettingsOverlay::playerUpdate(float dt) {
         m_playerMarqueeTime += dt;
     }
     const float listH = playerListRect().height;
-    const float maxScroll = std::max(0.f, rows * kRowH - listH);
+    const float maxScroll = std::max(0.f, rows * m_playerRowH - 6.f - listH);
     if (!m_playerManualScroll) {
-        const float want = std::clamp(m_playerRow * kRowH - listH * 0.5f + kRowH * 0.5f, 0.f, maxScroll);
+        const float want = std::clamp(m_playerRow * m_playerRowH - listH * 0.5f + m_playerRowH * 0.5f, 0.f, maxScroll);
         m_playerScroll += (want - m_playerScroll) * std::min(1.f, dt * 15.f);
     }
     m_playerScroll = std::clamp(m_playerScroll, 0.f, maxScroll);
@@ -490,9 +580,29 @@ void QuickSettingsOverlay::playerTouch(nxui::Input& input) {
             seekFromProgressX(x, playerProgressRect());
             return;
         }
+        if (const nxui::Rect timer = playerTimerRect(); timer.expanded(6.f).contains(x, y)) {
+            if (m_callbacks.onMusicTimer) m_callbacks.onMusicTimer(timer);
+            return;
+        }
         if (padded(playerVolumeRect()).contains(x, y)) {
             m_playerDrag = PlayerDrag::Volume;
             setVolume(x);
+            return;
+        }
+        // What B, X and the ends of the list do, for the finger.
+        if (playerBackRect().contains(x, y) || (playerCanGoBack() && playerHeadingRect().contains(x, y))) {
+            playerBack();
+            return;
+        }
+        if (playerSearchRect().contains(x, y)) {
+            if (m_callbacks.onMusicSearch) m_callbacks.onMusicSearch();
+            return;
+        }
+        if (const nxui::Rect list = playerListRect(); m_playerFilter.empty() && !m_playerMoving
+            && nxui::Rect{list.x, list.bottom(), list.width, kFootH}.contains(x, y)
+            && (m_music.pagePrev >= 0 || m_music.pageNext >= 0)) {
+            if (x < list.x + list.width * 0.33f) playerTurnPage(-1);
+            else if (x > list.x + list.width * 0.67f) playerTurnPage(1);
             return;
         }
         if (playerListRect().contains(x, y)) {
@@ -517,8 +627,9 @@ void QuickSettingsOverlay::playerTouch(nxui::Input& input) {
         // A tap on the list (not a drag): that row.
         if (m_playerDrag == PlayerDrag::List && std::fabs(input.touchDeltaY()) <= 12.f) {
             const nxui::Rect list = playerListRect();
-            const int row = static_cast<int>((input.touchStartY() - list.y + m_playerScroll) / kRowH);
-            if (row >= 0 && row < static_cast<int>(playerRows().size())) {
+            const int row = static_cast<int>((input.touchStartY() - list.y + m_playerScroll) / m_playerRowH);
+            if (playerRows().empty()) playerActivate(); // "Start"
+            else if (row >= 0 && row < static_cast<int>(playerRows().size())) {
                 m_playerRow = row;
                 playerActivate();
                 playerCursor(0.15f);
@@ -607,18 +718,29 @@ void QuickSettingsOverlay::renderPlayer(nxui::Renderer& ren) {
                 }
         }
         // B beside the title: back through the pages, or close.
-        const float titleW = (m_font ? m_font : m_smallFont)
-            ? (m_font ? m_font : m_smallFont)->measure(i18n.tr("music.title", "Music")).x * 0.9f : 80.f;
-        const float bx = card.x + 72.f + titleW + 26.f;
+        const float bx = playerBackRect().x + 16.f;
         drawButtonGlyph(ren, kGlyphB, {bx, card.y + 46.f}, 0.62f, quiet);
-        textMid(ren, m_smallFont, playerCanGoBack() ? i18n.tr("music.legend.back", "Back")
-                                                    : i18n.tr("music.legend.close", "Close"),
-                bx + 16.f, card.y + 46.f, quiet, 0.66f);
+        textMid(ren, m_smallFont, playerBackLabel(), bx + 16.f, card.y + 46.f, quiet, 0.66f);
     }
 
     // The record: it turns while the music plays, its glow beats with the bass.
     refreshCoverTexture(ren);
-    const nxui::Vec2 c{card.x + 190.f, card.y + 216.f};
+    const float* bars = m_callbacks.onMusicBars ? m_callbacks.onMusicBars() : nullptr;
+    const nxui::Rect bar = playerProgressRect();
+    const float down = bar.y - 440.f; // the column's top
+    const nxui::Vec2 c{bar.center().x, down + 226.f};
+    // The music's bars, the same at both sides of it.
+    constexpr int kSide = 4;
+    for (int i = 0; i < kSide; ++i) {
+        float level = 0.f; // i 0: the nearest, the bass
+        for (int k = 0; k < kBands / kSide; ++k)
+            level = std::max(level, bars ? std::clamp(bars[i * (kBands / kSide) + k], 0.f, 1.f) : 0.f);
+        const float h = 6.f + 130.f * level, off = 158.f + 17.f * static_cast<float>(i);
+        const nxui::Color col = nxui::Color::lerp(accent, m_theme ? m_theme->textPrimary : nxui::Color::white(), level * 0.45f)
+                                    .withAlpha((0.55f + 0.45f * level) * a);
+        for (const float side : {-1.f, 1.f})
+            ren.drawRoundedRect({c.x + side * off - 5.f, down + 330.f - h, 10.f, h}, col, 5.f);
+    }
     ren.drawCircle(c, kRecordR + 10.f + 26.f * m_playerBass, hue((0.10f + 0.22f * m_playerBass) * a), 64);
     if (playerTurntable()) {
         switchu::widgets::WidgetFace face;
@@ -666,23 +788,19 @@ void QuickSettingsOverlay::renderPlayer(nxui::Renderer& ren) {
     // The song.
     nxui::Font* big = m_font ? m_font : m_smallFont;
     const std::string title = m_music.title.empty() ? m_music.nowPlaying : m_music.title;
-    if (big) {
-        const float scale = std::clamp(kInfoW / std::max(1.f, big->measure(title).x), 0.7f, 0.95f);
-        ren.drawText(fit(big, title, kInfoW, scale), {card.x + kInfoX, card.y + 104.f}, big, ink, scale);
-    }
-    if (m_smallFont)
-        ren.drawText(fit(m_smallFont, m_music.subtitle, kInfoW, 0.8f), {card.x + kInfoX, card.y + 150.f},
-                     m_smallFont, quiet, 0.8f);
-    const nxui::Rect bar = playerProgressRect();
+    if (big)
+        textCentred(ren, big, title, {c.x, down + 380.f}, kSongW, ink,
+                    std::clamp(kSongW / std::max(1.f, big->measure(title).x), 0.7f, 0.95f));
+    textCentred(ren, m_smallFont, m_music.subtitle, {c.x, down + 412.f}, kSongW, quiet, 0.76f);
     const float length = m_music.durationSeconds;
     const float done = length > 0.05f ? std::clamp(m_music.positionSeconds / length, 0.f, 1.f) : 0.f;
     ren.drawRoundedRect(bar, track, 3.f);
     ren.drawRoundedRect({bar.x, bar.y, bar.width * done, bar.height}, hue(a), 3.f);
     if (length > 0.05f) ren.drawCircle({bar.x + bar.width * done, bar.y + 3.f}, 7.f, ink, 20);
-    textMid(ren, m_smallFont, clock(m_music.positionSeconds), bar.x, card.y + 232.f, quiet, 0.66f);
+    textMid(ren, m_smallFont, clock(m_music.positionSeconds), bar.x, bar.y + 26.f, quiet, 0.66f);
     const std::string total = length > 0.05f ? clock(length) : std::string("-:--");
     textMid(ren, m_smallFont, total, bar.x + bar.width - (m_smallFont ? m_smallFont->measure(total).x * 0.66f : 0.f),
-            card.y + 232.f, quiet, 0.66f);
+            bar.y + 26.f, quiet, 0.66f);
 
     // Its buttons: Quick Settings' icons, the middle one filled.
     for (int col = 0; col < 5; ++col) {
@@ -701,7 +819,7 @@ void QuickSettingsOverlay::renderPlayer(nxui::Renderer& ren) {
     // The volume.
     const nxui::Rect vol = playerVolumeRect();
     switchu::material::drawCentered(ren, m_iconFont, m_bgmVolume > 0.001f ? 0xE050 : 0xE04F,
-                                    {card.x + kInfoX + 14.f, vol.y + 4.f}, ink, 24.f);
+                                    {vol.x - 26.f, vol.y + 4.f}, ink, 24.f);
     ren.drawRoundedRect(vol, track, 4.f);
     ren.drawRoundedRect({vol.x, vol.y, vol.width * m_bgmVolume, vol.height}, hue(a), 4.f);
     ren.drawCircle({vol.x + vol.width * m_bgmVolume, vol.y + 4.f}, 9.f, ink, 24);
@@ -714,125 +832,209 @@ void QuickSettingsOverlay::renderPlayer(nxui::Renderer& ren) {
     } else {
         drawButtonGlyph(ren, kGlyphRStick, {volumeKeys, vol.y + 4.f}, 0.55f, quiet);
     }
+    { // the sleep timer: a moon, and what is left
+        const nxui::Rect timer = playerTimerRect();
+        const bool on = !m_music.timer.empty();
+        const float mid = timer.center().y;
+        ren.drawRoundedRect(timer, on ? hue(0.22f * a) : tile, timer.height * 0.5f);
+        ren.drawRoundedRectOutline(timer, on ? hue(a) : border, timer.height * 0.5f, 1.f);
+        switchu::material::drawCentered(ren, m_iconFont, 0xE3A8, {timer.x + 20.f, mid}, on ? hue(a) : ink, 20.f);
+        textCentred(ren, m_smallFont, on ? m_music.timer : i18n.tr("music.timer.off", "Off"),
+                    {timer.center().x, mid}, timer.width - 66.f, on ? ink : quiet, 0.66f);
+        drawButtonGlyph(ren, kGlyphLStick, {timer.right() - 19.f, mid}, 0.55f, quiet);
+    }
 
-    // The list beside it: the songs, or the streaming source's pages. A new
-    // tab's fades in as it slides (playerListRect moves it).
+    // The list: the songs, or the streaming source's pages. A new tab's fades
+    // in as it slides (playerListRect moves it).
     const float fade = 1.f - std::fabs(m_playerTabSlide);
     const nxui::Color lInk = ink.withAlpha(ink.a * fade), lQuiet = quiet.withAlpha(quiet.a * fade);
+    const nxui::Color lTile = tile.withAlpha(tile.a * fade), lBorder = border.withAlpha(border.a * fade);
+    const nxui::Color own = sourceColor(m_music.source); // the tab's, for what is its own
     const auto lHue = [&](float alpha) { return accent.withAlpha(alpha * fade); };
-    const float* bars = m_callbacks.onMusicBars ? m_callbacks.onMusicBars() : nullptr;
     const nxui::Rect list = playerListRect();
-    ren.drawRect({card.x + kListX - 22.f, card.y + 84.f, 1.f, kListBottom - 84.f}, border);
-    // Its heading: the page, or what the songs were narrowed to.
+    if (playerTall())
+        ren.drawRect({card.x + 32.f, card.y + kTallHeadY - 32.f, card.width - 64.f, 1.f}, border);
+    else
+        ren.drawRect({card.x + kSplit, card.y + 86.f, 1.f, card.height - 86.f - 34.f}, border);
+
+    // Its heading: the page, or what the songs were narrowed to. Below the
+    // first page the arrow says there is a way back.
     const bool filtered = !m_playerFilter.empty();
-    switchu::material::drawCentered(ren, m_iconFont, filtered ? 0xE8B6 : 0xE03D,
-                                    {list.x + 10.f, card.y + 96.f}, filtered ? lHue(a) : lQuiet, 22.f);
+    const nxui::Rect head = playerHeadingRect(), search = playerSearchRect();
+    const float headY = head.center().y;
+    if (playerCanGoBack())
+        switchu::material::drawCentered(ren, m_iconFont, 0xE5CB, {head.x + 12.f, headY}, lInk, 28.f);
+    else
+        drawSourceLogo(ren, m_music.source, {head.x + 13.f, headY}, 24.f, a * fade);
     const std::string heading = filtered ? "\"" + m_playerFilter + "\""
-        : m_music.playlistHeader.empty() ? i18n.tr("quicksettings.playlist", "Playlist") : m_music.playlistHeader;
-    // X search, at the list's top right.
-    const std::string searchLabel = i18n.tr("music.legend.search", "Search");
-    const float searchW = m_smallFont ? m_smallFont->measure(searchLabel).x * 0.66f : 50.f;
-    textMid(ren, m_smallFont, searchLabel, list.right() - searchW, card.y + 96.f, lQuiet, 0.66f);
-    drawButtonGlyph(ren, kGlyphX, {list.right() - searchW - 14.f, card.y + 96.f}, 0.55f, lQuiet);
-    textMid(ren, m_smallFont, fit(m_smallFont, heading, list.width - 64.f - searchW, 0.78f), list.x + 30.f,
-            card.y + 96.f, lInk, 0.78f);
+        : !m_music.playlistHeader.empty() ? m_music.playlistHeader
+        : m_music.source == 1 ? "Spotify" : m_music.source == 2 ? "YouTube Music"
+        : i18n.tr("quicksettings.playlist", "Playlist");
+    textMid(ren, m_smallFont, fit(m_smallFont, heading, head.width - 36.f, 0.84f), head.x + 34.f, headY, lInk, 0.84f);
+    if (search.width > 0.f) { // X, a small field
+        ren.drawRoundedRect(search, lTile, search.height * 0.5f);
+        ren.drawRoundedRectOutline(search, filtered ? lHue(a) : lBorder, search.height * 0.5f, 1.f);
+        switchu::material::drawCentered(ren, m_iconFont, 0xE8B6, {search.x + 20.f, headY}, filtered ? lHue(a) : lInk, 20.f);
+        textMid(ren, m_smallFont, fit(m_smallFont, i18n.tr("music.legend.search", "Search"), search.width - 70.f, 0.66f),
+                search.x + 36.f, headY, lInk, 0.66f);
+        drawButtonGlyph(ren, kGlyphX, {search.right() - 19.f, headY}, 0.55f, lQuiet);
+    }
+
     const std::vector<int> shown = playerRows();
     const int rows = static_cast<int>(shown.size());
-    if (rows == 0 && m_music.spotify && !filtered) { // A starts the service
-        drawButtonGlyph(ren, kGlyphA, {list.x + 18.f, list.y + 20.f}, 0.6f, lInk);
-        textMid(ren, m_smallFont, fit(m_smallFont, m_music.listStatus, list.width - 40.f, 0.7f),
-                list.x + 38.f, list.y + 20.f, lInk, 0.7f);
-    } else if (rows == 0)
-        textMid(ren, m_smallFont, fit(m_smallFont, filtered ? i18n.tr("music.filter_empty", "No songs match")
-                                          : i18n.tr("quicksettings.playlist_empty", "No tracks"), list.width, 0.7f),
-                list.x + 8.f, list.y + 20.f, lQuiet, 0.7f);
+    const PlayerNotice notice = playerNotice();
+    if (rows == 0 || notice != PlayerNotice::None) {
+        // Nothing to list: why, in its middle, and what A does about it.
+        const bool service = rows == 0 && m_music.spotify && !filtered;
+        const nxui::Vec2 mid{list.center().x, list.center().y - 24.f};
+        const bool busy = notice == PlayerNotice::Loading || (service && m_music.listBusy);
+        if (service) drawSourceLogo(ren, m_music.source, {mid.x, mid.y - 34.f}, 62.f, a * fade);
+        else if (!busy)
+            switchu::material::drawCentered(ren, m_iconFont, notice == PlayerNotice::Error ? 0xE000 : filtered ? 0xE8B6 : 0xE405,
+                                            {mid.x, mid.y - 34.f}, lQuiet, 54.f);
+        if (busy) drawLoadingComet(ren, {mid.x, mid.y - 34.f}, service ? 48.f : 26.f, m_playerPulse * 6.f, own.withAlpha(a * fade));
+        const std::string text = service ? m_music.listStatus
+            : notice != PlayerNotice::None ? playerRow(0).name
+            : filtered ? i18n.tr("music.filter_empty", "No songs match")
+                       : i18n.tr("quicksettings.playlist_empty", "No tracks");
+        textCentred(ren, m_smallFont, text, {mid.x, mid.y + 36.f}, list.width - 24.f, lInk, 0.76f);
+        if (service && !m_music.listAction.empty() && m_smallFont) {
+            const float w = m_smallFont->measure(m_music.listAction).x * 0.74f + 74.f;
+            const nxui::Rect button{mid.x - w * 0.5f, mid.y + 62.f, w, 44.f};
+            ren.drawRoundedRect(button, own.withAlpha(0.22f * a * fade), 22.f);
+            ren.drawRoundedRectOutline(button, own.withAlpha(a * fade), 22.f, 2.f);
+            drawButtonGlyph(ren, kGlyphA, {button.x + 26.f, button.center().y}, 0.6f, lInk);
+            textMid(ren, m_smallFont, m_music.listAction, button.x + 46.f, button.center().y, lInk, 0.74f);
+        }
+    }
+
     ren.pushClipRect({list.x - 6.f, list.y, list.width + 12.f, list.height});
-    for (int i = 0; i < rows; ++i) {
+    for (int i = 0; i < rows && notice == PlayerNotice::None; ++i) {
         const nxui::Rect row = playerRowRect(i);
-        if (row.y + row.height < list.y || row.y > list.bottom()) continue;
+        if (row.bottom() < list.y || row.y > list.bottom()) continue;
         const int index = shown[static_cast<std::size_t>(i)];
+        const MusicUiState::Row what = playerRow(index);
         const bool current = index == m_music.currentIndex;
         const bool chosen = m_playerRow == i;
-        if (current || chosen)
-            ren.drawRoundedRect(row, light ? nxui::Color(0.f, 0.f, 0.f, (chosen ? 0.08f : 0.04f) * a)
-                                           : nxui::Color(1.f, 1.f, 1.f, (chosen ? 0.12f : 0.06f) * a), 12.f);
+        const float cy = row.center().y;
+        const nxui::Color lit = light ? nxui::Color(0.f, 0.f, 0.f, (chosen ? 0.08f : 0.04f) * a * fade)
+                                      : nxui::Color(1.f, 1.f, 1.f, (chosen ? 0.12f : 0.06f) * a * fade);
+        if (m_music.menu && i == 0) { // the search field
+            const float round = row.height * 0.5f;
+            ren.drawRoundedRect(row, chosen ? lit : lTile, round);
+            ren.drawRoundedRectOutline(row, lBorder, round, 1.2f);
+            switchu::material::drawCentered(ren, m_iconFont, what.icon, {row.x + 32.f, cy}, lInk, 26.f);
+            textMid(ren, m_smallFont, fit(m_smallFont, what.name, row.width - 104.f, 0.76f), row.x + 56.f, cy, lQuiet, 0.76f);
+            drawButtonGlyph(ren, kGlyphX, {row.right() - 28.f, cy}, 0.6f, lQuiet);
+            continue;
+        }
+        if (current || chosen) ren.drawRoundedRect(row, lit, 12.f);
+        else if (m_music.menu) ren.drawRoundedRect(row, lTile, 12.f);
         if (chosen && m_playerMoving) // carried: outlined, up/down arrows
             ren.drawRoundedRectOutline(row, lHue(a), 12.f, 2.f);
-        const float cy = row.y + row.height * 0.5f;
-        textMid(ren, m_smallFont, std::to_string(index + 1), row.x + 8.f, cy, lQuiet.withAlpha(0.7f * a), 0.6f);
-        const std::string& title = m_music.playlistTitles[static_cast<std::size_t>(index)];
-        const float titleW = row.width - (current || chosen ? 84.f : 50.f);
-        const nxui::Color titleInk = current ? lHue(a) : lInk;
-        const float scrolled = chosen && !m_playerMoving && m_smallFont
-            ? std::max(0.f, m_playerMarqueeTime - kMarqueeDelay) * kMarqueeSpeed : 0.f;
-        const float fullW = scrolled > 0.f ? m_smallFont->measure(title).x * 0.72f : 0.f;
-        if (fullW > titleW) { // the whole title goes by, then comes around again
-            const float cycle = fullW + kMarqueeGap;
-            const float x = row.x + 36.f - std::fmod(scrolled, cycle);
-            ren.pushClipRect({row.x + 36.f, row.y, titleW, row.height});
-            textMid(ren, m_smallFont, title, x, cy, titleInk, 0.72f);
-            textMid(ren, m_smallFont, title, x + cycle, cy, titleInk, 0.72f);
-            ren.popClipRect();
+
+        // Its start: its picture, its icon, or its number.
+        float x = row.x + 44.f;
+        if (what.icon != 0 || !what.picture.empty()) {
+            const float side = m_music.menu ? 50.f : 46.f;
+            const nxui::Rect box{row.x + (m_music.menu ? 12.f : 6.f), cy - side * 0.5f, side, side};
+            const nxui::Texture* picture = !what.picture.empty() && m_callbacks.onMusicPicture
+                ? m_callbacks.onMusicPicture(what.picture) : nullptr;
+            if (picture && picture->valid()) {
+                ren.drawTextureSubRounded(picture, coverSquare(*picture), box, 8.f, nxui::Color(1.f, 1.f, 1.f, a * fade));
+            } else {
+                ren.drawRoundedRect(box, own.withAlpha((light ? 0.14f : 0.20f) * a * fade), m_music.menu ? 14.f : 8.f);
+                switchu::material::drawCentered(ren, m_iconFont, what.icon ? what.icon : 0xE405, box.center(),
+                                                light ? lInk : nxui::Color::lerp(own, nxui::Color::white(), 0.35f).withAlpha(a * fade),
+                                                m_music.menu ? 28.f : 24.f);
+            }
+            x = box.right() + 14.f;
         } else {
-            textMid(ren, m_smallFont, fit(m_smallFont, title, titleW, 0.72f), row.x + 36.f, cy, titleInk, 0.72f);
+            textMid(ren, m_smallFont, std::to_string(index + 1), row.x + 10.f, cy, lQuiet.withAlpha(0.7f * a * fade), 0.6f);
         }
-        if (chosen && m_playerMoving)
-            switchu::material::drawCentered(ren, m_iconFont, 0xE8D5, {row.right() - 18.f, cy}, lHue(a), 24.f);
-        else if (chosen) { // A plays it, Y moves it
-            if (!current) drawButtonGlyph(ren, kGlyphA, {row.x + row.width - 18.f, cy}, 0.55f, lQuiet);
-            if (playerCanMove() || (!m_music.rowActionRows.empty() && playerRowActs(index)))
-                drawButtonGlyph(ren, kGlyphY, {row.x + row.width - (current ? 52.f : 42.f), cy}, 0.55f, lQuiet);
-        }
-        if (current && !(chosen && m_playerMoving)) // little bars that move with it
+
+        // Its end, from the edge inwards: what is happening to it or what A
+        // does, what Y does, and its note.
+        float end = row.right() - 12.f;
+        if (chosen && m_playerMoving) {
+            switchu::material::drawCentered(ren, m_iconFont, 0xE8D5, {end - 10.f, cy}, lHue(a), 24.f);
+            end -= 32.f;
+        } else if (current) { // little bars that move with it
             for (int k = 0; k < 3; ++k) {
                 const float level = bars && m_music.playing ? bars[4 + k * 9] : 0.15f;
                 const float h = 6.f + 14.f * level;
-                ren.drawRoundedRect({row.x + row.width - 34.f + k * 8.f, cy + 9.f - h, 5.f, h}, lHue(a), 2.f);
+                ren.drawRoundedRect({end - 21.f + k * 8.f, cy + 9.f - h, 5.f, h}, lHue(a), 2.f);
             }
+            end -= 34.f;
+        } else if (chosen) {
+            drawButtonGlyph(ren, kGlyphA, {end - 10.f, cy}, 0.55f, lQuiet);
+            end -= 32.f;
+        } else if (what.icon != 0) { // it opens
+            switchu::material::drawCentered(ren, m_iconFont, 0xE5CC, {end - 10.f, cy}, lQuiet.withAlpha(0.6f * a * fade), 24.f);
+            end -= 32.f;
+        }
+        if (chosen && !m_playerMoving
+            && (playerCanMove() || (!m_music.rowActionRows.empty() && playerRowActs(index)))) {
+            drawButtonGlyph(ren, kGlyphY, {end - 10.f, cy}, 0.55f, lQuiet);
+            end -= 30.f;
+        }
+        if (!what.note.empty() && m_smallFont) {
+            const float w = m_smallFont->measure(what.note).x * 0.62f;
+            textMid(ren, m_smallFont, what.note, end - w, cy, lQuiet, 0.62f);
+            end -= w + 12.f;
+        }
+
+        const float nameW = std::max(20.f, end - x), nameS = m_music.menu ? 0.8f : 0.72f;
+        const bool two = !what.detail.empty();
+        const float nameY = two ? cy - (m_music.menu ? 13.f : 10.f) : cy;
+        const nxui::Color nameInk = current ? lHue(a) : lInk;
+        const float scrolled = chosen && !m_playerMoving && m_smallFont
+            ? std::max(0.f, m_playerMarqueeTime - kMarqueeDelay) * kMarqueeSpeed : 0.f;
+        const float fullW = scrolled > 0.f ? m_smallFont->measure(what.name).x * nameS : 0.f;
+        if (fullW > nameW) { // the whole title goes by, then comes around again
+            const float cycle = fullW + kMarqueeGap;
+            const float from = x - std::fmod(scrolled, cycle);
+            ren.pushClipRect({x, row.y, nameW, row.height});
+            textMid(ren, m_smallFont, what.name, from, nameY, nameInk, nameS);
+            textMid(ren, m_smallFont, what.name, from + cycle, nameY, nameInk, nameS);
+            ren.popClipRect();
+        } else {
+            textMid(ren, m_smallFont, fit(m_smallFont, what.name, nameW, nameS), x, nameY, nameInk, nameS);
+        }
+        if (two)
+            textMid(ren, m_smallFont, fit(m_smallFont, what.detail, nameW, 0.6f), x, cy + (m_music.menu ? 14.f : 12.f),
+                    lQuiet, 0.6f);
     }
     ren.popClipRect();
-    // The page bar: which page this is, and the ones each side. Past the
-    // first or last song turns to them; the side that would is lit.
+
+    // Under it, the page bar: which page this is, and the ones each side. Past
+    // the first or last song turns to them; the side that would is lit.
+    float footY = list.bottom() + kFootH * 0.5f + 2.f;
     if (!filtered && (m_music.pagePrev >= 0 || m_music.pageNext >= 0)) {
-        const float y = list.bottom() + kPageBarH * 0.5f + 2.f;
-        ren.drawRect({list.x, list.bottom() + 2.f, list.width, 1.f}, border.withAlpha(border.a * fade));
-        constexpr float kScale = 0.6f;
+        ren.drawRect({list.x, list.bottom() + 2.f, list.width, 1.f}, lBorder);
+        constexpr float kScale = 0.62f;
         if (m_music.pagePrev >= 0) {
             const nxui::Color c = rows > 0 && m_playerRow == 0 ? lHue(a) : lQuiet;
-            switchu::material::drawCentered(ren, m_iconFont, 0xE5CE, {list.x + 10.f, y}, c, 22.f);
-            textMid(ren, m_smallFont, i18n.tr("music.page_prev", "Previous"), list.x + 22.f, y, c, kScale);
+            switchu::material::drawCentered(ren, m_iconFont, 0xE5CE, {list.x + 12.f, footY}, c, 22.f);
+            textMid(ren, m_smallFont, i18n.tr("music.page_prev", "Previous"), list.x + 28.f, footY, c, kScale);
         }
         if (m_music.pageNext >= 0) {
             const nxui::Color c = rows > 0 && m_playerRow == rows - 1 ? lHue(a) : lQuiet;
             const std::string next = i18n.tr("music.page_next", "Next");
             const float w = m_smallFont ? m_smallFont->measure(next).x * kScale : 40.f;
-            textMid(ren, m_smallFont, next, list.right() - 22.f - w, y, c, kScale);
-            switchu::material::drawCentered(ren, m_iconFont, 0xE5CF, {list.right() - 10.f, y}, c, 22.f);
+            textMid(ren, m_smallFont, next, list.right() - 28.f - w, footY, c, kScale);
+            switchu::material::drawCentered(ren, m_iconFont, 0xE5CF, {list.right() - 12.f, footY}, c, 22.f);
         }
-        if (!m_music.pageLabel.empty() && m_smallFont) {
-            const std::string label = i18n.tr("music.page", "Page") + " " + m_music.pageLabel;
-            const float w = m_smallFont->measure(label).x * kScale;
-            textMid(ren, m_smallFont, label, list.x + (list.width - w) * 0.5f, y, lInk, kScale);
-        }
+        if (!m_music.pageLabel.empty())
+            textCentred(ren, m_smallFont, i18n.tr("music.page", "Page") + " " + m_music.pageLabel,
+                        {list.center().x, footY}, list.width * 0.4f, lInk, kScale);
+        footY += kFootH;
     }
-    // What Y does here (YouTube: save a playlist, edit yours), under the list.
-    if (!m_music.rowAction.empty() && rows > 0) {
-        const float y = card.y + kListBottom + 16.f;
-        drawButtonGlyph(ren, kGlyphY, {list.x + 12.f, y}, 0.55f, lQuiet);
-        textMid(ren, m_smallFont, fit(m_smallFont, m_music.rowAction, list.width - 30.f, 0.66f),
-                list.x + 28.f, y, lQuiet, 0.66f);
-    }
-
-    // The music's bars, along the bottom (and their reflection).
-    const float baseY = card.y + card.height - 44.f, left = card.x + 40.f;
-    const float step = (card.width - 80.f) / kBands, bw = step - 6.f;
-    for (int i = 0; i < kBands; ++i) {
-        const float lv = bars ? std::clamp(bars[i], 0.f, 1.f) : 0.f;
-        const float h = 4.f + 118.f * lv;
-        const nxui::Rect b{left + i * step + 3.f, baseY - h, bw, h};
-        const nxui::Color col = nxui::Color::lerp(accent, m_theme ? m_theme->textPrimary : nxui::Color::white(), lv * 0.45f);
-        ren.drawRoundedRect(b, col.withAlpha((0.55f + 0.45f * lv) * a), std::min(bw * 0.5f, 5.f));
-        ren.drawRoundedRect({b.x, baseY + 6.f, bw, h * 0.28f}, col.withAlpha(0.14f * a), std::min(bw * 0.5f, 4.f));
+    // And what Y does here (YouTube: save a playlist, edit yours).
+    if (!m_music.rowAction.empty() && rows > 0 && notice == PlayerNotice::None) {
+        drawButtonGlyph(ren, kGlyphY, {list.x + 14.f, footY}, 0.55f, lQuiet);
+        textMid(ren, m_smallFont, fit(m_smallFont, m_music.rowAction, list.width - 34.f, 0.66f),
+                list.x + 32.f, footY, lQuiet, 0.66f);
     }
 
     // The cursor last, only inside the list.

@@ -25,7 +25,7 @@
     "library": "マイライブラリ",
     "load_failed": "ページを読み込めませんでした",
     "not_installed": "Switifyがインストールされていません",
-    "not_installed_desc": "ここでSpotifyを再生するには、Switifyのオーバーレイとバックグラウンドサービスをインストールしてください。",
+    "not_installed_desc": "github.com/cristowo/Switify から Switify-LilyPad.zip をダウンロードし、SDカードのルートに展開して本体を再起動してください。",
     "not_running": "Switifyが起動していません",
     "nothing": "再生中の曲はありません",
     "press_a": "Aを押して起動",
@@ -38,7 +38,16 @@
     "start": "起動",
     "start_desc": "Switifyのバックグラウンドサービスを起動し、ゲーム中もSpotifyを再生します。Switifyのオーバーレイから停止できます。",
     "start_title": "Switifyを起動しますか？",
-    "starting": "Switifyを起動中…"
+    "starting": "Switifyを起動中…",
+    "signin_title": "Spotifyにログイン",
+    "signin_asking": "Spotifyからコードを取得しています...",
+    "signin_scan": "スマホでQRを読み取るか、spotify.com/pair を開いて下のコードを入力してください。",
+    "signin_joining": "コードが承認されました。Spotifyに接続しています...",
+    "signin_done": "ログインしました。Spotifyを再生できます。",
+    "signin_failed": "Spotifyに接続できませんでした。接続を確認して、もう一度お試しください。",
+    "signin_sd": "ログイン情報をSDカードに保存できませんでした。",
+    "signin_expired": "コードが拒否されたか、期限が切れました。新しいコードを取得してください。",
+    "signin": "ログイン"
   },
   "lockscreen": {
     "music_volume": "ZL＋右スティック：音量",
@@ -634,7 +643,9 @@
       "sleep_now": "スリープ",
       "lock_screen": "ロック画面",
       "saver_pauses_music": "ロック時に音楽を一時停止",
-      "saver_pauses_music_desc": "バッテリーセーバーがオンのとき。オフにすると、「画面を消して音楽を再生」で選んだ音源の再生が続き、電池の消費が増えます。"
+      "saver_pauses_music_desc": "バッテリーセーバーがオンのとき。オフにすると、「画面を消して音楽を再生」で選んだ音源の再生が続き、電池の消費が増えます。",
+      "spotify_signin": "ログイン",
+      "spotify_signin_desc": "スマホでコードを使ってログインします。Switifyアプリは不要です。アカウントの変更もできます。"
     },
     "theme": {
       "builtin_readonly": "内蔵プリセットは削除できません。"
@@ -1623,7 +1634,32 @@
     "page_prev": "前へ",
     "search_songs": "曲を検索",
     "page": "ページ",
-    "title": "ミュージック"
+    "title": "ミュージック",
+    "about": {
+      "queue": "次に再生される曲",
+      "current": "再生中のプレイリストの全曲",
+      "library": "プレイリストとポッドキャスト",
+      "home": "最近の再生とおすすめ",
+      "saved": "保存したもの",
+      "hits": "よく聴かれている曲",
+      "find": "新しく見つけて保存"
+    },
+    "pages": {
+      "resume": "続きから聴く",
+      "recent": "最近再生した曲",
+      "yours": "自分のプレイリスト",
+      "saved": "プレイリストとお気に入りの曲",
+      "podcasts": "ポッドキャスト"
+    },
+    "timer": {
+      "title": "スリープタイマー",
+      "off": "オフ",
+      "min": "分",
+      "song": "この曲が終わったら",
+      "sleep": "そのあとスリープ",
+      "yes": "はい",
+      "no": "いいえ"
+    }
   },
   "medals": {
     "tab_games": "ゲーム",

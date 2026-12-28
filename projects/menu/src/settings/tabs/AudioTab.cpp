@@ -125,6 +125,18 @@ SettingsScreen::Tab settings::tabs::MusicTab::build(SettingsScreen& screen) {
     }
 
     addSection(t, i18n.tr("settings.music.services", "Spotify and YouTube"));
+    {
+        SettingItem it;
+        it.label = i18n.tr("switify.signin_title", "Sign in to Spotify");
+        it.description = i18n.tr("settings.sleep.spotify_signin_desc",
+            "With a code on your phone, without the Switify app. Also to change the account.");
+        it.type = ItemType::Action;
+        it.buttonLabel = i18n.tr("settings.sleep.spotify_signin", "Sign in");
+        it.onChange = [&screen](SettingItem&) {
+            if (screen.m_spotifySignInCb) screen.m_spotifySignInCb();
+        };
+        t.items.push_back(std::move(it));
+    }
     // When Spotify or YouTube stops answering: its service starts over.
     for (const int source : {1, 2}) {
         SettingItem it;

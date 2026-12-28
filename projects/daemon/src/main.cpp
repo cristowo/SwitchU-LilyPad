@@ -10,11 +10,13 @@
 #include <switchu/sd_commit.hpp>
 #include <switchu/operation_mode.hpp>
 #include <switchu/pctl_honor.hpp>
+#include <switchu/music_timer.hpp>
 #include <switch/applets/pctlauth.h>
 #include "app_manager.hpp"
 #include "ecs.hpp"
 #include "library_applet_runner.hpp"
 #include "menu_launcher.hpp"
+#include "../../menu/src/core/SwitifyProtocol.hpp"
 #include "system_action_queue.hpp"
 #include <cstdio>
 #include <cstring>
@@ -1026,6 +1028,8 @@ static constexpr uint64_t kParentalPollNs = 2'000'000'000ULL;
 
 static void requestParentalLock(const char* source);
 
+static std::atomic<uint32_t> g_musicTimer{musictimer::kOff}; // see musicTimerThreadFunc
+
 static smi::SystemStatus buildSystemStatus() {
     smi::SystemStatus st{};
     st.suspended_app_id = daemon::app::suspendedTitleId();
@@ -1033,6 +1037,7 @@ static smi::SystemStatus buildSystemStatus() {
     st.web_clock_synced = g_webClockSyncedThisBoot ? 1 : 0;
     st.lock_wake = g_nextStatusLockWake.exchange(0);
     st.parental_lock = g_parentalLockActive.load() ? 1 : 0;
+    st.music_timer = g_musicTimer.load();
     st.last_failure = g_lastOperationFailure;
     return st;
 }
@@ -1304,6 +1309,132 @@ static void stopClockWorker() {
     threadClose(&g_clockThread);
     g_clockWorkerStarted = false;
     switchu::FileLog::log("[settings-time] clock worker stopped");
+}
+
+// ---- The music's timer (music_timer.hpp) ----
+
+static std::atomic<bool> g_musicTimerEnded{false}; // for the main loop to tell the menu
+// Not an LEvent: libnx's leventWait returns without clearing one that was set
+// before it got there, and the thread would spin on it, the console frozen.
+static UEvent g_musicTimerChanged;
+static Thread g_musicTimerThread{};
+
+struct MusicService {
+    const char* name;
+    Service srv{};
+    musictimer::Fade fade{};
+    musictimer::SongEnd song{};
+};
+
+static bool readMusicStatus(MusicService& music, switify::IpcStatus& status) {
+    if (!serviceIsActive(&music.srv)) {
+        // GetService on a name nobody registered waits for it: ask first
+        // (sm:AtmosphereHasService).
+        uint8_t present = 0;
+        const SmServiceName name = smEncodeName(music.name);
+        if (R_FAILED(tipcDispatchInOut(smGetServiceSessionTipc(), 65100, name, present))
+            || !(present & 1))
+            return false;
+        if (R_FAILED(smGetService(&music.srv, music.name))) {
+            music.srv = {};
+            return false;
+        }
+    }
+    status = {};
+    if (R_SUCCEEDED(serviceDispatchOut(&music.srv,
+            static_cast<u32>(switify::IpcCommand::GetStatus), status))
+        && status.structSize == sizeof(status))
+        return true;
+    serviceClose(&music.srv);
+    return false;
+}
+
+static void setServiceVolume(MusicService& music, int permille) {
+    const u32 value = static_cast<u32>(permille);
+    serviceDispatchIn(&music.srv, static_cast<u32>(switify::IpcCommand::SetVolume), value);
+}
+
+// Its own thread: a service that hangs must not take the daemon with it.
+static void musicTimerThreadFunc(void*) {
+    MusicService services[] = {{switify::kServiceName}, {"swuytm"}}; // Spotify, YouTube
+    const auto restoreVolumes = [&]() {
+        for (auto& music : services)
+            if (const int volume = music.fade.restore(); volume >= 0 && serviceIsActive(&music.srv))
+                setServiceVolume(music, volume);
+    };
+    for (;;) {
+        uint32_t end = g_musicTimer.load();
+        if (end == musictimer::kOff) {
+            restoreVolumes();
+            for (auto& music : services) {
+                if (serviceIsActive(&music.srv)) serviceClose(&music.srv);
+                music.song = {};
+            }
+            waitSingle(waiterForUEvent(&g_musicTimerChanged), UINT64_MAX);
+            continue;
+        }
+        const bool songEnd = end == musictimer::kSongEnd;
+        const int64_t left = songEnd ? 0 : static_cast<int64_t>(end) * 1000
+            - static_cast<int64_t>(armTicksToNs(armGetSystemTick()) / 1'000'000ULL);
+        if (songEnd || left > musictimer::kFadeMs) restoreVolumes(); // put off as it went quiet
+        if (left > musictimer::kFadeMs) {
+            waitSingle(waiterForUEvent(&g_musicTimerChanged), static_cast<u64>(left - musictimer::kFadeMs) * 1'000'000ULL);
+            continue;
+        }
+
+        bool over = !songEnd && left <= 0;
+        int64_t waitMs = songEnd ? 1000 : std::clamp<int64_t>(left, 1, 500);
+        bool playing[2]{};
+        for (int i = 0; i < 2; ++i) {
+            switify::IpcStatus status;
+            playing[i] = readMusicStatus(services[i], status)
+                && (status.flags & switify::kStatusFlagHasTrack)
+                && (status.playbackState == 1 || status.playbackState == 2);
+            if (songEnd) {
+                auto& song = services[i].song;
+                if (song.step(playing[i], status.positionMs, status.durationMs)) over = true;
+                if (song.left >= 0)
+                    waitMs = std::clamp<int64_t>(song.left - musictimer::kSongTailMs, 50, waitMs);
+            } else if (playing[i]) {
+                setServiceVolume(services[i], services[i].fade.step(
+                    static_cast<int>(status.volumePermille), musictimer::level(left)));
+            }
+        }
+        if (!over) {
+            waitSingle(waiterForUEvent(&g_musicTimerChanged), static_cast<u64>(waitMs) * 1'000'000ULL);
+            continue;
+        }
+        if (!g_musicTimer.compare_exchange_strong(end, musictimer::kOff)) continue; // another one meanwhile
+        g_musicTimerEnded.store(true);
+        ueventSignal(&g_mainWakeEvent);
+        for (int i = 0; i < 2; ++i)
+            if (playing[i]) {
+                const Result rc = serviceDispatch(&services[i].srv,
+                    static_cast<u32>(switify::IpcCommand::Pause));
+                switchu::FileLog::log("[music-timer] paused %s rc=0x%X", services[i].name, rc);
+            }
+        svcSleepThread(1'000'000'000ULL); // Switify's pause fades: its volume comes back after it
+    }
+}
+
+static void setMusicTimer(uint32_t end) {
+    if (end == g_musicTimer.load()) return;
+    if (!g_musicTimerThread.handle) { // the first one starts it; it stays
+        ueventCreate(&g_musicTimerChanged, true);
+        Result rc = threadCreate(&g_musicTimerThread, musicTimerThreadFunc, nullptr,
+                                 nullptr, 0x4000, 0x2C, -2);
+        if (R_SUCCEEDED(rc) && R_FAILED(rc = threadStart(&g_musicTimerThread)))
+            threadClose(&g_musicTimerThread);
+        if (R_FAILED(rc)) {
+            g_musicTimerThread = {};
+            switchu::FileLog::log("[music-timer] thread FAIL: 0x%X", rc);
+            return;
+        }
+    }
+    g_musicTimer.store(end);
+    ueventSignal(&g_musicTimerChanged);
+    switchu::FileLog::log("[music-timer] end=%u now=%lu", end,
+        static_cast<unsigned long>(armTicksToNs(armGetSystemTick()) / 1'000'000'000ULL));
 }
 
 static Result setManualDateTime(const smi::ManualDateTimeArgs& args) {
@@ -1676,6 +1807,7 @@ static void startSleepSequence(const char* source) {
     // The menu shows its lock, stops presenting and rebuilds its swapchain on
     // wake only when told the console is going down.
     pushNotification(smi::MenuMessage::SleepSequence);
+    setMusicTimer(musictimer::kOff); // the music stops here
     // Preserve the final state even if the sleep ends in a forced power loss.
     switchu::commitSdCard("sleep");
     // The handoff is cooperative: give the menu a few frames to present its
@@ -2597,6 +2729,10 @@ static void handleMenuCommand() {
         return;
     }
 
+    case smi::SystemMessage::SetMusicTimer:
+        setMusicTimer(reader.pop<smi::MusicTimerArgs>().end);
+        return;
+
     case smi::SystemMessage::MenuReady:
         switchu::FileLog::log("[smi] menu ready");
         g_menuReadyThisSession = true;
@@ -3004,6 +3140,9 @@ static void mainLoop() {
             pushBatteryStatusNotification(false);
         }
     }
+
+    if (g_musicTimerEnded.exchange(false))
+        pushNotification(smi::MenuMessage::MusicTimerEnded);
 
     if (g_catalogChangedWhileMenuAway.load() && daemon::menu_la::isActive()) {
         g_catalogChangedWhileMenuAway.store(false);
