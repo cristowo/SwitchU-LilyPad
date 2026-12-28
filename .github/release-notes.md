@@ -1,54 +1,58 @@
 ![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/master/screenshots/banner.jpg)
 
-A small one: boxes now carry the game's logo on their spine, and three things that went wrong are fixed. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+A new music player, a sleep timer, and Spotify with one download instead of three. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
 
 ### New
 
-- **The game's logo on the spine of its box**, in every box. It is the SteamGridDB logo the game has: choose it in each game's options (**+**) → *Artwork*. Without one, the spine stays plain.
-- **The square box is deeper**, half as much again.
+- **The music player, tidied up.** The song on one side and the list on the other, with the picture of each song, playlist and album, a search field, and what is inside each page.
+- **Sleep timer.** Press **L3** in the player, or touch the moon: 15, 30, 45 or 60 minutes, or when the song ends. The music fades out and, if you want, the console goes to sleep.
+- **Sign in to Spotify from HOME**, with a QR or a code on your phone. It needs [our Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip), and **you no longer need the original one**.
+- **ZL + right stick is the volume** also when the record is not in 3D, in the player and on the lock screen.
 
 ### Fixed
 
-- **Some SteamGridDB images never downloaded**, the biggest ones above all. They now have the time they need, and when one is too big for the console, its small version is used. If a download fails, the image you had stays.
-- **The NES cartridge** changed shape as its game started.
-- **Moving the stick while a game starts** no longer plays the sounds of the menu.
+- **"Couldn't connect to server" in Spotify**: its service ran out of memory for new connections. Update [our Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip) too.
+- **The Spotify error stayed on screen** after restarting it from Settings, even when it was working again.
+- **Some YouTube songs were refused** and the music stopped. Now it tries again by itself.
 
 ### Install
 
 1. Download `SwitchU-LilyPad.zip` and extract it to the root of the SD card (merge `atmosphere`, `switch` and `config`).
 2. Reboot into Atmosphère. Use emuMMC.
 
+**Do you want Spotify?** (optional, needs Premium) **[⬇ Download Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)**, extract it the same way and reboot. Then, **Settings → Music → Sign in to Spotify**. If you already used Spotify here, your session is kept. [More, and what to do if the code doesn't work](https://github.com/cristowo/SwitchU-LilyPad#-add-spotify).
+
 - Tested on 22.5.0 with Atmosphère 1.11.2. If something goes wrong, [this is what to do](https://github.com/cristowo/SwitchU-LilyPad#readme).
 - `LilyPad-icons.zip` has only the icons: copy the `lilypad` folder to `sdmc:/switch/SwitchU/icons/`.
-- Spotify is optional and needs Premium: the steps are in the [README](https://github.com/cristowo/SwitchU-LilyPad#-install).
-- Not on 2.2.0 yet? See also [what it brought](https://github.com/cristowo/SwitchU-LilyPad/releases/tag/v2.2.0): an animation when a game starts, and faster SteamGridDB images.
 
 <details>
 <summary><b>Español</b></summary>
 
-Una versión pequeña: las cajas llevan el logo del juego en el lomo, y se arreglan tres cosas que fallaban. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
+Un reproductor nuevo, un temporizador, y Spotify con una sola descarga en vez de tres. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
 
 ### Nuevo
 
-- **El logo del juego en el lomo de su caja**, en todas las cajas. Es el logo de SteamGridDB que tenga el juego: elígelo en sus opciones (**+**) → *Carátulas*. Si no tiene, el lomo queda liso.
-- **La caja cuadrada es más profunda**, un 50 % más.
+- **El reproductor de música, ordenado.** La canción a un lado y la lista al otro, con la imagen de cada canción, playlist y álbum, un campo para buscar y qué hay dentro de cada página.
+- **Temporizador.** Pulsa **L3** en el reproductor, o toca la luna: 15, 30, 45 o 60 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
+- **Inicia sesión en Spotify desde HOME**, con un QR o un código en el móvil. Necesita [nuestro Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip), y **ya no hace falta el original**.
+- **ZL + stick derecho es el volumen** también cuando el disco no está en 3D, en el reproductor y en el bloqueo.
 
 ### Arreglado
 
-- **Algunas imágenes de SteamGridDB no se descargaban**, sobre todo las más pesadas. Ahora tienen el tiempo que necesitan y, si una es demasiado grande para la consola, se usa su versión pequeña. Si una descarga falla, se queda la imagen que tenías.
-- **El cartucho de NES** cambiaba de forma al iniciar su juego.
-- **Mover el stick mientras se inicia un juego** ya no hace sonar el menú.
+- **«Couldn't connect to server» en Spotify**: su servicio se quedaba sin memoria para conexiones nuevas. Actualiza también [nuestro Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip).
+- **El error de Spotify seguía en pantalla** después de reiniciarlo desde los ajustes, aunque ya funcionara.
+- **Algunas canciones de YouTube se rechazaban** y la música se paraba. Ahora lo vuelve a intentar solo.
 
 ### Instalar
 
 1. Descarga `SwitchU-LilyPad.zip` y extráelo en la raíz de la SD (combina `atmosphere`, `switch` y `config`).
 2. Reinicia en Atmosphère. Usa emuMMC.
 
+**¿Quieres Spotify?** (opcional, necesita Premium) **[⬇ Descargar Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)**, extráelo igual y reinicia. Después, **Ajustes → Música → Iniciar sesión en Spotify**. Si ya usabas Spotify aquí, tu sesión se conserva. [Más, y qué hacer si el código no funciona](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md#-añadir-spotify).
+
 - Probado en la 22.5.0 con Atmosphère 1.11.2. Si algo falla, [aquí está qué hacer](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md).
 - `LilyPad-icons.zip` trae solo los iconos: copia la carpeta `lilypad` en `sdmc:/switch/SwitchU/icons/`.
-- Spotify es opcional y necesita Premium: los pasos están en la [portada](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md).
-- ¿Aún no tenías la 2.2.0? Mira también [lo que trajo](https://github.com/cristowo/SwitchU-LilyPad/releases/tag/v2.2.0): una animación al iniciar cada juego e imágenes de SteamGridDB más rápidas.
 
 </details>
 
-Made by [cristowo](https://github.com/cristowo) with Claude Code, on [SwitchU](https://github.com/PoloNX/SwitchU) by PoloNX and contributors, with parts of HomeNX and CardsNX (ad3333m) and Switube (dl3g0). GPL-3.0.
+Made by [cristowo](https://github.com/cristowo) with Claude Code, on [SwitchU](https://github.com/PoloNX/SwitchU) by PoloNX and contributors, with parts of HomeNX and CardsNX (ad3333m), Switube (dl3g0) and NXtify (noesio582). GPL-3.0.
