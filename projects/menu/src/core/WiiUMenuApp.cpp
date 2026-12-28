@@ -7224,6 +7224,7 @@ std::optional<LaunchAnimation::ShellLook> WiiUMenuApp::launchShell(GlossyIcon& s
     look.shape = worn.shape;
     look.color = worn.color;
     look.turn = worn.turn;
+    look.spine = spineOf(source.titleId());
     const auto pick = [this](LaunchKind kind) {
         return pickLaunchMotion(kind, m_config.launchMotions[static_cast<std::size_t>(kind)], randomGet64());
     };

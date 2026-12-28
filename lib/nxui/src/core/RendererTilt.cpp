@@ -1,4 +1,5 @@
 #include <nxui/core/Renderer.hpp>
+#include <nxui/core/Texture.hpp>
 #include <algorithm>
 #include <cmath>
 
@@ -40,6 +41,25 @@ void Renderer::drawTiltSides(const Silhouette& shape, float depth, const Color& 
         put(a, 0.f, -depth, solid); put(b, 0.f, -depth, solid); put(b, 1.2f, -depth, clear);
         put(a, 0.f, -depth, solid); put(b, 1.2f, -depth, clear); put(a, 1.2f, -depth, clear);
     }
+    m_tiltZ = front;
+}
+
+void Renderer::drawTiltSpine(const Texture* tex, const Rect& src, float x, float midY, float length, float across,
+                             float depth, const Color& tint) {
+    if (!m_tilted || !tex || !tex->valid()) return;
+    const float front = m_tiltZ, top = midY - length * 0.5f, foot = midY + length * 0.5f;
+    const auto pa = m_tilt.project(x, foot, front), pb = m_tilt.project(x, top, front),
+               back = m_tilt.project(x, foot, front - depth);
+    if ((pb.x - pa.x) * (back.y - pa.y) - (pb.y - pa.y) * (back.x - pa.x) >= 0.f) return; // it looks away
+    bindTexture(tex->descriptorSlot());
+    const float tw = static_cast<float>(tex->width()), th = static_cast<float>(tex->height());
+    const float near = front - (depth - across) * 0.5f; // the head of the picture is on the front's side
+    const auto put = [&](bool end, bool under) {
+        m_tiltZ = under ? near - across : near;
+        addVertex(x, end ? foot : top, (end ? src.right() : src.x) / tw, (under ? src.bottom() : src.y) / th, tint);
+    };
+    put(false, false); put(true, false); put(true, true);
+    put(false, false); put(true, true); put(false, true);
     m_tiltZ = front;
 }
 

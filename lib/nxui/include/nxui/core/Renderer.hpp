@@ -139,6 +139,10 @@ public:
     void setTiltHeight(float z) { m_tiltZ = z; }
     // The thickness of a plate of that shape, behind it: draw it before its front.
     void drawTiltSides(const Silhouette& shape, float depth, const Color& color);
+    // A picture on its left edge (at x), in the middle of the thickness: turned a
+    // quarter to the right, it reads down along `length`, centred at midY.
+    void drawTiltSpine(const Texture* tex, const Rect& src, float x, float midY, float length, float across,
+                       float depth, const Color& tint);
     // Its front, from one colour down to the other. (The middle of the shape
     // must see all of its contour.)
     void drawSilhouette(const Silhouette& shape, const Color& top, const Color& bottom);

@@ -2,6 +2,7 @@
 
 #include "TabbedOverlayScreen.hpp"
 #include "core/AppLayoutMode.hpp"
+#include "widgets/GlossyIcon.hpp"
 #include <functional>
 #include <string>
 #include <utility>
@@ -26,7 +27,8 @@ std::vector<RowShape> listed(int from, int to, RowShape now);
 // One shell with its art: a picture or, without it, a colour. `turn` as in
 // nxui::Tilt.
 void drawShell(nxui::Renderer& ren, const nxui::Rect& body, float turn, RowShape shell, const nxui::Color& base,
-               const nxui::Color& art, const nxui::Texture* cover, float opacity, float shine = 0.f);
+               const nxui::Color& art, const nxui::Texture* cover, float opacity, float shine = 0.f,
+               const ShellSpine& spine = {});
 
 // Where it goes, as large as it fits.
 nxui::Rect shellIn(const nxui::Rect& area, RowShape shell);

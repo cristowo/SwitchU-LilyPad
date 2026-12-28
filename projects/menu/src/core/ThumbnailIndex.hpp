@@ -175,4 +175,66 @@ inline void blendLogo(const std::uint8_t* logo, int logoWidth, int logoHeight,
     }
 }
 
+// A logo without its empty margins, whole and in the middle of dst (blank as it
+// comes), with a soft edge around it: dark for a light one and light for a dark
+// one, so that it is seen on any colour. False when there is nothing in it.
+inline bool fitLogo(const std::uint8_t* src, int srcWidth, int srcHeight,
+                    std::uint8_t* dst, int dstWidth, int dstHeight) {
+    constexpr int kEdge = 2;
+    int x0 = srcWidth, y0 = srcHeight, x1 = 0, y1 = 0;
+    for (int y = 0; y < srcHeight; ++y)
+        for (int x = 0; x < srcWidth; ++x)
+            if (src[(static_cast<std::size_t>(y) * srcWidth + x) * 4u + 3u] > 24) {
+                x0 = std::min(x0, x); x1 = std::max(x1, x + 1);
+                y0 = std::min(y0, y); y1 = std::max(y1, y + 1);
+            }
+    if (x1 <= x0) return false;
+    const float scale = std::min(static_cast<float>(dstWidth - kEdge * 2) / (x1 - x0),
+                                 static_cast<float>(dstHeight - kEdge * 2) / (y1 - y0));
+    const int width = std::max(1, static_cast<int>((x1 - x0) * scale)), height = std::max(1, static_cast<int>((y1 - y0) * scale));
+    const int left = (dstWidth - width) / 2, top = (dstHeight - height) / 2;
+    // Averaged with their alpha: what is clear has no colour to give.
+    struct Pixel { float c[3] = {}, a = 0.f; };
+    std::vector<Pixel> out(static_cast<std::size_t>(dstWidth) * dstHeight);
+    float light = 0.f, solid = 0.f;
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) {
+            const int fromX = x0 + x * (x1 - x0) / width, fromY = y0 + y * (y1 - y0) / height;
+            const int toX = std::max(fromX + 1, x0 + (x + 1) * (x1 - x0) / width);
+            const int toY = std::max(fromY + 1, y0 + (y + 1) * (y1 - y0) / height);
+            Pixel& p = out[static_cast<std::size_t>(top + y) * dstWidth + left + x];
+            for (int sy = fromY; sy < toY; ++sy)
+                for (int sx = fromX; sx < toX; ++sx) {
+                    const std::uint8_t* in = src + (static_cast<std::size_t>(sy) * srcWidth + sx) * 4u;
+                    const float a = in[3] / 255.f;
+                    for (int c = 0; c < 3; ++c) p.c[c] += in[c] * a;
+                    p.a += a;
+                }
+            const float n = 1.f / static_cast<float>((toX - fromX) * (toY - fromY));
+            for (float& c : p.c) c *= n;
+            p.a *= n;
+            light += 0.30f * p.c[0] + 0.59f * p.c[1] + 0.11f * p.c[2];
+            solid += p.a;
+        }
+    const float edge = light > 115.f * solid ? 0.f : 255.f;
+    for (int y = 0; y < dstHeight; ++y)
+        for (int x = 0; x < dstWidth; ++x) {
+            float around = 0.f;
+            for (int dy = -kEdge; dy <= kEdge; ++dy)
+                for (int dx = -kEdge; dx <= kEdge; ++dx) {
+                    if (x + dx < 0 || x + dx >= dstWidth || y + dy < 0 || y + dy >= dstHeight) continue;
+                    const int far = dx * dx + dy * dy;
+                    const float k = far <= 1 ? 0.60f : far <= 2 ? 0.42f : far <= 4 ? 0.20f : 0.f;
+                    around = std::max(around, k * out[static_cast<std::size_t>(y + dy) * dstWidth + x + dx].a);
+                }
+            const Pixel& p = out[static_cast<std::size_t>(y) * dstWidth + x];
+            const float under = around * (1.f - p.a), a = p.a + under;
+            std::uint8_t* to = dst + (static_cast<std::size_t>(y) * dstWidth + x) * 4u;
+            for (int c = 0; c < 3; ++c)
+                to[c] = static_cast<std::uint8_t>(std::min(255.f, (a > 0.f ? (p.c[c] + edge * under) / a : edge) + 0.5f));
+            to[3] = static_cast<std::uint8_t>(std::min(255.f, a * 255.f + 0.5f));
+        }
+    return true;
+}
+
 } // namespace switchu::thumbs

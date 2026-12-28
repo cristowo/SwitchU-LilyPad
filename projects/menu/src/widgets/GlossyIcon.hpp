@@ -25,6 +25,13 @@ struct WidgetGifDecodeState;
 
 
 
+// The logo on the spine of a game box: its part of a texture. None, a plain spine.
+struct ShellSpine {
+    const nxui::Texture* logos = nullptr;
+    nxui::Rect source{};
+    float alpha = 1.f;
+};
+
 class GlossyIcon : public nxui::GlassWidget {
 public:
     GlossyIcon();
@@ -63,7 +70,7 @@ public:
     static void drawShell(nxui::Renderer& ren, RowShape shell, const nxui::Rect& body,
                           const nxui::Color& base, float radius, float light, float alpha);
     static void drawShellSides(nxui::Renderer& ren, RowShape shell, const nxui::Rect& body,
-                               float radius, float depth, const nxui::Color& color);
+                               float radius, float depth, const nxui::Color& color, const ShellSpine& spine = {});
     static void drawShellBack(nxui::Renderer& ren, RowShape shell, const nxui::Rect& body, const nxui::Color& color,
                               float radius);
     static nxui::Silhouette shellOutline(RowShape shell, const nxui::Rect& body, float radius);
@@ -243,6 +250,7 @@ public:
         m_wideThumb = wideAtlas;
         m_wideThumbSource = wideSource;
     }
+    void setSpine(const ShellSpine& spine) { m_spine = spine; } // non-owning, as those
     void setWideGameTextures(nxui::Texture* hero, nxui::Texture* logo) {
         m_wideGameHero = hero;
         m_wideGameLogo = logo;
@@ -325,6 +333,7 @@ private:
     const nxui::Texture* m_wideThumb = nullptr;
     nxui::Rect        m_iconThumbSource{};
     nxui::Rect        m_wideThumbSource{};
+    ShellSpine        m_spine{};
     nxui::Texture*    m_tallGamePoster = nullptr;
     uint64_t    m_titleId = 0;
     bool        m_focused = false;

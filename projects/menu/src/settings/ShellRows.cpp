@@ -37,11 +37,12 @@ std::vector<RowShape> listed(int from, int to, RowShape now) {
 using ItemType = TabbedOverlayScreen::ItemType;
 
 void drawShell(nxui::Renderer& ren, const nxui::Rect& body, float turn, RowShape shell, const nxui::Color& base,
-               const nxui::Color& art, const nxui::Texture* cover, float opacity, float shine) {
+               const nxui::Color& art, const nxui::Texture* cover, float opacity, float shine, const ShellSpine& spine) {
     const float radius = GlossyIcon::shellRadius(shell, 20.f, body.width);
     if (turn != 0.f) {
         ren.beginTilt({body.center(), {turn, 0.f}});
-        GlossyIcon::drawShellSides(ren, shell, body, radius, body.width * shellDepth(shell), base.withAlpha(opacity));
+        GlossyIcon::drawShellSides(ren, shell, body, radius, body.width * shellDepth(shell), base.withAlpha(opacity),
+                                   spine);
     }
     GlossyIcon::drawShell(ren, shell, body, base, radius, 1.f, opacity);
     const nxui::Rect label = GlossyIcon::cartridgeLabel(shell, body);

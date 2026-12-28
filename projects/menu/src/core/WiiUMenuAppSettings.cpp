@@ -1455,12 +1455,13 @@ void WiiUMenuApp::openSteamGridDbPickerForTitle(std::uint64_t titleId,
         look.shell = m_lookBack ? static_cast<RowShape>(m_lookBack->shape) : gameShell(titleId).shell;
         look.draw = [this, titleId](nxui::Renderer& ren, const nxui::Rect& area, RowShape shell,
                                     const nxui::Texture* cover, int coverColor, float time) {
+            m_previewsBoxes |= isGameBox(shell);
             const float turn = m_config.batterySaver ? -0.30f : switchu::widgets::pinSwing(time);
             settings::shells::drawShell(ren, settings::shells::shellIn(area, shell),
                                         std::abs(turn) < 0.001f ? 0.001f : turn, shell,
                                         gameShellColor(titleId, shell, m_lookBack ? m_lookBack->color
                                                                                   : gameShell(titleId).color, coverColor),
-                                        m_theme.textSecondary.withAlpha(0.4f), cover, 1.f, 1.f);
+                                        m_theme.textSecondary.withAlpha(0.4f), cover, 1.f, 1.f, spineOf(titleId));
         };
     }
     m_steamGridDbPicker->open(titleId, title, query, managerKind, std::move(look));

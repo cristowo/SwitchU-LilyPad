@@ -245,7 +245,7 @@ nxui::Rect around(const nxui::Vec2& c, float width, float height) {
 // that is seen, darker the more it looks away.
 template <class Front, class Back>
 void drawTurned(nxui::Renderer& ren, RowShape shape, const nxui::Rect& body, float pivotX, float turn, float depth,
-                const nxui::Color& color, Front front, Back back) {
+                const nxui::Color& color, const ShellSpine& spine, Front front, Back back) {
     const float radius = GlossyIcon::shellRadius(shape, 20.f, body.width);
     const float aside = std::abs(std::sin(turn));
     const bool faces = std::cos(turn) > 0.f;
@@ -254,7 +254,7 @@ void drawTurned(nxui::Renderer& ren, RowShape shape, const nxui::Rect& body, flo
         return;
     }
     ren.beginTilt({{pivotX, body.center().y}, {turn, 0.f}});
-    GlossyIcon::drawShellSides(ren, shape, body, radius, depth, color);
+    GlossyIcon::drawShellSides(ren, shape, body, radius, depth, color, spine);
     if (!faces) ren.setTiltHeight(-depth);
     if (faces) front();
     else back();
@@ -266,10 +266,10 @@ void drawTurned(nxui::Renderer& ren, RowShape shape, const nxui::Rect& body, flo
 }
 
 void drawShellTurned(nxui::Renderer& ren, RowShape shape, nxui::Rect body, float turn, const nxui::Color& color,
-                     const nxui::Texture* cover) {
+                     const nxui::Texture* cover, const ShellSpine& spine = {}) {
     const float depth = body.width * shellDepth(shape);
     body.x += depth * 0.5f * std::sin(turn); // it turns around the middle of its thickness
-    drawTurned(ren, shape, body, body.center().x, turn, depth, color, [&] {
+    drawTurned(ren, shape, body, body.center().x, turn, depth, color, spine, [&] {
         settings::shells::drawShell(ren, body, 0.f, shape, color, nxui::Color(1.f, 1.f, 1.f, 0.35f), cover, 1.f);
         GlossyIcon::drawShine(ren, shape, body, {std::remainder(turn, 2.f * kPi), 0.f}, 1.f);
     }, [&] {
@@ -312,7 +312,7 @@ void LaunchAnimation::drawBox(nxui::Renderer& ren, const nxui::Rect& body, float
     const RowShape shape = m_shell->shape;
     const nxui::Color color = m_shell->color;
     if (open < 0.002f) {
-        drawShellTurned(ren, shape, body, turn, color, m_tex);
+        drawShellTurned(ren, shape, body, turn, color, m_tex, m_shell->spine);
         return;
     }
     const float u = body.width / 108.f;
@@ -333,7 +333,7 @@ void LaunchAnimation::drawBox(nxui::Renderer& ren, const nxui::Rect& body, float
     }
     if (full) drawInside(ren, c, body.width);
     // The lid; inside, the sheet is seen through the plastic.
-    drawTurned(ren, shape, body, body.x, -open, body.width * shellDepth(shape) * 0.25f, color, [&] {
+    drawTurned(ren, shape, body, body.x, -open, body.width * shellDepth(shape) * 0.25f, color, {}, [&] {
         settings::shells::drawShell(ren, body, 0.f, shape, color, nxui::Color(1.f, 1.f, 1.f, 0.35f), m_tex, 1.f);
     }, [&] {
         ren.drawRoundedRect(body, tone(0.88f), GlossyIcon::shellRadius(shape, 20.f, body.width));
@@ -360,7 +360,8 @@ void LaunchAnimation::drawLeaving(nxui::Renderer& ren, const Piece& piece, Launc
     const auto draw = [&](float scale, float turn, float angle) {
         turn += piece.turn * (1.f - come);
         if (piece.shape == RowShape::Disc) drawDisc(ren, at, body.width * scale, angle, piece.color, piece.art, turn);
-        else drawShellTurned(ren, piece.shape, around(at, body.width * scale, body.height * scale), turn, piece.color, piece.art);
+        else drawShellTurned(ren, piece.shape, around(at, body.width * scale, body.height * scale), turn, piece.color, piece.art,
+                             m_shell->spine);
     };
     switch (motion) {
     case LaunchMotion::Fall:

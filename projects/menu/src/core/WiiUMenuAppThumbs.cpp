@@ -20,8 +20,10 @@ struct WiiUMenuApp::ThumbFillJob {
     std::uint64_t titleId = 0;
     bool wantIcon = false;
     bool wantWide = false;
+    bool wantLogo = false;
     std::vector<std::uint8_t> icon;
     std::vector<std::uint8_t> wide;
+    std::vector<std::uint8_t> logo;
     std::atomic<bool> done{false};
 };
 
@@ -53,7 +55,22 @@ std::vector<std::uint8_t> bakeIcon(std::uint64_t titleId, const thumbs::AtlasLay
     return cell;
 }
 
+std::vector<std::uint8_t> bakeLogo(std::uint64_t titleId, const thumbs::AtlasLayout& layout) {
+    const auto logo = steamgriddb::artwork::decode(SteamGridDbManager::logoPath(titleId), 384, 192, false);
+    std::vector<std::uint8_t> cell(layout.cellBytes());
+    if (logo.rgba.empty() || !thumbs::fitLogo(logo.rgba.data(), logo.width, logo.height, cell.data(),
+                                              layout.cellWidth, layout.cellHeight))
+        return {};
+    return cell;
+}
+
 } // namespace
+
+ShellSpine WiiUMenuApp::spineOf(std::uint64_t titleId) const {
+    ShellSpine spine;
+    if (m_logoThumbs.sourceRect(titleId, spine.source)) spine.logos = m_logoThumbs.texture();
+    return spine;
+}
 
 void WiiUMenuApp::applyThumbnailsToIcon(GlossyIcon& icon) const {
     if (icon.entryKind() != GridEntryKind::Application) return;
@@ -63,6 +80,7 @@ void WiiUMenuApp::applyThumbnailsToIcon(GlossyIcon& icon) const {
     const bool hasWide = m_wideThumbs.sourceRect(icon.titleId(), wideSource);
     icon.setThumbnails(hasIcon ? m_iconThumbs.texture() : nullptr, iconSource,
                        hasWide ? m_wideThumbs.texture() : nullptr, wideSource);
+    icon.setSpine(spineOf(icon.titleId()));
 }
 
 void WiiUMenuApp::syncThumbnailsToIcons(std::uint64_t onlyTitleId) {
@@ -76,20 +94,26 @@ void WiiUMenuApp::syncThumbnailsToIcons(std::uint64_t onlyTitleId) {
 void WiiUMenuApp::markThumbnailsStale(std::uint64_t titleId) {
     m_iconThumbs.markStale(titleId);
     m_wideThumbs.markStale(titleId);
+    m_logoThumbs.markStale(titleId);
+    // Nobody will remember it when they are read, another day.
+    if (!m_logoThumbs.loadStarted()) m_logoThumbs.dropFile();
     m_thumbFillSkipped.erase(titleId);
     m_thumbFillCursor = 0;
 }
 
 void WiiUMenuApp::releaseThumbnailAtlases(const char* reason) {
-    if (!m_iconThumbs.loadStarted() && !m_wideThumbs.loadStarted()) return;
+    if (!m_iconThumbs.loadStarted() && !m_wideThumbs.loadStarted() && !m_logoThumbs.loadStarted()) return;
     // The icons must stop pointing at the textures before they go away.
     if (m_grid) {
         for (const auto& icon : m_grid->allIcons()) {
-            if (icon) icon->setThumbnails(nullptr, {}, nullptr, {});
+            if (!icon) continue;
+            icon->setThumbnails(nullptr, {}, nullptr, {});
+            icon->setSpine({});
         }
     }
     m_iconThumbs.unload();
     m_wideThumbs.unload();
+    m_logoThumbs.unload();
     DebugLog::log("[thumbs] released (%s)", reason);
 }
 
@@ -110,11 +134,17 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
         if (anyWide) m_wideThumbs.startLoad(m_threadPool);
     }
 
+    if (!m_logoThumbs.loadStarted() && (m_previewsBoxes || m_grid->wearsBoxes()))
+        m_logoThumbs.startLoad(m_threadPool);
+
     // One large upload per frame, and never in HOME's first deferred frames.
     if (m_deferredInitialAssetFrames == 0) {
         if (m_iconThumbs.poll(app().gpu(), app().renderer()) ||
-            m_wideThumbs.poll(app().gpu(), app().renderer()))
+            m_wideThumbs.poll(app().gpu(), app().renderer()) ||
+            m_logoThumbs.poll(app().gpu(), app().renderer())) {
             syncThumbnailsToIcons(0);
+            m_thumbFillCursor = 0; // what this one lacks
+        }
     }
 
     if (m_thumbFillJob && m_thumbFillJob->done.load()) {
@@ -132,7 +162,7 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
             const auto it = order.find(titleId);
             return it == order.end() ? SIZE_MAX : it->second;
         };
-        std::uint64_t evicted[2] = {0, 0};
+        std::uint64_t evicted[3] = {0, 0, 0};
         if (job->wantIcon) {
             if (job->icon.empty()) {
                 m_thumbFillSkipped.insert(job->titleId);
@@ -153,6 +183,18 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
                 evicted[1] = m_wideThumbs.makeRoom(job->titleId, rank);
                 const bool put = m_wideThumbs.put(job->titleId, std::move(job->wide), m_threadPool);
                 if (!put && m_wideThumbs.ready()) m_thumbFillSkipped.insert(job->titleId);
+                changed = put || changed;
+            }
+        }
+        if (job->wantLogo) {
+            if (job->logo.empty()) {
+                m_logoThumbs.erase(job->titleId, m_threadPool);
+                m_thumbFillSkipped.insert(job->titleId);
+                changed = true;
+            } else {
+                evicted[2] = m_logoThumbs.makeRoom(job->titleId, rank);
+                const bool put = m_logoThumbs.put(job->titleId, std::move(job->logo), m_threadPool);
+                if (!put && m_logoThumbs.ready()) m_thumbFillSkipped.insert(job->titleId);
                 changed = put || changed;
             }
         }
@@ -185,19 +227,23 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
         const bool wantWide = m_wideThumbs.needsBake(entry.titleId) &&
             (artShapeOf(m_config.rowShape) == RowShape::Wide || switchu::widgets::isLandscapeWideGameTile(
                 gameFaceSize(entry.titleId)));
-        if (!wantIcon && !wantWide)
+        const bool wantLogo = m_logoThumbs.needsBake(entry.titleId) // (one gone leaves its cell)
+            && (SteamGridDbManager::hasLogoFile(entry.titleId) || spineOf(entry.titleId).logos);
+        if (!wantIcon && !wantWide && !wantLogo)
             continue;
         auto job = std::make_shared<ThumbFillJob>();
         job->titleId = entry.titleId;
         job->wantIcon = wantIcon;
         job->wantWide = wantWide;
+        job->wantLogo = wantLogo;
         m_thumbFillJob = job;
         m_threadPool.submit([job, iconLayout = m_iconThumbs.layout(),
-                             wideLayout = m_wideThumbs.layout()]() {
+                             wideLayout = m_wideThumbs.layout(), logoLayout = m_logoThumbs.layout()]() {
             if (job->wantIcon) job->icon = bakeIcon(job->titleId, iconLayout);
             if (job->wantWide) 
                 job->wide = IconStreamer::decodeWideCard(job->titleId, wideLayout.cellWidth,
                                                          wideLayout.cellHeight).rgba;
+            if (job->wantLogo) job->logo = bakeLogo(job->titleId, logoLayout);
             job->done.store(true);
         });
         break;

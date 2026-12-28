@@ -1864,9 +1864,11 @@ void WiiUMenuApp::drawGameShell(nxui::Renderer& ren, const nxui::Rect& area, std
             ? sizePreviewArt(titleId, Screen::ArtworkKind::Poster)
         : wide != Screen::ArtworkKind::None ? sizePreviewArt(titleId, wide) : nullptr;
     if (!cover) cover = sizePreviewArt(titleId, Screen::faceOf(titleId, RowShape::Square));
+    m_previewsBoxes |= isGameBox(shell.shell);
     settings::shells::drawShell(ren, settings::shells::shellIn(area, shell.shell), turn, shell.shell,
                                 gameShellColor(titleId, shell.shell, shell.color, coverColorOf(titleId)),
-                                m_theme.textSecondary.withAlpha(0.4f * opacity), cover, opacity, turn != 0.f ? 1.f : 0.f);
+                                m_theme.textSecondary.withAlpha(0.4f * opacity), cover, opacity, turn != 0.f ? 1.f : 0.f,
+                                spineOf(titleId));
 }
 
 ColorPalette::Request WiiUMenuApp::gameLook(std::uint64_t titleId) {

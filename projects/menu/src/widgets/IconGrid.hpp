@@ -71,6 +71,10 @@ public:
     // The row has its own; the grid, only inside a card case.
     RowShape shellOf(const GlossyIcon& icon) const { return shellNow(icon).shape; }
     float cartridgeAmount(const GlossyIcon& icon) const { return shellNow(icon).amount; }
+    bool wearsBoxes() const { // some game does, or will on the row
+        return std::any_of(m_allIcons.begin(), m_allIcons.end(),
+                           [this](const auto& icon) { return icon && isGameBox(shellOf(*icon)); });
+    }
     void dress(GlossyIcon& icon, float turn = 0.f) const; // in its shell, to be drawn
     struct Worn { RowShape shape; nxui::Color color; float turn; };
     Worn wornBy(GlossyIcon& icon) const; // as the focused one is seen (it only has its colour while it is drawn)

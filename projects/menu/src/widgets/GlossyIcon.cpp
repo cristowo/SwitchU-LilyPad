@@ -543,6 +543,7 @@ void GlossyIcon::copyWidgetPresentationFrom(GlossyIcon& source) {
     m_spanForShell = source.m_spanForShell;
     m_wideGameHero = source.m_wideGameHero;
     m_wideGameLogo = source.m_wideGameLogo;
+    m_spine = source.m_spine;
     m_tallGamePoster = source.m_tallGamePoster;
     m_widgetExternalTexture = source.m_widgetAnimation.hasFrames()
         ? source.m_widgetAnimation.currentFrame()
@@ -815,7 +816,7 @@ nxui::Rect boxClasp(const nxui::Rect& body) {
 } // namespace
 
 void GlossyIcon::drawShellSides(nxui::Renderer& ren, RowShape shell, const nxui::Rect& body,
-                                float radius, float depth, const nxui::Color& chosen) {
+                                float radius, float depth, const nxui::Color& chosen, const ShellSpine& spine) {
     const nxui::Color color = bodyColor(shell, chosen);
     ren.drawTiltSides(shellOutline(shell, body, radius), depth, color);
     if (!isGameBox(shell)) return;
@@ -837,6 +838,11 @@ void GlossyIcon::drawShellSides(nxui::Renderer& ren, RowShape shell, const nxui:
     ren.setTiltHeight(0.f);
     ren.drawTiltSides({boxClasp(body), 1.2f * u}, depth * 0.78f,
                       nxui::Color::lerp(color, nxui::Color::white(), 0.16f).withAlpha(color.a));
+    if (!spine.logos || spine.source.height <= 0.f) return;
+    const float aspect = spine.source.width / spine.source.height;
+    const float across = std::min(depth * 0.84f, body.height * 0.72f / aspect);
+    ren.drawTiltSpine(spine.logos, spine.source, body.x, body.center().y, across * aspect, across, depth,
+                      nxui::Color(0.92f, 0.92f, 0.92f, color.a * spine.alpha));
 }
 
 // Shells of our own, with no maker's marks: a bed for the art and some relief.
@@ -1374,7 +1380,7 @@ void GlossyIcon::onRender(nxui::Renderer& ren) {
         const nxui::Color side = nxui::Color::lerp(glass, m_shellColor, cart);
         drawShellSides(ren, cart > 0.f ? m_shell : RowShape::Square, drawRect, plateRadius,
                        thickness(drawRect),
-                       side.withAlpha(m_opacity));
+                       side.withAlpha(m_opacity), {m_spine.logos, m_spine.source, cart});
     }
 
     // Its contour: a shell has its own, all the way around.

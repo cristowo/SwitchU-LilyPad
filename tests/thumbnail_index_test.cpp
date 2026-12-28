@@ -65,4 +65,24 @@ int main() {
     thumbs::blendLogo(logo, 2, 1, card.data(), 2, 1, 0, 0, 2, 1);
     assert(card[0] == 10 && card[1] == 20 && card[2] == 30);
     assert(card[4] == 100 && card[5] == 100 && card[6] == 100);
+
+    // A logo for a spine: without its margins, whole, in the middle, with an edge
+    // that is the opposite of its light.
+    for (const std::uint8_t ink : {std::uint8_t{250}, std::uint8_t{10}}) {
+        std::vector<std::uint8_t> art(40u * 40u * 4u, 0), spine(36u * 12u * 4u, 0);
+        for (int y = 10; y < 20; ++y) // 20x10 of it, off centre
+            for (int x = 2; x < 22; ++x) {
+                std::uint8_t* pixel = art.data() + (y * 40 + x) * 4;
+                pixel[0] = pixel[1] = pixel[2] = ink;
+                pixel[3] = 255;
+            }
+        assert(thumbs::fitLogo(art.data(), 40, 40, spine.data(), 36, 12));
+        const auto at = [&](int x, int y) { return spine.data() + (y * 36 + x) * 4; };
+        assert(at(18, 6)[0] == ink && at(18, 6)[3] == 255); // 16x8, from (10, 2)
+        assert(at(10, 2)[3] == 255 && at(25, 9)[3] == 255 && at(10, 2)[0] == ink);
+        assert(at(9, 6)[3] > 100 && at(9, 6)[3] < 200 && at(9, 6)[0] == (ink > 128 ? 0 : 255));
+        assert(at(26, 6)[3] == at(9, 6)[3] && at(18, 1)[3] == at(18, 10)[3] && at(4, 6)[3] == 0);
+        std::fill(art.begin(), art.end(), std::uint8_t{0});
+        assert(!thumbs::fitLogo(art.data(), 40, 40, spine.data(), 36, 12));
+    }
 }

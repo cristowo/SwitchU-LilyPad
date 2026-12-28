@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -37,6 +38,7 @@ public:
     bool sourceRect(std::uint64_t titleId, nxui::Rect& out) const;
     bool needsBake(std::uint64_t titleId) const;
     void markStale(std::uint64_t titleId);
+    void dropFile() { std::remove(m_path.c_str()); } // only while it is not loaded
 
     // pixels: exactly one cell. Updates the texture in place and the file on a
     // worker. False when the atlas is full or not loaded.

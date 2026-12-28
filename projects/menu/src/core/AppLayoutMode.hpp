@@ -235,4 +235,6 @@ constexpr ShellCells shellCells(RowShape shell) {
 
 constexpr float kCartridgeTurn = 0.59f; // 34 degrees, looking at the focused one
 constexpr float kCartridgeDepth = 0.12f; // of its width
-constexpr float shellDepth(RowShape shell) { return shell == RowShape::Disc ? 0.03f : kCartridgeDepth; }
+constexpr float shellDepth(RowShape shell) {
+    return shell == RowShape::Disc ? 0.03f : shell == RowShape::CaseSquare ? kCartridgeDepth * 1.5f : kCartridgeDepth;
+}

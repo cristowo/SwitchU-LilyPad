@@ -1,5 +1,6 @@
 #pragma once
 #include "LaunchMotion.hpp"
+#include "GlossyIcon.hpp"
 #include <nxui/widgets/Widget.hpp>
 #include <nxui/widgets/GlassPanel.hpp>
 #include <nxui/core/Animation.hpp>
@@ -23,6 +24,7 @@ public:
         LaunchMotion motion = LaunchMotion::Fall; // (never Random, neither of them)
         LaunchClose close = LaunchClose::Circle;
         float turn = 0.f; // it leans this much as it starts (nxui::Tilt)
+        ShellSpine spine; // of a box
         BoxInside inside = BoxInside::Cartridge;
         LaunchMotion out = LaunchMotion::Fall; // Open: what comes out does this,
         nxui::Color insideColor;               // and it is of this colour,

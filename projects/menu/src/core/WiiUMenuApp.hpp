@@ -499,6 +499,7 @@ private:
     // Thumbnail atlases (WiiUMenuAppThumbs.cpp).
     void pollThumbnailAtlases(float dt);
     void applyThumbnailsToIcon(GlossyIcon& icon) const;
+    ShellSpine spineOf(std::uint64_t titleId) const; // the logo on its box
     void syncThumbnailsToIcons(std::uint64_t onlyTitleId);
     void markThumbnailsStale(std::uint64_t titleId);
     void releaseThumbnailAtlases(const char* reason);
@@ -1746,6 +1747,8 @@ private:
     // 64 px squares (256 titles, 4 MiB) and 2:1 wide cards (64 titles, 2 MiB).
     ThumbnailAtlas m_iconThumbs{"sdmc:/config/SwitchU/cache/icon_thumbs.bin", {64, 64, 16, 16}};
     ThumbnailAtlas m_wideThumbs{"sdmc:/config/SwitchU/cache/wide_thumbs.bin", {128, 64, 8, 8}};
+    ThumbnailAtlas m_logoThumbs{"sdmc:/config/SwitchU/cache/logo_thumbs.bin", {192, 48, 8, 16}}; // for the spines
+    bool m_previewsBoxes = false; // a preview shows a box: its logos are wanted
     struct ThumbFillJob;
     std::shared_ptr<ThumbFillJob> m_thumbFillJob;
     std::unordered_set<std::uint64_t> m_thumbFillSkipped;
