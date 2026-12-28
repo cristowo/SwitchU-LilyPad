@@ -37,9 +37,6 @@ the logo of their game on the spine.
 | ![The one-row view, with games in boxes and cartridges](screenshots/row.jpg) | ![Games standing on shelves](screenshots/shelf.jpg) | ![The window that sets the shape and colour of a game](screenshots/look.jpg) |
 | With the covers at the sides turned. | Everything standing, with widgets and pins in between. | Shape, colour and cover, for one game or for all. |
 
-**When a game starts**, the cartridge spins and drops, the box opens or the disc rolls away: choose one for each, or leave it to chance, in
-*Customize* → *HOME menu* → *When a game starts*.
-
 Rather have the classic look? The usual grid is still there, and each view keeps its own order. Hold **−** to switch, and untick the views you
 don't use in *Customize* → *HOME menu* → *Views in use*.
 
@@ -47,6 +44,24 @@ don't use in *Customize* → *HOME menu* → *Views in use*.
 | --- | --- | --- |
 | ![A page with covers of several sizes](screenshots/home-games.jpg) | ![Choosing columns and rows](screenshots/grid-size.jpg) | ![Moving a page among the others](screenshots/page-move.jpg) |
 | From 1x1 to 5x2, mixed on the same page. | It changes at once, behind the selector. | With thumbnails, so you know where it lands. |
+
+## ▶️ When a game starts
+
+Each game leaves HOME in its own way. Choose one for cartridges, one for boxes and one for discs, or leave it to chance:
+
+| Cartridges | Boxes | Discs |
+| --- | --- | --- |
+| ![A cartridge spins and falls off the screen](screenshots/start-cart-fall.webp) | ![A box opens and its cartridge comes out](screenshots/start-box-open.webp) | ![A disc drops and rolls away](screenshots/start-disc-roll.webp) |
+| Spins and falls | Opens, and its contents come out | Rolls away |
+| ![A cartridge spins and clicks in](screenshots/start-cart-click.webp) | ![A box opens and the screen goes into it](screenshots/start-box-enter.webp) | ![The screen goes through the hole of a disc](screenshots/start-disc-hole.webp) |
+| Spins and clicks in | Into the box | Through its hole |
+
+There are a few more. You choose them in *Customize* → *HOME menu* → *When a game starts*, and whether a box has a cartridge or a disc
+inside, in the options of each game (**+**) → *Artwork*.
+
+| The animations | What is in the box |
+| --- | --- |
+| ![Choosing the animation of cartridges, boxes and discs, and how the screen closes](screenshots/start-options.jpg) | ![Choosing a cartridge or a disc for the inside of a box](screenshots/start-inside.jpg) |
 
 ## 🗂️ Groups and folders
 
@@ -92,7 +107,7 @@ Spotify and YouTube also inside games.
 
 | Your songs | Spotify | YouTube Music |
 | --- | --- | --- |
-| ![The player with the menu's songs](screenshots/music-songs.jpg) | ![The player with Spotify](screenshots/music-spotify.jpg) | ![The player with YouTube Music](screenshots/music-youtube.jpg) |
+| ![The player with the menu's songs and the sleep timer](screenshots/music-songs.jpg) | ![The player with a Spotify list](screenshots/music-spotify.jpg) | ![The player with the pages of YouTube Music](screenshots/music-youtube.jpg) |
 
 | On the lock screen | Quick settings | Music your way |
 | --- | --- | --- |

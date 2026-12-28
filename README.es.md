@@ -35,9 +35,6 @@ su juego en el lomo.
 | ![La vista de una fila con los juegos en cajas y cartuchos](screenshots/row.jpg) | ![Los juegos de pie en baldas](screenshots/shelf.jpg) | ![La ventana para elegir la forma y el color de un juego](screenshots/look.jpg) |
 | Con las carátulas laterales giradas. | Todos de pie, con widgets y pines entre medias. | Forma, color y carátula, para uno o para todos. |
 
-**Al iniciar un juego**, el cartucho gira y cae, la caja se abre o el disco sale rodando: elige una animación para cada uno, o déjalo al azar, en
-*Personalizar* → *Menú principal* → *Al iniciar un juego*.
-
 ¿Prefieres lo clásico? La cuadrícula de siempre sigue ahí, y cada vista guarda su propio orden. Mantén **−** para cambiar, y desmarca las que no
 uses en *Personalizar* → *Menú principal* → *Vistas en uso*.
 
@@ -45,6 +42,24 @@ uses en *Personalizar* → *Menú principal* → *Vistas en uso*.
 | --- | --- | --- |
 | ![Una página con carátulas de varios tamaños](screenshots/home-games.jpg) | ![Elegir columnas y filas](screenshots/grid-size.jpg) | ![Mover una página entre las demás](screenshots/page-move.jpg) |
 | De 1x1 a 5x2, mezclados en la misma página. | Cambia al momento, detrás del selector. | Con miniaturas, para saber dónde la dejas. |
+
+## ▶️ Al iniciar un juego
+
+Cada juego sale de HOME a su manera. Elige una animación para los cartuchos, otra para las cajas y otra para los discos, o déjalo al azar:
+
+| Cartuchos | Cajas | Discos |
+| --- | --- | --- |
+| ![Un cartucho gira y cae fuera de la pantalla](screenshots/start-cart-fall.webp) | ![Una caja se abre y sale su cartucho](screenshots/start-box-open.webp) | ![Un disco cae y sale rodando](screenshots/start-disc-roll.webp) |
+| Gira y cae | Se abre y sale lo de dentro | Sale rodando |
+| ![Un cartucho gira y hace clic](screenshots/start-cart-click.webp) | ![Una caja se abre y la pantalla entra en ella](screenshots/start-box-enter.webp) | ![La pantalla pasa por el agujero de un disco](screenshots/start-disc-hole.webp) |
+| Gira y clic | Entrar en la caja | Por el agujero |
+
+Hay algunas más. Se eligen en *Personalizar* → *Menú principal* → *Al iniciar un juego*, y si una caja lleva dentro un cartucho o un
+disco, en las opciones de cada juego (**+**) → *Carátulas*.
+
+| Las animaciones | Lo que lleva la caja |
+| --- | --- |
+| ![Elegir la animación de cartuchos, cajas y discos, y el cierre de la pantalla](screenshots/start-options.jpg) | ![Elegir un cartucho o un disco para dentro de una caja](screenshots/start-inside.jpg) |
 
 ## 🗂️ Grupos y carpetas
 
@@ -89,7 +104,7 @@ Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho.
 
 | Tus canciones | Spotify | YouTube Music |
 | --- | --- | --- |
-| ![Reproductor con las canciones del menú](screenshots/music-songs.jpg) | ![Reproductor con Spotify](screenshots/music-spotify.jpg) | ![Reproductor con YouTube Music](screenshots/music-youtube.jpg) |
+| ![Reproductor con las canciones del menú y el temporizador](screenshots/music-songs.jpg) | ![Reproductor con una lista de Spotify](screenshots/music-spotify.jpg) | ![Reproductor con las páginas de YouTube Music](screenshots/music-youtube.jpg) |
 
 | En el bloqueo | Ajustes rápidos | Música a tu manera |
 | --- | --- | --- |
