@@ -11,6 +11,7 @@
 #include "themeshop/ThemeHttp.hpp"
 
 #include <nxui/core/I18n.hpp>
+#include <nxui/core/ImageDecode.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -454,6 +455,38 @@ bool saveBytes(const std::string& path, const std::vector<std::uint8_t>& bytes) 
     return !ec;
 }
 
+// The picture; or, when it is too big for the console or does not come, the
+// small one SteamGridDB makes of it, which is what the picker shows.
+std::vector<std::uint8_t> downloadPicture(const std::string& url, const std::string& small,
+                                          int width, int height,
+                                          const SteamGridDbManager::ProgressCallback& onProgress,
+                                          const SteamGridDbManager::AbortCheck& shouldAbort) {
+    const auto get = [&](const std::string& from) {
+        const auto progress = [&](std::uint64_t downloaded, std::uint64_t total) {
+            if (onProgress && total > 0)
+                onProgress({}, std::min(1.f, static_cast<float>(downloaded) / static_cast<float>(total)));
+        };
+        auto bytes = themeshop::http::getBytes(from, {}, progress, shouldAbort);
+        int w = 0, h = 0;
+        if (!nxui::image::checkSize(bytes.data(), bytes.size(), w, h))
+            throw std::runtime_error("not a picture that can be shown (" + std::to_string(w) + "x"
+                                     + std::to_string(h) + ", " + std::to_string(bytes.size()) + " bytes)");
+        return bytes;
+    };
+    const bool haveSmall = !small.empty() && small != url;
+    if (haveSmall && static_cast<long long>(width) * height > nxui::image::kMaxPixels) {
+        DebugLog::log("[steamgriddb] %dx%d is too big: the small one", width, height);
+        return get(small);
+    }
+    try {
+        return get(url);
+    } catch (const std::exception& ex) {
+        if (!haveSmall || (shouldAbort && shouldAbort())) throw;
+        DebugLog::log("[steamgriddb] %s: %s; the small one", url.c_str(), ex.what());
+    }
+    return get(small);
+}
+
 bool prepareArtwork(SteamGridDbManager::ArtworkKind kind, const std::string& path) {
     const auto info = kindInfo(kind);
     if (!info.prepareCache)
@@ -661,8 +694,6 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
         const std::string destination = pathForKind(result.kind, result.titleId);
         std::error_code ec;
         std::filesystem::create_directories(titleDirectory(result.titleId), ec);
-        if (info.prepareCache)
-            removePreparedArtwork(result.kind, destination);
         if (onProgress) onProgress(downloading, 0.02f);
         DebugLog::log("[steamgriddb] apply start title=%016llX kind=%d url=%s %dx%d",
                       static_cast<unsigned long long>(result.titleId),
@@ -670,16 +701,20 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
                       candidate.url.c_str(),
                       candidate.width,
                       candidate.height);
-        auto downloadProgress = [&](std::uint64_t downloaded, std::uint64_t total) {
-            if (!onProgress) return;
-            const float networkProgress = total > 0
-                ? std::clamp(static_cast<float>(downloaded) / static_cast<float>(total), 0.f, 1.f)
-                : 0.f;
-            onProgress(downloading, 0.02f + networkProgress * 0.68f);
+        const auto downloadProgress = [&](const std::string&, float part) {
+            if (onProgress) onProgress(downloading, 0.02f + part * 0.68f);
         };
         if (candidate.url.empty())
             throw std::runtime_error(failed);
-        auto bytes = themeshop::http::getBytes(candidate.url, {}, downloadProgress, shouldAbort);
+        std::vector<std::uint8_t> bytes;
+        try {
+            bytes = downloadPicture(candidate.url, candidate.thumbnailUrl, candidate.width, candidate.height,
+                                    downloadProgress, shouldAbort);
+        } catch (const std::exception& ex) {
+            if (aborted()) throw;
+            DebugLog::log("[steamgriddb] apply download failed: %s", ex.what());
+            throw std::runtime_error(failed);
+        }
         if (aborted()) {
             result.cancelled = true;
             result.message = "Cancelled";
@@ -687,7 +722,10 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
                           static_cast<unsigned long long>(result.titleId));
             return result;
         }
-        if (bytes.empty() || !saveBytes(destination, bytes))
+        // Only now: until it is here, the one there was stays.
+        if (info.prepareCache)
+            removePreparedArtwork(result.kind, destination);
+        if (!saveBytes(destination, bytes))
             throw std::runtime_error(failed);
         DebugLog::log("[steamgriddb] apply downloaded title=%016llX bytes=%zu",
                       static_cast<unsigned long long>(result.titleId),
@@ -700,8 +738,11 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
                 return result;
             }
             if (onProgress) onProgress(saving, 0.74f);
-            if (!prepareArtwork(result.kind, destination))
+            if (!prepareArtwork(result.kind, destination)) {
+                std::filesystem::remove(destination, ec); // not an image
+                invalidatePosterPresence();
                 throw std::runtime_error(failed);
+            }
         }
         if (aborted()) {
             result.cancelled = true;
@@ -1270,13 +1311,11 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
                 // The first the picker would show.
                 const auto ranked = rankedImages(images, info.requireLandscape, info.requirePortrait);
                 if (!ranked.empty()) {
-                    const auto bytes = themeshop::http::getBytes(
-                        ranked.front()->value("url", std::string()), {},
-                        [&](std::uint64_t downloaded, std::uint64_t total) {
-                            if (total > 0)
-                                progress(done + step * std::min(1.f, static_cast<float>(downloaded)
-                                                                     / static_cast<float>(total)));
-                        }, shouldAbort);
+                    const auto& image = *ranked.front();
+                    const auto bytes = downloadPicture(
+                        image.value("url", std::string()), image.value("thumb", std::string()),
+                        image.value("width", 0), image.value("height", 0),
+                        [&](const std::string&, float part) { progress(done + step * part); }, shouldAbort);
                     if (m_cancelRequested.load()) break;
                     // What an earlier image left prepared.
                     if (kind == ArtworkKind::Hero) clearHeroDecodeCaches(id);

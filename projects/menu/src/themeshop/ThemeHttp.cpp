@@ -222,7 +222,11 @@ void configureRequest(curlpp::Easy& request,
     request.setOpt<curlpp::options::FollowLocation>(true);
     request.setOpt<curlpp::options::NoSignal>(true);
     request.setOpt<curlpp::options::ConnectTimeout>(12L);
-    request.setOpt<curlpp::options::Timeout>(30L);
+    // One that can be cancelled goes on for as long as it moves: a big picture
+    // over a slow Wi-Fi took more than the 30 s, three times, and never came.
+    request.setOpt<curlpp::options::Timeout>(shouldAbort ? 300L : 30L);
+    curl_easy_setopt(request.getHandle(), CURLOPT_LOW_SPEED_LIMIT, 1024L);
+    curl_easy_setopt(request.getHandle(), CURLOPT_LOW_SPEED_TIME, 20L);
     request.setOpt<curlpp::options::IpResolve>((long)CURL_IPRESOLVE_V4);
     request.setOpt<curlpp::options::UserAgent>(std::string("SwitchU/") + SWITCHU_VERSION);
     if (!headers.empty()) {
@@ -318,7 +322,7 @@ std::vector<std::uint8_t> performRequestBytes(const std::string& url,
     }
 
     long statusCode = curlpp::infos::ResponseCode::get(request);
-    std::string body = response.str();
+    const std::string body = std::move(response).str(); // (moved: a big picture is not here twice)
     if (statusCode < 200 || statusCode >= 300) {
         std::string detail = body.substr(0, 240);
         std::replace(detail.begin(), detail.end(), '\n', ' ');
