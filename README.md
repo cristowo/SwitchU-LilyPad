@@ -28,7 +28,8 @@
 <p align="center"><img src="screenshots/shapes.jpg" width="100%" alt="The fourteen shapes: cartridges, boxes and discs, shown with LilyPad art"/></p>
 
 Fourteen shapes drawn by us: cartridges, boxes and a disc. Each game wears its own, in the colour you pick, the one of its cover or
-the one of the theme. The chosen game sways and shines, and the **right stick** turns it around.
+the one of the theme. The chosen game sways and shines, and the **right stick** turns it around: boxes carry
+the logo of their game on the spine.
 
 | One row | The shelves | Hold **R** to change it |
 | --- | --- | --- |

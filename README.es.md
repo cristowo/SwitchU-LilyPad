@@ -26,7 +26,8 @@
 <p align="center"><img src="screenshots/shapes.jpg" width="100%" alt="Las catorce formas: cartuchos, cajas y discos, dibujadas con arte de LilyPad"/></p>
 
 Catorce formas dibujadas por nosotros: cartuchos, cajas y un disco. Cada juego lleva la suya, con el color que elijas, el de su
-carátula o el del tema. El juego elegido se mueve y brilla, y el **stick derecho** lo gira.
+carátula o el del tema. El juego elegido se mueve y brilla, y el **stick derecho** lo gira: las cajas llevan el logo de
+su juego en el lomo.
 
 | Una fila | La estantería | Mantén **R** y cámbialo |
 | --- | --- | --- |
