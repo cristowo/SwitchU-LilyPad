@@ -12208,6 +12208,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
         m_musicFadeActive = false;
         m_audio.setMusicFade(1.f);
     }
+    m_audio.setLaunching(m_launchAnim && m_launchAnim->isPlaying());
     if (m_launchedTitleId != 0 && !(m_launchAnim && m_launchAnim->isPlaying())) hideLaunched(0); // it did not open
     // The leave frame (~900 KB) is written once the launch fade has paused the
     // music: the write stalled SDL_mixer's streamed SD reads inside the audio

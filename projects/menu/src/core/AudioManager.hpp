@@ -148,6 +148,8 @@ public:
     void clearSfx();
     void playSfx(Sfx id);
     void setSfxLoading(bool loading);
+    /// While a game starts, only what belongs to that is heard.
+    void setLaunching(bool launching);
     void loadNamedSfx(const std::string& id, const std::string& path, float volumeScale = 1.f);
     void playNamedSfx(const std::string& id);
     void setSfxVolume(float vol);
@@ -223,6 +225,7 @@ private:
     std::deque<QueuedSfx> m_sfxQueue;
     bool m_sfxThreadStop = false;
     bool m_sfxLoading = false; // presses wait for their sound meanwhile
+    bool m_launching = false;
     std::unordered_map<int, Mix_Chunk*> m_sfx;
     std::unordered_map<std::string, Mix_Chunk*> m_namedSfx;
     std::unordered_map<std::string, float> m_namedSfxVolumeScales;

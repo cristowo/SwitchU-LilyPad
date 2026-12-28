@@ -53,7 +53,7 @@ void LaunchAnimation::start(const nxui::Rect& from, const nxui::Texture* tex, fl
                             bool preservePosterAspect, std::optional<ShellLook> shell)
 {
     m_shell        = std::move(shell);
-    m_from         = preservePosterAspect ? posterFrameInTile(from) : from;
+    m_from         = preservePosterAspect && !m_shell ? posterFrameInTile(from) : from; // (a shell has its own shape)
     m_tex          = tex;
     m_cornerRadius = cornerRadius;
     m_panelColor   = panelColor;

@@ -1,4 +1,5 @@
 #include "AudioManager.hpp"
+#include "DebugLog.hpp"
 #include <SDL2/SDL.h>
 #include <switch.h>
 #include "SpectrumAnalyzer.hpp"
@@ -1476,6 +1477,11 @@ void AudioManager::setSfxLoading(bool loading) {
     m_sfxQueueCv.notify_one();
 }
 
+void AudioManager::setLaunching(bool launching) {
+    std::lock_guard<std::mutex> lk(m_sfxQueueMutex);
+    m_launching = launching;
+}
+
 void AudioManager::sfxThreadMain() {
     // A press while the sounds still load waits for its sound this long, then
     // drops it: later than this it would not belong to the press any more.
@@ -1485,6 +1491,12 @@ void AudioManager::sfxThreadMain() {
         m_sfxQueueCv.wait(qlk, [this]() { return m_sfxThreadStop || !m_sfxQueue.empty(); });
         if (m_sfxThreadStop) return;
         const auto [id, name, queuedAt] = m_sfxQueue.front();
+        // Presses from before it that a busy SD left waiting, too.
+        if (m_launching && id != static_cast<int>(Sfx::LaunchGame) && id != static_cast<int>(Sfx::CartridgeIn)) {
+            DebugLog::log("[audio] sound %d not played: a game is starting", id);
+            m_sfxQueue.pop_front();
+            continue;
+        }
         qlk.unlock();
         Mix_Chunk* chunk = nullptr;
         {
