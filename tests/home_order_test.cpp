@@ -39,4 +39,32 @@ int main() {
     std::vector<Entry> row{{9, "c"}, {4, "new"}, {7, "b"}, {5, "a"}};
     applyRowOrder(row, order);
     assert(row[0].title == "a" && row[1].title == "b" && row[2].title == "c" && row[3].title == "new");
+
+    // The order of a saved style: 4 is newer than it, 8 went and does not come back.
+    Ids list{4, 9, 5, 7};
+    takeOrder(list, {7, 8, 9, 5});
+    assert(list == Ids({7, 9, 5, 4}));
+    takeOrder(list, {});
+    assert(list == Ids({7, 9, 5, 4}));
+
+    SavedOrder saved;
+    saved.row = {7, 8, 9};
+    saved.grid = SavedOrder::Grid{{7, 0, 8, 9}, {{9, {2, 2}}}};
+    saved.groups = {{"RPG", {7, 9}}, {"Deleted", {8}}};
+    assert(sameOrder(saved, saved));
+    SavedOrder now = saved;
+    now.row = {7, 9, 4}; // 8 uninstalled, 4 installed: in its cell, and last
+    now.grid = SavedOrder::Grid{{7, 0, 4, 9, 0, 0}, {{9, {2, 2}}}};
+    now.groups = {{"RPG", {7, 9, 4}}, {"New", {9, 7}}};
+    assert(sameOrder(saved, now));
+    const auto changed = [&](auto change) { auto other = now; change(other); return !sameOrder(saved, other); };
+    assert(changed([](auto& o) { o.row = {9, 7, 4}; }));
+    assert(changed([](auto& o) { o.row = {4, 7, 9}; })); // the new one was put first
+    assert(changed([](auto& o) { o.grid->slots = {0, 7, 4, 9}; }));
+    assert(changed([](auto& o) { o.grid->slots = {7}; o.grid->slots.push_back(9); }));
+    assert(changed([](auto& o) { o.grid->sizes.clear(); }));
+    assert(changed([](auto& o) { o.grid.reset(); }));
+    assert(changed([](auto& o) { o.groups["RPG"] = {9, 7}; }));
+    assert(!changed([](auto& o) { o.shelves = SavedOrder::Grid{{9, 7}, {}}; })); // not seen when it was saved
+    assert(!changed([](auto& o) { o.sortMode = 2; }));
 }

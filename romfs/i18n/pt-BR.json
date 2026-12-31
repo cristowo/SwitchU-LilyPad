@@ -1857,7 +1857,7 @@
   "looks": {
     "section": "Estilos salvos",
     "save": "Salvar o atual",
-    "save_desc": "A visualização com sua disposição, as capas, as cores, as pastas e os fundos.",
+    "save_desc": "A visualização com sua disposição, a ordem, as capas, as cores, as pastas e os fundos.",
     "full": "Máximo de 8: exclua um, ou salve com o nome de outro para substituí-lo.",
     "name": "Nome do estilo",
     "default": "Estilo",

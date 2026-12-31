@@ -378,7 +378,10 @@ int WiiUMenuApp::lookInUse() const {
     const HomeLook& now = m_config;
     const HomeView view = lookView();
     const auto at = std::find_if(m_config.looks.begin(), m_config.looks.end(),
-                                 [&](const SavedLook& saved) { return saved.view == view && saved.look == now; });
+                                 [&](const SavedLook& saved) {
+        return saved.view == view && saved.look == now
+            && (!saved.order || (saved.order->sortMode == m_config.sortMode && sameOrder(*saved.order, homeOrder())));
+    });
     return at == m_config.looks.end() ? -1 : static_cast<int>(at - m_config.looks.begin());
 }
 
@@ -397,8 +400,8 @@ void WiiUMenuApp::saveLook() {
             const std::string text = trimmed(typed);
             if (text.empty()) return;
             const auto keep = [this, named, text]() {
-                if (const auto old = named(text); old != m_config.looks.end()) *old = {text, m_config, lookView()};
-                else m_config.looks.push_back({text, m_config, lookView()});
+                if (const auto old = named(text); old != m_config.looks.end()) *old = {text, m_config, lookView(), homeOrder()};
+                else m_config.looks.push_back({text, m_config, lookView(), homeOrder()});
                 m_lookName = text;
                 queueConfigSave();
                 m_audio.playSfx(Sfx::ConfirmPositive);
@@ -409,7 +412,8 @@ void WiiUMenuApp::saveLook() {
                 else if (m_themeShop) m_themeShop->requestToast(tr("looks.full", "8 at most: delete one, or save with the name of one to replace it."), 4.f);
                 return;
             }
-            if (old->view == lookView() && old->look == static_cast<const HomeLook&>(m_config)) return; // it is that one
+            if (old->view == lookView() && old->look == static_cast<const HomeLook&>(m_config) && old->order == homeOrder())
+                return; // it is that one
             m_dialogReturnFocus = focusManager().current();
             m_dialog->show(tr("looks.replace", "Replace this style?"), text,
                 {{tr("button.cancel", "Cancel"), {}, true}, {tr("button.replace", "Replace"), keep, true}});
@@ -419,8 +423,13 @@ void WiiUMenuApp::saveLook() {
 
 void WiiUMenuApp::askUseLook(int index) {
     if (index < 0 || index >= static_cast<int>(m_config.looks.size()) || index == lookInUse()) return;
-    const HomeLook& now = m_config; // whichever its view: one button changes it
-    if (std::any_of(m_config.looks.begin(), m_config.looks.end(), [&](const SavedLook& saved) { return saved.look == now; })) {
+    const HomeLook& now = m_config; // whichever its view, or A-Z: one button changes it
+    // The order is lost only to a style with one.
+    const bool orderToo = m_config.looks[static_cast<std::size_t>(index)].order.has_value();
+    const auto order = homeOrder();
+    if (std::any_of(m_config.looks.begin(), m_config.looks.end(), [&](const SavedLook& saved) {
+            return saved.look == now && (!orderToo || (saved.order && sameOrder(*saved.order, order)));
+        })) {
         useLook(index);
         return;
     }
@@ -455,11 +464,12 @@ void WiiUMenuApp::useLook(int index) {
     m_lookName = saved.name;
     syncThemeTones();
     if (m_grid) m_grid->setShellColors(m_config.shellColors);
+    if (saved.order) useOrder(*saved.order);
     dressIcons();
-    if (moved != 0) repackShelves();
-    else if (resized || otherResized) saveMenuLayout();
+    if (moved != 0 && !(saved.order && saved.order->shelves)) repackShelves(); // (those kept have their room)
+    else if (resized || otherResized || saved.order) saveMenuLayout();
     nxui::Widget* screen = focusManager().current(); // Customize, or the question over it
-    if (resized && m_openFolderId == 0) {
+    if ((resized || saved.order) && m_openFolderId == 0) {
         reflowHomeGrid();
     } else if (moved != 0) {
         if (const int focused = m_grid ? m_grid->focusedGlobalIndex() : -1; focused >= 0) // it stays there
@@ -486,9 +496,9 @@ void WiiUMenuApp::useLook(int index) {
         refreshThemeShopState(false, false);
         m_themeShop->refreshSoon(); // (this may come from one of its rows)
     }
-    DebugLog::log("[look] saved one in use: view=%d shape=%d grid=%dx%d shelf=%dx%d, %zu of their own",
+    DebugLog::log("[look] saved one in use: view=%d shape=%d grid=%dx%d shelf=%dx%d, %zu of their own, order=%d",
                   static_cast<int>(saved.view), static_cast<int>(m_config.rowShape), m_config.gridColumns, m_config.gridRows,
-                  m_config.cartridgeColumns, m_config.cartridgeRows, m_config.gameShells.size());
+                  m_config.cartridgeColumns, m_config.cartridgeRows, m_config.gameShells.size(), saved.order ? 1 : 0);
     m_audio.playSfx(Sfx::ConfirmPositive);
 }
 

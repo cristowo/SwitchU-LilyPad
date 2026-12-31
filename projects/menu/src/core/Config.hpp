@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include "core/AppLayoutMode.hpp"
+#include "core/HomeOrder.hpp"
 #include "core/HomeOrientation.hpp"
 #include "core/RowPlace.hpp"
 #include "widgets/LaunchMotion.hpp"
@@ -77,7 +78,12 @@ struct HomeLook {
     int folderCaseShell = 1;
     bool operator==(const HomeLook&) const = default;
 };
-struct SavedLook { std::string name; HomeLook look; HomeView view = HomeView::Grid; };
+struct SavedLook {
+    std::string name;
+    HomeLook look;
+    HomeView view = HomeView::Grid;
+    std::optional<SavedOrder> order = std::nullopt; // none in those saved before it was kept
+};
 
 struct AppConfig : HomeLook {
     bool  musicEnabled = true;

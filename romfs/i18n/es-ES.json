@@ -1857,7 +1857,7 @@
   "looks": {
     "section": "Estilos guardados",
     "save": "Guardar el actual",
-    "save_desc": "La vista con su distribución, las carátulas, los colores, las carpetas y los fondos.",
+    "save_desc": "La vista con su distribución, el orden, las carátulas, los colores, las carpetas y los fondos.",
     "full": "Máximo 8: borra uno, o guarda con el nombre de otro para reemplazarlo.",
     "name": "Nombre del estilo",
     "default": "Estilo",

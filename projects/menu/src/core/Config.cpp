@@ -145,6 +145,72 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["folderCaseShell"] = look.folderCaseShell;
 }
 
+// The ids in one string: eight styles with a node for each of their cells would
+// make reading this file, on every return to HOME, much slower.
+std::string idsText(const std::vector<std::uint64_t>& ids) {
+    std::string text;
+    char hex[18];
+    for (const auto id : ids) {
+        std::snprintf(hex, sizeof(hex), "%llX ", static_cast<unsigned long long>(id));
+        text += hex;
+    }
+    return text;
+}
+
+std::vector<std::uint64_t> readIds(const nlohmann::json& j, const char* key) {
+    std::string text;
+    readJsonOpt(j, key, text);
+    std::vector<std::uint64_t> ids;
+    const char* at = text.c_str();
+    for (char* end = nullptr;; at = end) {
+        const std::uint64_t id = std::strtoull(at, &end, 16);
+        if (end == at) return ids;
+        ids.push_back(id);
+    }
+}
+
+SavedOrder readOrder(const nlohmann::json& j) {
+    SavedOrder order;
+    readJsonOpt(j, "sortMode", order.sortMode);
+    order.sortMode = std::clamp(order.sortMode, 0, 2);
+    order.row = readIds(j, "row");
+    const auto grid = [&j](const char* key) -> std::optional<SavedOrder::Grid> {
+        const auto at = j.find(key);
+        if (at == j.end() || !at->is_object()) return std::nullopt;
+        SavedOrder::Grid out{readIds(*at, "slots"), {}};
+        if (const auto sizes = at->find("sizes"); sizes != at->end() && sizes->is_object())
+            for (const auto& [id, size] : sizes->items())
+                if (size.is_array() && size.size() == 2 && size[0].is_number_integer() && size[1].is_number_integer())
+                    out.sizes[std::strtoull(id.c_str(), nullptr, 16)] = {size[0].get<int>(), size[1].get<int>()};
+        if (out.slots.empty()) return std::nullopt;
+        return out;
+    };
+    order.grid = grid("grid");
+    order.shelves = grid("shelves");
+    if (const auto groups = j.find("groups"); groups != j.end() && groups->is_object())
+        for (const auto& [name, ids] : groups->items()) order.groups[name] = readIds(*groups, name.c_str());
+    return order;
+}
+
+nlohmann::json writeOrder(const SavedOrder& order) {
+    nlohmann::json j{{"sortMode", order.sortMode}, {"row", idsText(order.row)}};
+    const auto grid = [&j](const char* key, const std::optional<SavedOrder::Grid>& from) {
+        if (!from) return;
+        auto sizes = nlohmann::json::object();
+        for (const auto& [id, size] : from->sizes) {
+            char hex[17];
+            std::snprintf(hex, sizeof(hex), "%llX", static_cast<unsigned long long>(id));
+            sizes[hex] = {size.first, size.second};
+        }
+        j[key] = {{"slots", idsText(from->slots)}, {"sizes", std::move(sizes)}};
+    };
+    grid("grid", order.grid);
+    grid("shelves", order.shelves);
+    j["groups"] = nlohmann::json::object();
+    for (const auto& [name, ids] : order.groups) j["groups"][name] = idsText(ids);
+    return j;
+}
+
 } // namespace
 
 bool AppConfig::load() {
@@ -358,6 +424,7 @@ bool AppConfig::load() {
             int view = 0;
             readJsonOpt(one, "view", view);
             saved.view = static_cast<HomeView>(std::clamp(view, 0, 2));
+            if (auto order = one.find("order"); order != one.end() && order->is_object()) saved.order = readOrder(*order);
             looks.push_back(std::move(saved));
         }
     readJsonOpt(j, "steamGridDbHeroQuality", steamGridDbHeroQuality);
@@ -673,6 +740,7 @@ bool AppConfig::save() const {
     for (const auto& saved : looks) {
         nlohmann::json one{{"name", saved.name}, {"view", static_cast<int>(saved.view)}};
         writeLook(one, saved.look);
+        if (saved.order) one["order"] = writeOrder(*saved.order);
         j["looks"].push_back(std::move(one));
     }
     j["myColors"] = myColors;

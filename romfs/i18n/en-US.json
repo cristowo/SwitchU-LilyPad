@@ -1696,7 +1696,7 @@
   "looks": {
     "section": "Saved styles",
     "save": "Save the current one",
-    "save_desc": "The view with its layout, the covers, the colors, the folders and the backgrounds.",
+    "save_desc": "The view with its layout, the order, the covers, the colors, the folders and the backgrounds.",
     "full": "8 at most: delete one, or save with the name of one to replace it.",
     "name": "Name of the style",
     "default": "Style",

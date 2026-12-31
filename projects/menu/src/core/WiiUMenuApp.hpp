@@ -307,6 +307,8 @@ private:
     void askUseLook(int index);
     void useLook(int index);
     void askDeleteLook(int index);
+    SavedOrder homeOrder() const; // "My order" as it is, for one
+    void useOrder(const SavedOrder& order); // on the grids' size it was kept with
     void syncFolderHeader();
     // -1 as the slot (here and for the widgets): wherever there is room.
     void createFolder(int targetSlot = -1);

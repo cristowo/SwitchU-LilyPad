@@ -1857,7 +1857,7 @@
   "looks": {
     "section": "Styles enregistrés",
     "save": "Enregistrer l'actuel",
-    "save_desc": "La vue et sa disposition, les jaquettes, les couleurs, les dossiers et les fonds.",
+    "save_desc": "La vue et sa disposition, l’ordre, les jaquettes, les couleurs, les dossiers et les fonds.",
     "full": "8 au maximum : supprimez-en un, ou enregistrez avec le nom d'un autre pour le remplacer.",
     "name": "Nom du style",
     "default": "Style",

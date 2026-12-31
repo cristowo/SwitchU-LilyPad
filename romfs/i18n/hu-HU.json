@@ -1857,7 +1857,7 @@
   "looks": {
     "section": "Mentett stílusok",
     "save": "A jelenlegi mentése",
-    "save_desc": "A nézet és elrendezése, a borítók, a színek, a mappák és a hátterek.",
+    "save_desc": "A nézet és elrendezése, a sorrend, a borítók, a színek, a mappák és a hátterek.",
     "full": "Legfeljebb 8: törölj egyet, vagy ments egy másik nevével a lecseréléséhez.",
     "name": "A stílus neve",
     "default": "Stílus",

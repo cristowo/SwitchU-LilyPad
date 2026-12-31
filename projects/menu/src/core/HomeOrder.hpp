@@ -3,7 +3,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <map>
+#include <optional>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 // The automatic orders of HOME (Config::sortMode): 1 A-Z, 2 most recent.
@@ -60,4 +64,61 @@ inline bool storeRowOrder(std::vector<std::uint64_t>& order,
     if (places.size() != shown.size()) return false;
     for (std::size_t i = 0; i < places.size(); ++i) order[places[i]] = shown[i];
     return true;
+}
+
+// `ids` in the order another list has them; those it does not know go last, as they are.
+inline void takeOrder(std::vector<std::uint64_t>& ids, const std::vector<std::uint64_t>& order) {
+    std::unordered_map<std::uint64_t, std::size_t> places;
+    for (const auto id : order) places.emplace(id, places.size());
+    const auto place = [&](std::uint64_t id) {
+        const auto at = places.find(id);
+        return at == places.end() ? places.size() : at->second;
+    };
+    std::stable_sort(ids.begin(), ids.end(), [&](auto left, auto right) { return place(left) < place(right); });
+}
+
+// "My order" as a saved style keeps it (SavedLook), of every view and group.
+struct SavedOrder {
+    struct Grid {
+        std::vector<std::uint64_t> slots;
+        std::map<std::uint64_t, std::pair<int, int>> sizes; // those that are not 1x1
+        bool operator==(const Grid&) const = default;
+    };
+    int sortMode = 0;
+    std::vector<std::uint64_t> row;
+    std::optional<Grid> grid, shelves; // none: not seen yet, there was no order to keep
+    std::map<std::string, std::vector<std::uint64_t>> groups; // by name
+    bool operator==(const SavedOrder&) const = default;
+};
+
+// Whether using it would leave everything where it is. What has come or gone
+// since does not count: that goes last, or leaves its cell.
+// ponytail: nor does a cell the player chose for a game newer than the style.
+inline bool sameOrder(const SavedOrder& saved, const SavedOrder& now) {
+    const auto sameList = [](const std::vector<std::uint64_t>& kept, const std::vector<std::uint64_t>& list) {
+        auto taken = list;
+        takeOrder(taken, kept);
+        return taken == list;
+    };
+    const auto sameGrid = [](const std::optional<SavedOrder::Grid>& kept, const std::optional<SavedOrder::Grid>& grid) {
+        if (!kept) return true;
+        if (!grid) return false;
+        const auto size = [](const SavedOrder::Grid& of, std::uint64_t id) {
+            const auto at = of.sizes.find(id);
+            return at == of.sizes.end() ? std::pair{1, 1} : at->second;
+        };
+        for (std::size_t i = 0; i < kept->slots.size(); ++i) {
+            const auto id = kept->slots[i];
+            if (id == 0) continue;
+            if (i < grid->slots.size() && grid->slots[i] == id) {
+                if (size(*kept, id) != size(*grid, id)) return false;
+            } else if (std::find(grid->slots.begin(), grid->slots.end(), id) != grid->slots.end()) {
+                return false;
+            }
+        }
+        return true;
+    };
+    for (const auto& [name, titles] : saved.groups)
+        if (const auto at = now.groups.find(name); at != now.groups.end() && !sameList(titles, at->second)) return false;
+    return sameList(saved.row, now.row) && sameGrid(saved.grid, now.grid) && sameGrid(saved.shelves, now.shelves);
 }

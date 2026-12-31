@@ -15115,6 +15115,57 @@ bool WiiUMenuApp::restoreGridView() {
     return true;
 }
 
+// ponytail: like the grids' own, without a separate portrait layout.
+SavedOrder WiiUMenuApp::homeOrder() const {
+    SavedOrder order;
+    order.sortMode = m_config.sortMode;
+    order.row = m_rowOrder;
+    const auto keep = [](const auto& slots, const auto& sizes) -> std::optional<SavedOrder::Grid> {
+        if (slots.empty()) return std::nullopt;
+        SavedOrder::Grid grid{slots, {}};
+        for (const auto& [id, size] : sizes)
+            if (size.columns != 1 || size.rows != 1) grid.sizes[id] = {size.columns, size.rows};
+        return grid;
+    };
+    const auto now = keep(m_layoutSlots, m_gameSizes);
+    std::optional<SavedOrder::Grid> other;
+    const auto& c = m_config;
+    if (const auto at = m_gridViews.find(m_homeCartridges ? gridViewKey(c.gridColumns, c.gridRows, false)
+                                                          : gridViewKey(c.cartridgeColumns, c.cartridgeRows, true));
+        at != m_gridViews.end())
+        other = keep(at->second.slots, at->second.sizes);
+    order.grid = m_homeCartridges ? other : now;
+    order.shelves = m_homeCartridges ? now : other;
+    for (const auto& group : m_config.groups) order.groups[group.name] = group.titles;
+    return order;
+}
+
+// What is gone leaves its cell, and what is new takes the first free one
+// (buildRootFolderModel) or goes last. Nothing comes back into a group.
+void WiiUMenuApp::useOrder(const SavedOrder& order) {
+    m_config.sortMode = order.sortMode;
+    takeOrder(m_rowOrder, order.row);
+    for (auto& group : m_config.groups)
+        if (const auto at = order.groups.find(group.name); at != order.groups.end()) takeOrder(group.titles, at->second);
+    const auto place = [this](const std::optional<SavedOrder::Grid>& grid, bool cartridges) {
+        if (!grid) return;
+        GridView view{grid->slots, {}};
+        for (const auto& [id, size] : grid->sizes)
+            if (switchu::widgets::isGameTileSize(size.first, size.second)) view.sizes[id] = {size.first, size.second};
+        if (cartridges != m_homeCartridges) { // it goes over it when it is its turn (restoreGridView)
+            m_gridViews[cartridges ? gridViewKey(m_config.cartridgeColumns, m_config.cartridgeRows, true)
+                                   : gridViewKey(m_config.gridColumns, m_config.gridRows, false)] = std::move(view);
+            return;
+        }
+        m_layoutSlots = std::move(view.slots);
+        m_gameSizes = std::move(view.sizes);
+        clearStaleSlots();
+    };
+    place(order.grid, false);
+    place(order.shelves, true);
+    m_pageFillUndo = {};
+}
+
 // What left HOME since (uninstalled, hidden, in a folder now) leaves its place.
 void WiiUMenuApp::clearStaleSlots() {
     std::unordered_set<std::uint64_t> onHome;

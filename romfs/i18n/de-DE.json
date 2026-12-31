@@ -1857,7 +1857,7 @@
   "looks": {
     "section": "Gespeicherte Stile",
     "save": "Aktuellen speichern",
-    "save_desc": "Die Ansicht mit ihrer Aufteilung, die Cover, die Farben, die Ordner und die Hintergründe.",
+    "save_desc": "Die Ansicht mit ihrer Aufteilung, die Reihenfolge, die Cover, die Farben, die Ordner und die Hintergründe.",
     "full": "Höchstens 8: lösche einen oder speichere unter dem Namen eines anderen, um ihn zu ersetzen.",
     "name": "Name des Stils",
     "default": "Stil",
