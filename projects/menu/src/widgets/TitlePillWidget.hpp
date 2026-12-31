@@ -18,7 +18,8 @@ public:
     // Re-center after orientation change without clearing the label.
     void relayoutForCanvas();
 
-    void setText(const std::string& text, float screenWidth = -1.f);
+    // `tail` goes after it, whole: only the text is cut when it is too long.
+    void setText(const std::string& text, const std::string& tail = {});
     void hideAnimated(float screenWidth = -1.f);
 
 protected:
@@ -29,7 +30,7 @@ protected:
 
 private:
     nxui::Font*       m_font = nullptr;
-    std::string m_sourceText;
+    std::string m_sourceText, m_tail;
     std::string m_text;
     nxui::Color       m_textColor {1.f, 1.f, 1.f, 1.f};
     nxui::AnimatedFloat m_animX{0.f};

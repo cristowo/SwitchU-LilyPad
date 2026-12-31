@@ -42,6 +42,7 @@ ThemeShopScreen::Tab themeshop::tabs::InterfaceTab::build(ThemeShopScreen& scree
         };
         t.items.push_back(std::move(it));
     }
+    const std::size_t firstLook = CoversTab::addLooks(t, screen);
     addSection(i18n.tr("page_tools.view_grid", "Grid"));
     {
         SettingItem it;
@@ -194,7 +195,8 @@ ThemeShopScreen::Tab themeshop::tabs::InterfaceTab::build(ThemeShopScreen& scree
     addSection(i18n.tr("settings.sections.orientation", "HOME orientation"));
     const std::size_t firstCycle = settings::tabs::HomeRows::addOrientation(t, *screen.m_console);
 
-    t.onUpdate = [&screen, firstCycle](Tab& tab, TabbedOverlayScreen&) {
+    t.onUpdate = [&screen, firstCycle, firstLook](Tab& tab, TabbedOverlayScreen&) {
+        CoversTab::syncLooks(tab, screen, firstLook);
         settings::tabs::HomeRows::syncOrientation(tab, firstCycle, *screen.m_console);
     };
 

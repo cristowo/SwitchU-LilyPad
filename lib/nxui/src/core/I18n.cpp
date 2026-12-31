@@ -207,10 +207,10 @@ bool I18n::setLanguage(const std::string& tag) {
 
 std::string I18n::tr(std::string_view key, std::string_view fallback) const {
     auto it = m_activeMap.find(std::string(key));
-    if (it != m_activeMap.end()) return it->second;
+    if (it != m_activeMap.end()) return expandButtons(it->second, s_buttonName);
 
     auto fb = m_fallbackMap.find(std::string(key));
-    if (fb != m_fallbackMap.end()) return fb->second;
+    if (fb != m_fallbackMap.end()) return expandButtons(fb->second, s_buttonName);
 
     if (!fallback.empty()) return std::string(fallback);
     return std::string(key);

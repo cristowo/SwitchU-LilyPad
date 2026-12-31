@@ -11,6 +11,7 @@
 #include <switchu/sd_commit.hpp>
 #include "widgets/GlossyIcon.hpp"
 #include "widgets/FolderPalette.hpp"
+#include "PlayTimeText.hpp"
 #include "settings/tabs/TabBuilders.hpp" // formatBytes
 #include "themeshop/ThemeHttp.hpp"
 #include <nxui/core/Animation.hpp>
@@ -30,6 +31,8 @@
 #include <switchu/pctl_honor.hpp>
 #endif
 #include "core/LockPasswordStore.hpp"
+#include "core/PadLook.hpp"
+#include "widgets/MaterialIcon.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -88,14 +91,19 @@ std::size_t firstFreeSlot(const std::vector<std::uint64_t>& slots, int columns,
 }
 
 #ifdef SWITCHU_MENU
-std::optional<std::uint64_t> queryApplicationPlaytimeSeconds(std::uint64_t titleId) {
+std::optional<PdmPlayStatistics> queryApplicationPlay(std::uint64_t titleId) {
     // (not appletQueryApplicationPlayStatistics: AM is busy while a game closes)
     if (titleId == 0 || R_FAILED(pdmqryInitialize())) return std::nullopt;
     PdmPlayStatistics stats{};
     const Result result = pdmqryQueryPlayStatisticsByApplicationId(titleId, false, &stats);
     pdmqryExit();
     if (R_FAILED(result) || stats.playtime == 0) return std::nullopt;
-    return stats.playtime / 1000000000ULL;
+    return stats;
+}
+
+std::optional<std::uint64_t> queryApplicationPlaytimeSeconds(std::uint64_t titleId) {
+    const auto stats = queryApplicationPlay(titleId);
+    return stats ? std::optional<std::uint64_t>(stats->playtime / 1000000000ULL) : std::nullopt;
 }
 
 // One user's time in one software (the console's count).
@@ -341,46 +349,29 @@ const char* safeTag(const nxui::Widget* widget) {
     return widget->tag().c_str();
 }
 
-std::string utf8Codepoint(uint32_t cp) {
-    std::string out;
-    if (cp <= 0x7F) {
-        out.push_back((char)cp);
-    } else if (cp <= 0x7FF) {
-        out.push_back((char)(0xC0 | (cp >> 6)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    } else if (cp <= 0xFFFF) {
-        out.push_back((char)(0xE0 | (cp >> 12)));
-        out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    } else {
-        out.push_back((char)(0xF0 | (cp >> 18)));
-        out.push_back((char)(0x80 | ((cp >> 12) & 0x3F)));
-        out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    }
-    return out;
-}
-
 std::string buttonGlyph(nxui::Button button) {
     switch (button) {
-        case nxui::Button::A: return utf8Codepoint(0xE0E0);
-        case nxui::Button::B: return utf8Codepoint(0xE0E1);
-        case nxui::Button::X: return utf8Codepoint(0xE0E2);
-        case nxui::Button::Y: return utf8Codepoint(0xE0E3);
-        case nxui::Button::L: return utf8Codepoint(0xE0E4);
-        case nxui::Button::R: return utf8Codepoint(0xE0E5);
-        case nxui::Button::ZL: return utf8Codepoint(0xE0E6);
-        case nxui::Button::ZR: return utf8Codepoint(0xE0E7);
-        case nxui::Button::Plus: return utf8Codepoint(0xE0F1);
-        case nxui::Button::Minus: return utf8Codepoint(0xE0F2);
-        case nxui::Button::LStick: return utf8Codepoint(0xE0C4);
-        case nxui::Button::RStick: return utf8Codepoint(0xE0C5);
+        case nxui::Button::A: return switchu::material::utf8(switchu::pads::glyph(0xE0E0));
+        case nxui::Button::B: return switchu::material::utf8(switchu::pads::glyph(0xE0E1));
+        case nxui::Button::X: return switchu::material::utf8(switchu::pads::glyph(0xE0E2));
+        case nxui::Button::Y: return switchu::material::utf8(switchu::pads::glyph(0xE0E3));
+        case nxui::Button::L: return switchu::material::utf8(switchu::pads::glyph(0xE0E4));
+        case nxui::Button::R: return switchu::material::utf8(switchu::pads::glyph(0xE0E5));
+        case nxui::Button::ZL: return switchu::material::utf8(switchu::pads::glyph(0xE0E6));
+        case nxui::Button::ZR: return switchu::material::utf8(switchu::pads::glyph(0xE0E7));
+        case nxui::Button::Plus: return switchu::material::utf8(switchu::pads::glyph(0xE0F1));
+        case nxui::Button::Minus: return switchu::material::utf8(switchu::pads::glyph(0xE0F2));
+        case nxui::Button::LStick: return switchu::material::utf8(switchu::pads::glyph(0xE0C4));
+        case nxui::Button::RStick: return switchu::material::utf8(switchu::pads::glyph(0xE0C5));
         default: return {};
     }
 }
 
+// Two of them for one thing, apart.
+std::string glyphPair(const std::string& first, const std::string& second) { return first + " " + second; }
+
 std::string dpadGlyph() {
-    return utf8Codepoint(0xE0EA);
+    return switchu::material::utf8(switchu::pads::glyph(0xE0EA));
 }
 
 bool appEntriesRefreshEquivalent(const AppEntry& a, const AppEntry& b) {
@@ -1364,6 +1355,7 @@ void WiiUMenuApp::loadStartupData() {
     m_lockPasswordSet = switchu::lockpw::length() > 0;
     nxui::I18n::instance().initialize(std::string(SD_ASSETS) + "/i18n", "en-US");
     applyUiLanguage();
+    switchu::pads::follow(app().input(), m_config.buttonLook); // for the first frame
     m_startupDataLoaded = true;
     DebugLog::log("[init] settings, layout, widgets and language read in %lums",
                   static_cast<unsigned long>(
@@ -4427,6 +4419,7 @@ void WiiUMenuApp::completeDisplayModelApply(
         return;
 
     m_grid->setRowShape(rowShape());
+    syncRowPlace();
     m_grid->setCardCase(folderCaseShown(), gridShell());
 
     m_iconStreamer.reconcileTitleIds(titleIds);
@@ -4736,6 +4729,7 @@ void WiiUMenuApp::refreshRecentActivityDuration() {
 
 void WiiUMenuApp::askRecentPlaytime() {
 #ifdef SWITCHU_MENU
+    m_rowPlayed.clear(); // the one just closed has more now
     m_recentPlayed = std::make_shared<RecentPlayed>(RecentPlayed{m_widgetStore.recentActivity().titleId, {}});
     m_recentPlayedFuture = m_threadPool.submit([played = m_recentPlayed]() {
         played->seconds = queryApplicationPlaytimeSeconds(played->titleId);
@@ -5174,8 +5168,10 @@ void WiiUMenuApp::syncWidgetPageAssets() {
     m_widgetAssetsWereSliding = sliding;
 
     if (dynamicLine) {
-        // ~5-up shelf (±2); one extra each side for decode headroom.
-        for (int side = page - 3; side < page + 4; ++side) {
+        // ~5-up shelf (±2); one extra each side for decode headroom. Away from
+        // the middle, or smaller, all that are seen.
+        const int around = rowPlaced() || m_grid->rowFrame().size < 1.f ? 4 : 3, middle = page + switchu::row::shiftOf(around, m_grid->rowLead());
+        for (int side = middle - around; side <= middle + around; ++side) {
             const int i = m_grid->rowIndex(side);
             if (i < 0) continue;
             keep[static_cast<std::size_t>(i)] = true;
@@ -5641,12 +5637,11 @@ void WiiUMenuApp::syncPageIndicator() {
     m_pageIndicator->setCurrentPage(m_grid->currentPage());
 }
 
-void WiiUMenuApp::toggleAppLayoutMode() {
-    if (m_layoutTransition.kind != LayoutTransitionKind::Idle)
-        return;
+bool WiiUMenuApp::canChangeView() const {
     // Empty-page Minus hold opens the delete dialog; a further Minus press
     // must not flip layout under that modal (selector ends up orphaned).
-    if (m_pageMoveMode || m_editMode
+    return !(m_layoutTransition.kind != LayoutTransitionKind::Idle
+        || m_pageMoveMode || m_editMode
         || (m_dialog && m_dialog->isActive())
         || menuOverHome()
         || (m_quickSettings && m_quickSettings->isActive())
@@ -5658,15 +5653,20 @@ void WiiUMenuApp::toggleAppLayoutMode() {
         || (m_widgetEdit && m_widgetEdit->isActive())
         || (m_controllerTest && m_controllerTest->isActive())
         || (m_profileCarousel && m_profileCarousel->isActive())
-        || (m_userSelect && m_userSelect->isActive()))
-        return;
+        || (m_userSelect && m_userSelect->isActive()));
+}
+
+void WiiUMenuApp::toggleAppLayoutMode() {
+    if (!canChangeView()) return;
     // Grid, one row, shelves of cartridges. Poster vs square tiles is a Settings
     // preference (rowShape), not another Change View state. Minus still works
     // inside folders (session-only); a card case has its own cartridges.
-    // Those switched off are skipped. Under the row stays what was there: its
-    // first model comes from it (homeRowModel).
-    const HomeView next = nextView();
-    if (next == shownView()) return;
+    // Those switched off are skipped.
+    if (const HomeView next = nextView(); next != shownView()) showView(next);
+}
+
+// Under the row stays what was there: its first model comes from it (homeRowModel).
+void WiiUMenuApp::showView(HomeView next) {
     if (next == HomeView::Row) setAppLayoutMode(AppLayoutMode::DynamicLine, cartridgeGrid());
     else setAppLayoutMode(AppLayoutMode::Grid, next == HomeView::Cartridges);
 }
@@ -5857,8 +5857,7 @@ RowShape WiiUMenuApp::gameArt(std::uint64_t titleId) const {
 }
 
 AppConfig::GameShell WiiUMenuApp::gameShell(std::uint64_t titleId) const {
-    const auto own = m_config.gameShells.find(titleId);
-    return own != m_config.gameShells.end() ? own->second : usualShell();
+    return m_config.shellOf(titleId);
 }
 
 void WiiUMenuApp::setGameShell(std::uint64_t titleId, AppConfig::GameShell shell) {
@@ -6893,8 +6892,15 @@ nxui::Rect WiiUMenuApp::folderPanelRect() const {
         // Posters and cartridges: keep the shorter 150×1.36 plate — tall covers rise outside
         // it so more hero shows through the frosted glass.
         const nxui::Rect grid = m_grid->rect();
-        const float centerY = m_grid->lineShelfCenterY();
         constexpr float padY = 16.f;
+        if (rowPlaced()) { // behind the others, as high as they are
+            const auto f = switchu::row::frameOf(rowPlace(), rowShape(), switchu::row::topOf(stripUnderBar()), rowSize());
+            const float middle = f.line > 0 ? switchu::row::kFloor - f.sideH * 0.5f
+                : f.line < 0 ? f.top + f.sideH * 0.5f : f.sideY;
+            const float height = std::min(150.f * 1.36f, f.sideH) + padY * 2.f;
+            return {grid.x + 48.f, middle - height * 0.5f, grid.width - 96.f, height};
+        }
+        const float centerY = m_grid->lineShelfCenterY();
         const float focusH = rowTileRises()
             ? (150.f * 1.36f)
             : m_grid->lineFocusedTileHeight();
@@ -6947,9 +6953,110 @@ void WiiUMenuApp::placeFolderHeader(const nxui::Rect& panel) {
     syncSteamGridDbLogoArea();
 }
 
+bool WiiUMenuApp::stripUnderBar() const { // folders have no side icons
+    return m_openFolderId == 0 && !placeStrip(stripSetup()).inBar;
+}
+
+void WiiUMenuApp::syncRowPlace() {
+    if (!m_grid) return;
+    m_grid->setRowPlace(rowPlace(), switchu::row::topOf(stripUnderBar()), rowSize());
+    m_iconStreamer.setRowLead(m_grid->rowLead());
+}
+
+// The logo, and what is said of the game, in the room the row leaves for them.
+void WiiUMenuApp::placeRowLogo() {
+    using namespace switchu::row;
+    if (!m_grid || !m_rowCaption || !m_steamGridDbBackdrop) return;
+    const Frame& f = m_grid->rowFrame();
+    float left = kMargin, right = kWidth - kMargin;
+    if (f.line == 0) { // beside the chosen one, over the others
+        constexpr float kBeside = 28.f;
+        const float half = f.side > 0 ? m_grid->rowAnchor() - kMargin : kWidth - kMargin - m_grid->rowAnchor();
+        (f.side > 0 ? left : right) += (half * 2.f + kBeside) * static_cast<float>(f.side);
+    }
+    const float width = std::min(right - left, 480.f);
+    const float line = m_config.rowPlayTime ? RowCaption::kDetailH : 0.f; // of the time played
+    const float height = std::min(f.captionBottom - f.captionTop - line, 124.f);
+    const float align = f.side > 0 ? 0.f : f.side < 0 ? 1.f : 0.5f;
+    // Next to the row: under it, or over it.
+    const float top = f.line < 0 ? f.captionTop : f.captionBottom - line - height;
+    m_steamGridDbBackdrop->setLogoArea({left + (right - left - width) * align, top, width, height}, align, 1.f);
+    const float name = m_rowCaption->nameHeight();
+    m_rowCaption->place({left, f.captionTop, right - left, f.captionBottom - f.captionTop}, f.side,
+                        f.line < 0 && name > 0.f ? top + name + 4.f : top + height);
+}
+
+void WiiUMenuApp::showTileTitle(const GlossyIcon& icon) {
+    if (rowPlaced()) {
+        m_titlePill->hideAnimated();
+        return;
+    }
+    const Played* played = m_appLayoutMode == AppLayoutMode::DynamicLine ? playedOf(icon) : nullptr;
+    m_titlePill->setText(icon.title(), played ? "  \u00b7  " + playTime(played->seconds) : std::string());
+    m_titlePill->setVisible(true);
+}
+
+// If it is to be said; asked the first time, and known some frames later (syncRowCaption).
+const WiiUMenuApp::Played* WiiUMenuApp::playedOf(const GlossyIcon& icon) {
+    if (!m_config.rowPlayTime || icon.entryKind() != GridEntryKind::Application) return nullptr;
+    const auto played = m_rowPlayed.find(icon.titleId());
+    if (played != m_rowPlayed.end()) return played->second.seconds >= 60 ? &played->second : nullptr;
+#ifdef SWITCHU_MENU
+    if (!m_rowPlayedFuture.valid()) {
+        m_rowPlayedAsked = std::make_shared<std::pair<std::uint64_t, Played>>(icon.titleId(), Played{});
+        m_rowPlayedFuture = m_threadPool.submit([asked = m_rowPlayedAsked]() {
+            if (const auto stats = queryApplicationPlay(asked->first))
+                asked->second = {stats->playtime / 1000000000ULL, posixOf(stats->last_timestamp_user)};
+        });
+    }
+#endif
+    return nullptr;
+}
+
+void WiiUMenuApp::syncRowCaption() {
+    if (!m_grid || !m_rowCaption) return;
+    bool known = false;
+#ifdef SWITCHU_MENU
+    if (m_rowPlayedFuture.valid()
+        && m_rowPlayedFuture.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        m_rowPlayedFuture.get();
+        m_rowPlayed.insert_or_assign(m_rowPlayedAsked->first, m_rowPlayedAsked->second);
+        known = true;
+    }
+#endif
+    const auto on = rowPlaced() ? RowTitle::Placed
+        : m_config.rowPlayTime && m_appLayoutMode == AppLayoutMode::DynamicLine ? RowTitle::Timed : RowTitle::Plain;
+    // The name goes from one place to the other, or has the time with it now.
+    if (on != m_rowTitle || (known && on == RowTitle::Timed)) {
+        m_rowTitle = on;
+        if (auto* cur = focusManager().current(); !m_editMode && !m_pageMoveMode && isEditableIcon(cur))
+            showTileTitle(*static_cast<GlossyIcon*>(cur));
+    }
+    const int focused = m_grid->focusedGlobalIndex();
+    const bool shown = rowSays() && !m_editMode && focused >= 0 && focused < m_model.count();
+    m_rowCaption->setVisible(shown);
+    if (!rowSays()) return;
+    if (shown) {
+        const auto& icon = *m_grid->allIcons()[static_cast<std::size_t>(focused)];
+        const std::uint64_t titleId = icon.titleId();
+        std::string detail;
+        if (const Played* played = playedOf(icon)) {
+            detail = nxui::I18n::instance().tr("profile.played", "Time played") + ": " + playTime(played->seconds);
+            if (played->last > 0) detail += "  \u00b7  " + ago(played->last);
+        }
+        const bool logo = icon.entryKind() == GridEntryKind::Application && m_steamGridDbBackdrop
+            && m_steamGridDbBackdrop->showsLogo(titleId);
+        m_rowCaption->show(logo ? std::string() : icon.title(), detail);
+        m_rowCaption->setTextColor(m_homeChrome.textPrimary);
+        m_rowCaption->setOpacity(m_grid->rowAmount());
+    }
+    placeRowLogo();
+}
+
 void WiiUMenuApp::syncSteamGridDbLogoArea() {
     if (!m_steamGridDbBackdrop)
         return;
+    syncRowPlace();
     const bool logosOn = m_config.steamGridDbEnabled
         && m_config.steamGridDbShowLogoInDynamicLine;
     m_steamGridDbBackdrop->setShowLogo(logosOn);
@@ -6958,9 +7065,13 @@ void WiiUMenuApp::syncSteamGridDbLogoArea() {
         const bool sidesLow = m_config.rowSidesLow && !logosOn && !m_homeLayout.isPortrait();
         m_grid->setLineVerticallyCentered(!logosOn && !sidesLow, sidesLow);
     }
+    if (rowSays()) {
+        placeRowLogo();
+        return;
+    }
     // Below the panel's row (98..168) on HOME, unless it is in the top bar;
     // folders have no panel row.
-    const bool stripRow = m_openFolderId == 0 && !placeStrip(stripSetup()).inBar;
+    const bool stripRow = stripUnderBar();
     const nxui::Rect kCenteredLogo = stripRow ? nxui::Rect{370.f, 180.f, 540.f, 120.f}
                                               : nxui::Rect{370.f, 149.f, 540.f, 150.f};
 
@@ -8266,7 +8377,7 @@ void WiiUMenuApp::trimFolderArtCachesDrip() {
     auto farFromFocus = [&](int index) {
         if (focus < 0 || index < 0)
             return true;
-        return m_grid->rowDistance(index, focus) > 6;
+        return m_grid->rowDistance(index, focus) > switchu::row::kAhead;
     };
 
     // Drop at most one of each kind per tick (Texture retire waitIdle).
@@ -8935,6 +9046,9 @@ void WiiUMenuApp::buildGrid() {
     m_titlePill->setPadding(9.f, 22.f, 9.f, 22.f);
     m_titlePill->setForceLiquidGlass(true);
     m_titlePill->setBlurEnabled(false);
+    m_rowCaption = std::make_shared<RowCaption>();
+    m_rowCaption->setFonts(&m_fontNormal, &m_fontSmall);
+    m_rowCaption->setVisible(false);
 
     m_pageIndicator = std::make_shared<PageIndicator>();
     m_pageIndicator->placeOnCanvas(1280.f, 685.f);
@@ -9336,6 +9450,7 @@ void WiiUMenuApp::buildGrid() {
         m_contentLayer->addChild(m_orientationBtn);
     m_contentLayer->addChild(m_network);
     m_contentLayer->addChild(m_titlePill);
+    m_contentLayer->addChild(m_rowCaption);
     m_contentLayer->addChild(m_pageIndicator);
 
     m_overlayLayer = std::make_shared<nxui::Box>();
@@ -10095,6 +10210,7 @@ void WiiUMenuApp::showLockScreen(bool resumeOnUnlock) {
     // Over a title its own frame is the picture.
     if (!m_lockGameBackdrop && !m_config.lockPicturePath.empty() && !m_lockPicture.valid())
         m_lockPicture.loadFromFile(app().gpu(), app().renderer(), m_config.lockPicturePath, 1280);
+    m_lockHintsShown = m_config.lockHintsVisible ? 1.f : 0.f;
     // The clock must be valid on the very frame the lock is presented.
     refreshLockClock();
     DebugLog::log("[lock] shown resumeOnUnlock=%d backdrop=%d picture=%d password=%d",
@@ -10176,6 +10292,8 @@ void WiiUMenuApp::updateLockScreen(float dt) {
     };
     m_lockPresses.tick(dt);
     m_lockPassword.update(dt);
+    m_lockVolumeShow = std::max(0.f, m_lockVolumeShow - dt);
+    m_lockHintsShown += ((m_config.lockHintsVisible ? 1.f : 0.f) - m_lockHintsShown) * std::min(1.f, dt * 14.f);
     updateLockMusic();
 
     // Accessibility may still be loading on a cold start from a title.
@@ -10208,6 +10326,7 @@ void WiiUMenuApp::updateLockScreen(float dt) {
             if (std::fabs(stick.y) > 0.3f) {
                 setMusicVolume(std::clamp(musicVolume() + stick.y * dt * 0.6f, 0.f, 1.f));
                 m_lockIdleTimer = 0.f;
+                m_lockVolumeShow = 1.5f;
                 queueConfigSave();
             }
             stick = {};
@@ -10224,6 +10343,15 @@ void WiiUMenuApp::updateLockScreen(float dt) {
         input.clearFrame();
         return;
     }
+    // R3, as in the menu: its buttons shown or put away. They are those of the
+    // song: with none on show, it is one more to unlock with.
+    const bool buttonsShown = musicControls && !lockMusicHidden();
+    if (buttonsShown && input.isDown(nxui::Button::RStick)) {
+        m_config.lockHintsVisible = !m_config.lockHintsVisible;
+        queueConfigSave();
+        m_audio.playSfx(Sfx::Navigate);
+        m_lockIdleTimer = 0.f;
+    }
     if (m_lockTask == LockTask::Preview) {
         for (nxui::Button button : kLockButtons)
             if (input.isDown(button)) {
@@ -10236,6 +10364,8 @@ void WiiUMenuApp::updateLockScreen(float dt) {
         for (nxui::Button button : kLockButtons) {
             if (musicControls && (button == nxui::Button::ZR || button == nxui::Button::L
                                   || button == nxui::Button::R || button == nxui::Button::ZL))
+                continue;
+            if (buttonsShown && button == nxui::Button::RStick)
                 continue;
             if (input.isDown(button)) {
                 // One-press mode is A only, so a stray button does not unlock.
@@ -10448,6 +10578,45 @@ bool WiiUMenuApp::treeCovered() const {
     return m_lockHiddenFrames > 30 && lockHidesHome();
 }
 
+// The buttons of the lock screen, in the menu's pills: the music's at the
+// bottom left (the song is on the right), the lock's own in the middle. R3 puts
+// them away, and stays itself. Without glass: what is behind may be a game.
+void WiiUMenuApp::renderLockHints(nxui::Renderer& ren, float y, float a) {
+    constexpr float kLeft = 44.f;
+    constexpr float kLastRow = 648.f;
+    auto& i18n = nxui::I18n::instance();
+    const float shown = m_lockHintsShown;
+    const auto pill = [&](const std::string& icon, const std::string& label, float x, float top, float alpha) {
+        if (alpha <= 0.01f) return;
+        const nxui::Rect r{x, top, hintCapsuleWidth(icon, label), kHintCapH};
+        ren.drawRoundedRect(r, nxui::Color(0.02f, 0.03f, 0.06f, 0.55f * alpha), kHintCapH * 0.5f);
+        ren.drawRoundedRectOutline(r, nxui::Color(1.f, 1.f, 1.f, 0.18f * alpha), kHintCapH * 0.5f, 1.f);
+        const nxui::Color ink(1.f, 1.f, 1.f, 0.94f * alpha);
+        const nxui::Vec2 is = m_fontIcons.measure(icon), ls = m_fontSmall.measure(label);
+        ren.drawText(icon, {r.x + kHintCapPadX, r.y + (kHintCapH - is.y * kHintIconScale) * 0.5f},
+                     &m_fontIcons, ink, kHintIconScale);
+        ren.drawText(label, {r.x + kHintCapPadX + is.x * kHintIconScale + kHintIconGap,
+                             r.y + (kHintCapH - ls.y * kHintTextScale) * 0.5f},
+                     &m_fontSmall, ink, kHintTextScale);
+    };
+
+    // One column, on the song's last line and up.
+    float top = kLastRow + y;
+    const auto row = [&](const std::string& icon, const std::string& label, float alpha) {
+        pill(icon, label, kLeft, top, a * alpha);
+        top -= kHintCapH + kHintRowGap;
+    };
+    row(buttonGlyph(nxui::Button::RStick), i18n.tr("hint.info", "Info"), 1.f);
+    if (!usingLockPassword() && !m_config.lockSinglePress) // (those say it in the middle)
+        row(buttonGlyph(nxui::Button::A), i18n.tr("lockscreen.unlock", "Unlock: 3 times"), shown);
+    row(buttonGlyph(nxui::Button::ZR), i18n.tr("quicksettings.play_pause", "Play/Pause"), shown);
+    row(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)), i18n.tr("lockscreen.skip", "Previous / Next"), shown);
+    // (Turning it with them put away still shows where it is.)
+    row(glyphPair(buttonGlyph(nxui::Button::ZL), switchu::material::utf8(0xE0C2)),
+        i18n.tr("lockscreen.volume", "Volume") + " " + std::to_string(static_cast<int>(musicVolume() * 100.f + 0.5f)) + "%",
+        std::max(shown, std::min(1.f, m_lockVolumeShow * 4.f)));
+}
+
 void WiiUMenuApp::renderLockScreen(nxui::Renderer& ren) {
     constexpr float kW = 1280.f;
     constexpr float kH = 720.f;
@@ -10567,8 +10736,10 @@ void WiiUMenuApp::renderLockScreen(nxui::Renderer& ren) {
         }
     }
 
-    if (m_lockMusicShown && !lockMusicHidden())
+    if (m_lockMusicShown && !lockMusicHidden()) {
         renderLockMusic(ren, y, a, album, gameCard);
+        if (m_lockTask == LockTask::Unlock) renderLockHints(ren, y, a);
+    }
 
     const std::string prompt = lockPromptText();
     const nxui::Vec2 ps = m_fontNormal.measure(prompt);
@@ -10608,7 +10779,7 @@ void WiiUMenuApp::renderLockScreen(nxui::Renderer& ren) {
 
         auto& i18n = nxui::I18n::instance();
         const std::string hint = m_lockTask == LockTask::Unlock
-            ? i18n.tr("lockscreen.pw_hint", "B Clear")
+            ? i18n.tr("lockscreen.pw_hint", "[[B]] Clear")
             : m_lockPassword.mode() == LockPasswordEntry::Mode::Make
                 ? i18n.tr("lockscreen.pw_hint_make", "A Done    B Clear (again to stop)")
                 : i18n.tr("lockscreen.pw_hint_stop", "B Clear (again to stop)");
@@ -10648,8 +10819,10 @@ void WiiUMenuApp::renderLockScreen(nxui::Renderer& ren) {
                             nxui::Color(1.f, 1.f, 1.f, 0.16f * a), 10.f);
         ren.drawRoundedRectOutline({textX, keyY, kKeySize, kKeySize},
                                    nxui::Color(1.f, 1.f, 1.f, 0.45f * a), 10.f, 1.2f);
-        const nxui::Vec2 keySize = m_fontNormal.measure("A");
-        ren.drawText("A", {textX + (kKeySize - keySize.x) * 0.5f,
+        const std::string other = switchu::pads::name("A", switchu::pads::g_look);
+        const std::string key = other.empty() ? "A" : other;
+        const nxui::Vec2 keySize = m_fontNormal.measure(key);
+        ren.drawText(key, {textX + (kKeySize - keySize.x) * 0.5f,
                            keyY + (kKeySize - keySize.y) * 0.5f}, &m_fontNormal, ink);
         textX += kKeySize + kKeyGap;
     }
@@ -11441,6 +11614,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
                           static_cast<unsigned long>(ms));
     };
     m_sinceInput = app().input().hasUserActivity() ? 0.f : m_sinceInput + dt;
+    switchu::pads::follow(app().input(), m_config.buttonLook);
     switchu::menu::updateTvOutput();
     // Frame-budget meter for the perf log and debug overlay. Normalize by swap
     // interval so idle 30 / 20 Hz presents do not count as hitches.
@@ -11853,10 +12027,13 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     lap("borrowed folder peeks");
     if (m_retainLayoutFlipFocus)
         restoreLayoutFlipFocusIfNeeded();
-    // The view on show was switched off: to the next one, once HOME is back.
-    if ((m_config.hiddenViews & homeViewBit(homeView())) && m_openFolderId == 0 && !m_lockScreenActive
-        && !leaveSplashActive() && m_navigator.route() == switchu::navigation::Route::Home)
-        toggleAppLayoutMode();
+    // The style used has another view, or the one on show was switched off: once HOME is back.
+    if (m_lookView == homeView()) m_lookView.reset();
+    if ((m_lookView || (m_config.hiddenViews & homeViewBit(homeView()))) && m_openFolderId == 0 && !m_lockScreenActive
+        && !leaveSplashActive() && m_navigator.route() == switchu::navigation::Route::Home) {
+        if (!m_lookView) toggleAppLayoutMode();
+        else if (canChangeView()) showView(*m_lookView);
+    }
 
     if (m_pendingNeighborArtBurst && m_grid && !m_grid->isLayoutMorphing()) {
         // Last chance: do not let onPageChanged recycle textures still aliased
@@ -11963,6 +12140,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     lap("folder capture+auto theme");
     if (m_config.actionHintStyle != "panel")
         syncHintCapsules(dt);
+    syncRowCaption();
     lap("hint capsules");
 
     if (m_grid) { // smooth animation of the page arrow center position
@@ -13050,7 +13228,7 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
             && !(m_quickSettings && m_quickSettings->isActive());
         if (!l3IsOrientation)
             add(buttonGlyph(nxui::Button::LStick), i18n.tr("hint.repeat", "Repeat"));
-        add(buttonGlyph(nxui::Button::Plus) + buttonGlyph(nxui::Button::Minus),
+        add(glyphPair(buttonGlyph(nxui::Button::Plus), buttonGlyph(nxui::Button::Minus)),
             i18n.tr("hint.voice", "Voice"));
     };
 
@@ -13064,12 +13242,12 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         // The music's buttons everywhere: L previous, R next, ZR play/pause.
         if (m_quickSettings->isCoverFullscreen()) {
             add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
-            add(buttonGlyph(nxui::Button::L) + buttonGlyph(nxui::Button::R),
+            add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
                 i18n.tr("hint.skip", "Skip"));
             add(buttonGlyph(nxui::Button::ZR), i18n.tr("quicksettings.play_pause", "Play/Pause"));
             add(buttonGlyph(nxui::Button::Plus),
                 i18n.tr("quicksettings.playlist", "Playlist"));
-            add(buttonGlyph(nxui::Button::B) + buttonGlyph(nxui::Button::Minus),
+            add(glyphPair(buttonGlyph(nxui::Button::B), buttonGlyph(nxui::Button::Minus)),
                 i18n.tr("hint.close", "Close"));
             return hints;
         }
@@ -13103,7 +13281,7 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
             if (m_textEntry->isPassword()) {
                 add(buttonGlyph(nxui::Button::Minus), i18n.tr("hint.show_hide", "Show/Hide"));
             } else {
-                add(buttonGlyph(nxui::Button::L) + buttonGlyph(nxui::Button::R),
+                add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
                     i18n.tr("hint.symbols", "Symbols"));
                 // Minus toggles Compact ↔ Full (same as the Size chip).
                 add(buttonGlyph(nxui::Button::Minus), i18n.tr("hint.size", "Size"));
@@ -13173,7 +13351,7 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
             add(buttonGlyph(nxui::Button::RStick), i18n.tr("hint.zoom", "Zoom"));
             add(buttonGlyph(nxui::Button::X), i18n.tr("hint.fit_fill", "Fit/Fill"));
             add(buttonGlyph(nxui::Button::Y), i18n.tr("hint.reset", "Reset"));
-            add(buttonGlyph(nxui::Button::A) + buttonGlyph(nxui::Button::B),
+            add(glyphPair(buttonGlyph(nxui::Button::A), buttonGlyph(nxui::Button::B)),
                 i18n.tr("hint.done", "Done"));
         } else {
             add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
@@ -13202,13 +13380,13 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
     if (m_themeShop && m_themeShop->isActive()) {
         add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        add(buttonGlyph(nxui::Button::L) + buttonGlyph(nxui::Button::R),
+        add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
             i18n.tr("hint.section", "Section"));
         // Only the theme and icon shelves search and turn pages.
         if (m_themeShop->onShelf())
             add(buttonGlyph(nxui::Button::X), i18n.tr("hint.search", "Search"));
         if (m_themeShop->shelfPageCount() > 1) {
-            add(buttonGlyph(nxui::Button::ZL) + buttonGlyph(nxui::Button::ZR),
+            add(glyphPair(buttonGlyph(nxui::Button::ZL), buttonGlyph(nxui::Button::ZR)),
                 i18n.tr("hint.page", "Page"));
         }
         addVoiceControls();
@@ -14956,25 +15134,57 @@ void WiiUMenuApp::clearStaleSlots() {
 }
 
 void WiiUMenuApp::setGridSize(int columns, int rows) {
+    if (resizeLayout(columns, rows)) reflowHomeGrid();
+}
+
+bool WiiUMenuApp::resizeLayout(int columns, int rows) {
     columns = std::clamp(columns, 1, 8);
     rows = std::clamp(rows, 1, 5);
     const int oldColumns = landscapeGridColumns(), oldRows = landscapeGridRows();
     if (columns == oldColumns && rows == oldRows)
-        return;
-    const bool root = m_openFolderId == 0;
-    if (root && !m_layoutSlots.empty())
+        return false;
+    const auto folder = std::exchange(m_openFolderId, 0); // HOME's, under it
+    if (!m_layoutSlots.empty())
         m_gridViews[gridViewKey(oldColumns, oldRows, m_homeCartridges)] = {m_layoutSlots, m_gameSizes};
     (m_homeCartridges ? m_config.cartridgeColumns : m_config.gridColumns) = columns;
     (m_homeCartridges ? m_config.cartridgeRows : m_config.gridRows) = rows;
     m_folderStore.setHomeGrid(m_config.gridColumns, m_config.gridRows);
-    const bool restored = root && restoreGridView();
-    if (root && !restored) {
+    const bool restored = restoreGridView();
+    if (!restored) {
         m_gameSizes.clear();
         m_layoutSlots = packDenseLayout(m_layoutSlots, oldColumns, oldRows, columns, rows);
     }
+    m_openFolderId = folder;
     m_layoutDirty = true;
     DebugLog::log("[grid] size %dx%d view=%s", columns, rows, restored ? "restored" : "new");
-    reflowHomeGrid();
+    return true;
+}
+
+// As if it were the one in use for a moment. Never seen yet, it has no order of
+// its own to keep: it takes this one's when it is (setHomeCartridges).
+bool WiiUMenuApp::resizeOtherLayout(int columns, int rows) {
+    const auto other = [this]() {
+        m_homeCartridges = !m_homeCartridges;
+        std::swap(m_portraitLayoutSlots, m_otherPortraitSlots);
+    };
+    const auto slots = m_layoutSlots;
+    const auto sizes = m_gameSizes;
+    other();
+    const auto saved = m_gridViews.find(gridViewKey(landscapeGridColumns(), landscapeGridRows(), m_homeCartridges));
+    const bool seen = saved != m_gridViews.end();
+    if (seen) {
+        m_layoutSlots = saved->second.slots;
+        m_gameSizes = saved->second.sizes;
+    } else {
+        m_layoutSlots.clear();
+    }
+    const bool resized = resizeLayout(columns, rows);
+    if (resized && seen)
+        m_gridViews[gridViewKey(landscapeGridColumns(), landscapeGridRows(), m_homeCartridges)] = {m_layoutSlots, m_gameSizes};
+    other();
+    m_layoutSlots = slots;
+    m_gameSizes = sizes;
+    return resized;
 }
 
 void WiiUMenuApp::enterPageMoveMode() {
@@ -15807,6 +16017,7 @@ bool WiiUMenuApp::flipDynamicLinePage(int dir) {
     if (!m_grid || dir == 0 || m_layoutTransition.kind != LayoutTransitionKind::Idle)
         return false;
 
+    if (m_grid->rowFrame().side < 0) dir = -dir; // ZL goes where the row goes
     const int perPage = std::max(1, m_grid->iconsPerPage());
     const int focus = m_grid->focusedGlobalIndex();
     if (focus < 0)

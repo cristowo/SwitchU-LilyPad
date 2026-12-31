@@ -2300,18 +2300,6 @@ void WiiUMenuApp::renderLockMusic(nxui::Renderer& ren, float y, float a, bool al
     songLine(m_nowPlayingView.primary, kRowTop + y, ink);
     songLine(m_nowPlayingView.secondary, kRowTop + y + kRowGap, soft);
     ren.popClipRect();
-
-    // The controls, bottom left.
-    if (m_lockTask == LockTask::Unlock) {
-        auto& i18n = nxui::I18n::instance();
-        ren.drawText(i18n.tr("lockscreen.music_skip", "L/R: Previous/Next"),
-                     {kMargin, kRowTop + y}, &m_fontSmall, soft);
-        ren.drawText(i18n.tr("lockscreen.music_play", "ZR: Play/Pause"),
-                     {kMargin, kRowTop + y + kRowGap}, &m_fontSmall, soft);
-        ren.drawText(i18n.tr("lockscreen.music_volume", "ZL + right stick: Volume") + " "
-                         + std::to_string(static_cast<int>(musicVolume() * 100.f + 0.5f)) + "%",
-                     {kMargin, kRowTop + y - kRowGap}, &m_fontSmall, soft);
-    }
 }
 
 std::int64_t WiiUMenuApp::musicTimerLeftMs() const {

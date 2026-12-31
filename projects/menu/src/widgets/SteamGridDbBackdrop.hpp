@@ -44,7 +44,13 @@ public:
     // Average relative luminance of the current hero [0..1], or <0 if none.
     float displayedHeroLuminance() const;
     // Screen-space band the logo is centred in (single-row mode only).
-    void setLogoArea(const nxui::Rect& area) { m_logoArea = area; }
+    // `alignX`, `alignY`: against which of its edges, from 0 to 1.
+    void setLogoArea(const nxui::Rect& area, float alignX = 0.5f, float alignY = 0.5f) {
+        m_logoArea = area;
+        m_logoAlign = {alignX, alignY};
+    }
+    // Whether that game's logo is on the row, or on its way there.
+    bool showsLogo(std::uint64_t titleId) const;
     void setShowLogo(bool show) { m_showLogo = show; }
     void setPreloadTitles(std::vector<std::uint64_t> titleIds);
     // Pace neighbour hero/logo warm so return soft-land does not dump a burst
@@ -110,7 +116,8 @@ private:
     static float sampleLuminance(const DecodedImage& image);
     static nxui::Rect fillRect(const nxui::Texture& texture, const nxui::Rect& area,
                                float focusX = 0.5f, float focusY = 0.5f);
-    static nxui::Rect containRect(const nxui::Texture& texture, const nxui::Rect& area);
+    static nxui::Rect containRect(const nxui::Texture& texture, const nxui::Rect& area,
+                                  const nxui::Vec2& align);
     bool useFullHeroOpacity() const;
     void drawSet(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const;
     void startPendingDecode(std::uint64_t heroTitleId, std::uint64_t logoTitleId,
@@ -157,6 +164,7 @@ private:
     // Band the logo is centred in while single-row mode is active. The app
     // raises it above the folder title bubble when a folder is open.
     nxui::Rect m_logoArea{370.f, 149.f, 540.f, 150.f};
+    nxui::Vec2 m_logoAlign{0.5f, 0.5f};
     bool m_showLogo = true;
     bool m_showPreviousDuringCrossfade = false;
     // After Flip-Grip / canvas aspect change: keep the last hero on screen

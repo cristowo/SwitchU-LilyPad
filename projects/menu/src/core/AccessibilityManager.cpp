@@ -1,5 +1,6 @@
 #include "AccessibilityManager.hpp"
 #include "DebugLog.hpp"
+#include "PadLook.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -258,7 +259,7 @@ void AccessibilityManager::announce(const std::string& text, bool interrupt, boo
     if (!ensureEngine())
         return;
 
-    std::string spoken = trimSpaces(text);
+    std::string spoken = switchu::pads::spoken(trimSpaces(text));
     if (spoken.empty())
         return;
 

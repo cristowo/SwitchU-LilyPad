@@ -29,7 +29,7 @@
     "override_title_heroes_desc": "In plaats van hun eigen.",
     "logo_face": "Op de map tonen",
     "logo_face_desc": "In plaats van de covers.",
-    "style_desc": "Mappen zonder eigen stijl (houd R op een map ingedrukt).",
+    "style_desc": "Mappen zonder eigen stijl (houd [[R]] op een map ingedrukt).",
     "style_3d": "3D-map",
     "inside": "Binnenin",
     "style_case_square": "Vierkant kaartetui",
@@ -63,7 +63,7 @@
     "items": "items",
     "leave_while_moving": "Map verlaten",
     "name_guide": "Voer een mapnaam in",
-    "open_hint": "A om te openen. X voor mapopties. Y om te verplaatsen.",
+    "open_hint": "[[A]] om te openen. [[X]] voor mapopties. [[Y]] om te verplaatsen.",
     "open_title": "Map openen",
     "options": "Mapopties",
     "rename": "Naam wijzigen",
@@ -162,7 +162,7 @@
       "manual_time_desc": "Stel de klok zelf in. Schakelt synchronisatie uit als die aan staat.",
       "manual_time_disable_sync_msg": "Hiermee wordt de synchronisatie uitgeschakeld. Doorgaan?",
       "manual_time_disable_sync_title": "Kloksynchronisatie uitschakelen?",
-      "manual_time_footer": "A Bevestigen   ·   B Annuleren",
+      "manual_time_footer": "[[A]] Bevestigen   ·   [[B]] Annuleren",
       "manual_time_popup_hint": "Links/rechts kiest een veld. Omhoog/omlaag wijzigt de waarde.",
       "manual_time_saved": "Datum en tijd bijgewerkt.",
       "minute": "Minuut",
@@ -172,7 +172,7 @@
       "timezone_filter_guide": "Typ om te filteren (bijv. New_York). Laat leeg voor alles.",
       "timezone_filter_title": "Tijdzones filteren",
       "timezone_none": "Geen overeenkomende tijdzones.",
-      "timezone_popup_hint": "Links om te zoeken. Omhoog/omlaag om te kiezen. A om te bevestigen.",
+      "timezone_popup_hint": "Links om te zoeken. Omhoog/omlaag om te kiezen. [[A]] om te bevestigen.",
       "timezone_saved": "Tijdzone bijgewerkt.",
       "web_time": "Klok synchroniseren via openbare servers",
       "web_time_busy": "De klok wordt al gesynchroniseerd.",
@@ -241,7 +241,7 @@
       "orientation_button_desc": "Oriëntatieknop naast Weergave wisselen in HOME.",
       "orientation_desc": "Draai het HOME-menu. Handig voor TATE of Flip Grip.",
       "page_arrows": "Paginapijlen",
-      "page_arrows_desc": "Toon pijlen naast de HOME-pagina's. ZL/ZR bladert nog steeds.",
+      "page_arrows_desc": "Toon pijlen naast de HOME-pagina's. [[ZL]]/[[ZR]] bladert nog steeds.",
       "separate_portrait_layout": "Aparte staande indeling",
       "separate_portrait_layout_desc": "Orden HOME-tegels apart in staande stand."
     },
@@ -269,7 +269,10 @@
       "remapping": "Knoptoewijzing wijzigen",
       "remapping_desc": "Opent het systeemhulpmiddel voor knoptoewijzing.",
       "test": "Invoerapparaten testen",
-      "test_desc": "Test sticks, knoppen en het touchscreen."
+      "test_desc": "Test sticks, knoppen en het touchscreen.",
+      "button_look": "Knoppen op het scherm",
+      "button_look_desc": "Automatisch: die van de controller in gebruik. Via kabel wordt hij soms niet herkend: kies hem hier.",
+      "look_auto": "Automatisch"
     },
     "bluetooth": {
       "bluetooth": "Bluetooth",
@@ -290,7 +293,7 @@
     },
     "sleep": {
       "turntable_3d": "Muziek in 3D",
-      "turntable_3d_desc": "Een draaitafel in het muziekmenu; ook de gekozen speler op het vergrendelscherm en de muziekwidgets in 3D. De rechterstick beweegt ze; het volume is ZL + rechterstick.",
+      "turntable_3d_desc": "Een draaitafel in het muziekmenu; ook de gekozen speler op het vergrendelscherm en de muziekwidgets in 3D. De rechterstick beweegt ze; het volume is [[ZL]] + rechterstick.",
       "1min": "1 min",
       "3min": "3 min",
       "5min": "5 min",
@@ -313,7 +316,7 @@
       "lock_screen": "Vergrendelscherm",
       "lock_screen_desc": "Toon het vergrendelscherm wanneer de console uit de slaapstand komt.",
       "lock_single": "Ontgrendelen met één druk",
-      "lock_single_desc": "Druk één keer op A in plaats van drie keer op dezelfde knop.",
+      "lock_single_desc": "Druk één keer op [[A]] in plaats van drie keer op dezelfde knop.",
       "lock_password": "Vergrendelwachtwoord",
       "lock_password_desc": "4 tot 8 keer drukken. Vergeten? Verwijder config/SwitchU/lock_password van de SD-kaart.",
       "lock_picture": "Vergrendelafbeelding",
@@ -347,8 +350,8 @@
       "lock_mode_bars": "Balken en titel",
       "lock_mode_cover": "Hoes",
       "lock_mode_off_desc": "Stopt als de console vergrendelt, ook met het scherm uit.",
-      "lock_mode_hidden_desc": "Niets van het nummer in beeld; L, R en ZR bedienen het nog steeds.",
-      "lock_mode_bars_desc": "Balken, titel met kleine hoes en bediening met L, R en ZR.",
+      "lock_mode_hidden_desc": "Niets van het nummer in beeld; [[L]], [[R]] en [[ZR]] bedienen het nog steeds.",
+      "lock_mode_bars_desc": "Balken, titel met kleine hoes en bediening met [[L]], [[R]] en [[ZR]].",
       "lock_mode_cover_desc": "De hoes in het midden, op de speler hieronder, boven de balken. Niet met een wachtwoord, dat het midden nodig heeft.",
       "auto_sleep": "Automatische slaapstand",
       "reboot": "Herstarten",
@@ -555,7 +558,7 @@
   "game": {
     "on_home": "In het HOME-menu",
     "show_in": "Weergaven waarin het staat",
-    "show_in_desc": "Haal het vinkje weg en het verdwijnt daar, maar blijft geïnstalleerd. Terughalen: hier, of met + in die weergave.",
+    "show_in_desc": "Haal het vinkje weg en het verdwijnt daar, maar blijft geïnstalleerd. Terughalen: hier, of met [[+]] in die weergave.",
     "view_cartridges": "Plank",
     "row_icons_section": "Logo en zijpictogrammen",
     "tile_mixed": "Per game",
@@ -625,9 +628,9 @@
     "cover_in_use": "In gebruik bij deze vorm",
     "cover_instead": "De tegel toont:",
     "cover_missing": "Je hebt het nog niet.",
-    "cover_next": "Y: andere cover",
+    "cover_next": "[[Y]]: andere cover",
     "cover_own": "Eigen pictogram",
-    "cover_search": "X: zoek er een",
+    "cover_search": "[[X]]: zoek er een",
     "cover_square": "Vierkante cover",
     "cover_tall": "Staande cover",
     "cover_wide": "Brede cover",
@@ -636,7 +639,7 @@
     "sidebar_full_desc": "Het paneel heeft plaats voor vier. Haal er eerst een weg.",
     "sidebar_remove_desc": "Haal de knop van het zijpaneel.",
     "sidebar_remove_title": "Van het paneel halen",
-    "tile_apply": "A: deze grootte gebruiken",
+    "tile_apply": "[[A]]: deze grootte gebruiken",
     "tile_enter": "Druk naar rechts voor andere groottes",
     "tile_grid": "Jouw raster",
     "close_desc": "Sluit de actieve software. Niet-opgeslagen voortgang kan verloren gaan.",
@@ -751,7 +754,7 @@
       "button": "Zoeken",
       "guide": "Thema’s zoeken",
       "no_results": "Geen thema’s gevonden.",
-      "no_results_hint": "Druk op X of gebruik Zoeken om het filter te wijzigen of te wissen."
+      "no_results_hint": "Druk op [[X]] of gebruik Zoeken om het filter te wijzigen of te wissen."
     },
     "installed": {
       "empty": "Geen geïnstalleerde thema’s.",
@@ -781,8 +784,8 @@
       "manifest": "Manifest",
       "manifest_missing": "Niet opgegeven",
       "cover_missing": "Nog geen screenshot voor dit thema.",
-      "cover_present": "Links/Rechts voor screenshots, A voor volledig scherm.",
-      "cover_single": "A opent deze screenshot volledig.",
+      "cover_present": "Links/Rechts voor screenshots, [[A]] voor volledig scherm.",
+      "cover_single": "[[A]] opent deze screenshot volledig.",
       "cover_loading": "Themascreenshot laden...",
       "cover_unavailable": "Screenshot kon niet worden geladen. Plaatshouder getoond.",
       "install": "Installeren",
@@ -821,18 +824,18 @@
     },
     "accessibility": {
       "fullscreen_preview": "Volledig scherm",
-      "fullscreen_actions": "B sluit de preview.",
+      "fullscreen_actions": "[[B]] sluit de preview.",
       "preview_area": "Preview",
       "actions_area": "Acties",
       "detail": "Detail",
       "author": "Auteur",
-      "detail_actions": "Links en rechts wisselen bediening. A bevestigt. B terug.",
+      "detail_actions": "Links en rechts wisselen bediening. [[A]] bevestigt. [[B]] terug.",
       "search_refresh": "Zoeken en vernieuwen",
       "search_bar": "Zoeken",
-      "header_actions": "Links en rechts om te kiezen. A bevestigt. Omlaag naar het raster.",
-      "search_actions": "A om te zoeken. Omlaag naar het raster.",
+      "header_actions": "Links en rechts om te kiezen. [[A]] bevestigt. Omlaag naar het raster.",
+      "search_actions": "[[A]] om te zoeken. Omlaag naar het raster.",
       "no_theme": "Geen thema",
-      "grid_actions": "Richtingsknoppen om te navigeren. A opent details. B terug naar tabs."
+      "grid_actions": "Richtingsknoppen om te navigeren. [[A]] opent details. [[B]] terug naar tabs."
     },
     "options": {
       "theme_colors": "Themakleuren",
@@ -840,7 +843,7 @@
       "sides_low": "Covers opzij lager",
       "sides_low_desc": "De gekozen cover steekt boven de rest uit.",
       "sides_low_logo": "Met het logo is dit al zo.",
-      "row_shape_desc": "Zonder cover in die vorm zie je het pictogram. Per game: houd R ingedrukt op elke game.",
+      "row_shape_desc": "Zonder cover in die vorm zie je het pictogram. Per game: houd [[R]] ingedrukt op elke game.",
       "battery_saver": "Batterijbesparing",
       "battery_saver_desc": "Covers blijven. Geen glas, reflecties of beweging en minder beelden als je niets doet. Ook in Snelle instellingen.",
       "both_section": "In elke weergave",
@@ -881,7 +884,19 @@
       "theme_music_play_desc": "Start de nummers van het thema na het toepassen.",
       "auto_theme": "Automatisch thema",
       "views": "Gebruikte weergaven",
-      "views_desc": "De weergaveknop en − ingedrukt houden gaan alleen langs de aangevinkte. Er blijft er altijd minstens één."
+      "views_desc": "De weergaveknop en [[-|−]] ingedrukt houden gaan alleen langs de aangevinkte. Er blijft er altijd minstens één.",
+      "row_place": "Positie van het spel",
+      "row_place_desc": "Waar het gekozen spel staat, met logo of naam. Rechtop altijd in het midden.",
+      "row_place_middle": "In het midden",
+      "row_place_left": "Hoofdrol",
+      "row_place_left_bottom": "Bioscoop",
+      "row_place_left_top": "Vitrine",
+      "row_place_right": "Spiegel",
+      "row_place_bottom": "Podium",
+      "row_size": "Grootte van de covers",
+      "row_size_desc": "Kleiner passen er meer op het scherm.",
+      "row_play_time": "Speeltijd tonen",
+      "row_play_time_desc": "Bij de naam of het logo van het gekozen spel."
     },
     "icons": {
       "tint_color": "Kleur",
@@ -1037,38 +1052,38 @@
       "widget": "widget"
     },
     "hints": {
-      "open": "A om te openen.",
-      "grid_empty": "Plus opent het HOME-menu. A plaatst software die uit een map wordt verplaatst.",
-      "game_launchable": "A om te starten. X voor opties. Y om te verplaatsen. ZL of ZR voor andere pagina.",
-      "game_blocked": "A toont waarom dit is geblokkeerd.",
-      "now_playing_widget": "A om af te spelen of te pauzeren. X voor volgende, vorige, muziekbron en widgetopties. Y om te verplaatsen.",
-      "gift": "A om uit te pakken. X voor cadeau-opties.",
-      "playlists_widget": "A om deze afspeellijst af te spelen. X voor de volgende of vorige afspeellijst en widgetopties. Y om te verplaatsen.",
-      "widget": "X voor widgetopties. Y om te verplaatsen. Min om de weergave te wisselen."
+      "open": "[[A]] om te openen.",
+      "grid_empty": "[[+|Plus]] opent het HOME-menu. [[A]] plaatst software die uit een map wordt verplaatst.",
+      "game_launchable": "[[A]] om te starten. [[X]] voor opties. [[Y]] om te verplaatsen. [[ZL]] of [[ZR]] voor andere pagina.",
+      "game_blocked": "[[A]] toont waarom dit is geblokkeerd.",
+      "now_playing_widget": "[[A]] om af te spelen of te pauzeren. [[X]] voor volgende, vorige, muziekbron en widgetopties. [[Y]] om te verplaatsen.",
+      "gift": "[[A]] om uit te pakken. [[X]] voor cadeau-opties.",
+      "playlists_widget": "[[A]] om deze afspeellijst af te spelen. [[X]] voor de volgende of vorige afspeellijst en widgetopties. [[Y]] om te verplaatsen.",
+      "widget": "[[X]] voor widgetopties. [[Y]] om te verplaatsen. [[-|Min]] om de weergave te wisselen."
     },
     "actions": {
-      "edit_mode": "Richtingsknoppen kiezen de nieuwe positie. A om te plaatsen of een map te openen. B annuleert.",
-      "empty_slot": "Richtingsknoppen om te navigeren. ZL of ZR voor andere pagina.",
-      "game_blocked": "A toont de reden. Y om te verplaatsen. ZL of ZR voor andere pagina.",
-      "game_launchable": "A om te starten. X voor opties. Y om te verplaatsen. ZL of ZR voor andere pagina.",
-      "settings": "Omhoog en omlaag kiezen een categorie. A of rechts opent. B sluit.",
-      "themes": "Omhoog en omlaag om te navigeren. A kiest. B sluit.",
-      "dialog": "Links en rechts wijzigen de keuze. A bevestigt. B annuleert.",
-      "context_menu": "Omhoog en omlaag om te kiezen. A om te bevestigen. B om te sluiten.",
-      "edit_mode_folder": "Richtingsknoppen kiezen de positie. A om te plaatsen. B om de map te verlaten met de software geselecteerd."
+      "edit_mode": "Richtingsknoppen kiezen de nieuwe positie. [[A]] om te plaatsen of een map te openen. [[B]] annuleert.",
+      "empty_slot": "Richtingsknoppen om te navigeren. [[ZL]] of [[ZR]] voor andere pagina.",
+      "game_blocked": "[[A]] toont de reden. [[Y]] om te verplaatsen. [[ZL]] of [[ZR]] voor andere pagina.",
+      "game_launchable": "[[A]] om te starten. [[X]] voor opties. [[Y]] om te verplaatsen. [[ZL]] of [[ZR]] voor andere pagina.",
+      "settings": "Omhoog en omlaag kiezen een categorie. [[A]] of rechts opent. [[B]] sluit.",
+      "themes": "Omhoog en omlaag om te navigeren. [[A]] kiest. [[B]] sluit.",
+      "dialog": "Links en rechts wijzigen de keuze. [[A]] bevestigt. [[B]] annuleert.",
+      "context_menu": "Omhoog en omlaag om te kiezen. [[A]] om te bevestigen. [[B]] om te sluiten.",
+      "edit_mode_folder": "Richtingsknoppen kiezen de positie. [[A]] om te plaatsen. [[B]] om de map te verlaten met de software geselecteerd."
     },
     "settings": {
       "tab_prefix": "Tab",
-      "tab_actions": "A of rechts opent. Omhoog en omlaag wisselen tab. B sluit.",
+      "tab_actions": "[[A]] of rechts opent. Omhoog en omlaag wisselen tab. [[B]] sluit.",
       "list_prefix": "Lijst",
-      "list_actions": "Omhoog en omlaag om te kiezen. A bevestigt. B sluit de lijst.",
-      "toggle_actions": "A om te wijzigen. Links terug naar tabs.",
-      "slider_actions": "Links of rechts om aan te passen. B terug naar tabs.",
-      "selector_actions": "A of rechts opent de lijst. B terug naar tabs.",
-      "checks_actions": "Links en rechts kiezen een vakje. A vinkt het aan of uit.",
-      "action_actions": "A voert de actie uit. B terug naar tabs.",
-      "companion_actions": "A om te activeren. Rechts voor de lijst. B om te sluiten.",
-      "action_secondary_actions": "Links en rechts kiezen Selecteren of Wissen. A om te activeren. B terug naar de tabbladen."
+      "list_actions": "Omhoog en omlaag om te kiezen. [[A]] bevestigt. [[B]] sluit de lijst.",
+      "toggle_actions": "[[A]] om te wijzigen. Links terug naar tabs.",
+      "slider_actions": "Links of rechts om aan te passen. [[B]] terug naar tabs.",
+      "selector_actions": "[[A]] of rechts opent de lijst. [[B]] terug naar tabs.",
+      "checks_actions": "Links en rechts kiezen een vakje. [[A]] vinkt het aan of uit.",
+      "action_actions": "[[A]] voert de actie uit. [[B]] terug naar tabs.",
+      "companion_actions": "[[A]] om te activeren. Rechts voor de lijst. [[B]] om te sluiten.",
+      "action_secondary_actions": "Links en rechts kiezen Selecteren of Wissen. [[A]] om te activeren. [[B]] terug naar de tabbladen."
     },
     "value": {
       "label": "Waarde",
@@ -1097,10 +1112,10 @@
     "accessibility": {
       "title": "Spraak",
       "body": "Spraak is beschikbaar in dit menu. Het kan het geselecteerde item en beschikbare acties voorlezen.",
-      "objective": "Druk op X om spraak voor later aan te zetten. Druk op A om zonder spraak door te gaan.",
-      "enabled_announcement": "Spraak ingeschakeld voor later. Druk op A om door te gaan.",
+      "objective": "Druk op [[X]] om spraak voor later aan te zetten. Druk op [[A]] om zonder spraak door te gaan.",
+      "enabled_announcement": "Spraak ingeschakeld voor later. Druk op [[A]] om door te gaan.",
       "already_enabled_announcement": "Spraak is al ingeschakeld voor later.",
-      "text_actions": "A om door te gaan. B om over te slaan."
+      "text_actions": "[[A]] om door te gaan. [[B]] om over te slaan."
     },
     "accessibility_settings": {
       "title": "Toegankelijkheid",
@@ -1128,8 +1143,8 @@
     "confirm": {
       "title": "Klaar",
       "body": "Je kunt beginnen.",
-      "objective": "Druk op A om deze stap te bevestigen.",
-      "detected": "A-knop gedetecteerd"
+      "objective": "Druk op [[A]] om deze stap te bevestigen.",
+      "detected": "[[A]]-knop gedetecteerd"
     },
     "hints": {
       "enable_voice": "Spraak aan",
@@ -1142,7 +1157,7 @@
     },
     "buttons": {
       "title": "HOME-knoppen",
-      "body": "+  Menu: weergave, volgorde, groepen, nieuw\nX  Opties · Y  Verplaatsen\n-  Volgorde · vasthouden: weergave\nL  Snelle instellingen\nR  Groep · vasthouden: vorm en kleur\nZL / ZR  Pagina"
+      "body": "[[+]]  Menu: weergave, volgorde, groepen, nieuw\n[[X]]  Opties · [[Y]]  Verplaatsen\n[[-]]  Volgorde · vasthouden: weergave\n[[L]]  Snelle instellingen\n[[R]]  Groep · vasthouden: vorm en kleur\n[[ZL]] / [[ZR]]  Pagina"
     },
     "header": "SwitchU-tutorial",
     "test_label": "Test"
@@ -1151,7 +1166,7 @@
     "erase": "Wissen",
     "full": "Maximale lengte bereikt",
     "letters": "ABC",
-    "opened": "Toetsenbord op scherm. Richtingstoetsen om een toets te kiezen, A om te typen, X om te wissen, Plus om te bevestigen, B om te annuleren.",
+    "opened": "Toetsenbord op scherm. Richtingstoetsen om een toets te kiezen, [[A]] om te typen, [[X]] om te wissen, [[+|Plus]] om te bevestigen, [[B]] om te annuleren.",
     "shift": "Shift",
     "space": "Spatie",
     "symbols": "?12#",
@@ -1159,7 +1174,7 @@
     "chip_flat": "Vlak",
     "chip_glass": "Glas",
     "return": "Enter",
-    "field_focus": "Tekstveld. Links en rechts verplaatsen de cursor. L en R selecteren. Y selecteert alles. A gaat terug naar de toetsen.",
+    "field_focus": "Tekstveld. Links en rechts verplaatsen de cursor. [[L]] en [[R]] selecteren. [[Y]] selecteert alles. [[A]] gaat terug naar de toetsen.",
     "layout_compact": "Compact toetsenbord",
     "layout_full": "Volledig toetsenbord",
     "password_hidden": "Wachtwoord verborgen",
@@ -1200,7 +1215,6 @@
     "battery_saver": "Batterijbesparing"
   },
   "lockscreen": {
-    "music_volume": "ZL + rechterstick: volume",
     "hint": "Druk drie keer op dezelfde knop.",
     "sunday": "Zondag",
     "monday": "Maandag",
@@ -1209,20 +1223,21 @@
     "thursday": "Donderdag",
     "friday": "Vrijdag",
     "saturday": "Zaterdag",
-    "press_a": "Druk op A om te ontgrendelen",
+    "press_a": "Druk op [[A]] om te ontgrendelen",
     "preview": "Druk op een knop om het voorbeeld te sluiten.",
     "pw_enter": "Voer je wachtwoord in met de richtingstoetsen",
-    "pw_make": "Druk 4 tot 8 keer op de richtingstoetsen, dan op A",
+    "pw_make": "Druk 4 tot 8 keer op de richtingstoetsen, dan op [[A]]",
     "pw_again": "Voer het nog een keer in ter controle",
     "pw_wrong": "Verkeerd wachtwoord",
     "pw_mismatch": "Dat komt niet overeen. Maak het opnieuw.",
-    "pw_too_short": "Minstens 4 keer drukken, dan A",
-    "pw_hint": "B Wissen",
-    "pw_hint_make": "A Klaar    B Wissen (nogmaals om te stoppen)",
-    "pw_hint_stop": "B Wissen (nogmaals om te stoppen)",
-    "music_skip": "L/R: Vorige/Volgende",
-    "music_play": "ZR: Afspelen/Pauze",
-    "music_reconnecting": "Opnieuw verbinden..."
+    "pw_too_short": "Minstens 4 keer drukken, dan [[A]]",
+    "pw_hint": "[[B]] Wissen",
+    "pw_hint_make": "[[A]] Klaar    [[B]] Wissen (nogmaals om te stoppen)",
+    "pw_hint_stop": "[[B]] Wissen (nogmaals om te stoppen)",
+    "music_reconnecting": "Opnieuw verbinden...",
+    "volume": "Volume",
+    "skip": "Vorige / Volgende",
+    "unlock": "Ontgrendelen: 3 keer"
   },
   "widget": {
     "pin_yours": "Van jou",
@@ -1235,8 +1250,8 @@
     "pin_picture_desc": "De jouwe: PNG met doorzichtige achtergrond, tot 2048 px, in config/SwitchU/widgets/assets",
     "format_icon": "Pictogram",
     "format_hero": "Achtergrond",
-    "launch": "A start het spel",
-    "launch_photo_desc": "Uit: A toont de afbeelding schermvullend",
+    "launch": "[[A]] start het spel",
+    "launch_photo_desc": "Uit: [[A]] toont de afbeelding schermvullend",
     "launch_recent_desc": "Uit: de widget toont het alleen",
     "launch_game": "Welk spel start",
     "launch_none": "Nog geen",
@@ -1275,8 +1290,8 @@
     "about_storage": "Vrije ruimte op de console en de microSD",
     "about_note": "Een eigen tekst, altijd in zicht",
     "about_countdown": "Dagen tot een datum",
-    "add_hint": "A: toevoegen aan HOME",
-    "use_hint": "A: zo gebruiken",
+    "add_hint": "[[A]]: toevoegen aan HOME",
+    "use_hint": "[[A]]: zo gebruiken",
     "enter_look": "Rechts: kies formaat en stijl",
     "page": "Pagina",
     "moved_place": "Past daar niet: gaat naar de eerste vrije plek",
@@ -1287,7 +1302,7 @@
     "delete": "Widget verwijderen",
     "remove": "Verwijderen",
     "move": "Verplaatsen",
-    "move_desc": "Hetzelfde als Y op de widget",
+    "move_desc": "Hetzelfde als [[Y]] op de widget",
     "choose": "Kiezen",
     "use": "Gebruiken",
     "write": "Schrijven",
@@ -1320,7 +1335,7 @@
     "frame_on_desc": "In 3D: beweegt met de rechterstick",
     "frame_color": "De kleur",
     "frame_wood": "Hout",
-    "show_in_desc": "Vink een weergave uit en hij verdwijnt daar. Terughalen: hier, of met + in die weergave.",
+    "show_in_desc": "Vink een weergave uit en hij verdwijnt daar. Terughalen: hier, of met [[+]] in die weergave.",
     "photo_fill": "Tegel vullen",
     "photo_zoom": "Zoom",
     "photo_x": "Links en rechts",
@@ -1331,9 +1346,9 @@
     "pin_one": "Altijd dezelfde afspeellijst",
     "pin_one_desc": "Kies er een uit Spotify of YouTube",
     "pin_all": "Ze allemaal doorlopen",
-    "pin_all_desc": "X op de widget gaat naar de volgende",
+    "pin_all_desc": "[[X]] op de widget gaat naar de volgende",
     "note_text": "Tekst",
-    "note_empty": "A: schrijf een notitie",
+    "note_empty": "[[A]]: schrijf een notitie",
     "note_guide": "Wat wil je onthouden?",
     "countdown_name": "Naam",
     "countdown_date": "Datum",
@@ -1348,7 +1363,7 @@
     "profile_points": "punten",
     "profile_next": "Volgende",
     "random_game": "Wat ga ik spelen?",
-    "random_hint": "A: gooi de dobbelsteen",
+    "random_hint": "[[A]]: gooi de dobbelsteen",
     "random_roll": "Dobbelen",
     "random_ask": "Wat dacht je van %s?",
     "random_play": "Spelen",
@@ -1371,8 +1386,8 @@
     "playlists_header": "Spotify · Je afspeellijsten",
     "playlists_empty": "Geen afspeellijsten",
     "playlists_loading": "Bibliotheek laden...",
-    "playlists_retry": "X om opnieuw te proberen",
-    "playlists_a": "A om af te spelen",
+    "playlists_retry": "[[X]] om opnieuw te proberen",
+    "playlists_a": "[[A]] om af te spelen",
     "pin_choose": "Afspeellijst kiezen",
     "pin_failed_desc": "Controleer de internetverbinding en probeer het opnieuw.",
     "pin_failed_title": "Kon niet afspelen",
@@ -1397,7 +1412,7 @@
     "not_installed_desc": "Download Switify-LilyPad.zip van github.com/cristowo/Switify, pak het uit in de hoofdmap van de SD-kaart en herstart de console.",
     "not_running": "Switify is niet actief",
     "press_play": "Druk op Afspelen om het te starten",
-    "press_a": "Druk op A om het te starten",
+    "press_a": "Druk op [[A]] om het te starten",
     "starting": "Switify wordt gestart...",
     "sign_in": "Meld je aan met de Switify-app",
     "sign_in_desc": "Open de Switify-app één keer en meld je aan bij Spotify. De achtergronddienst gebruikt die sessie opnieuw.",
@@ -1435,7 +1450,7 @@
   },
   "musicchip": {
     "open": "Muziekbediening",
-    "hint": "A voor de muziekspeler."
+    "hint": "[[A]] voor de muziekspeler."
   },
   "music": {
     "legend": {
@@ -1495,7 +1510,7 @@
   },
   "network": {
     "offline": "Geen verbinding",
-    "reconnect": "A om opnieuw te verbinden."
+    "reconnect": "[[A]] om opnieuw te verbinden."
   },
   "palette": {
     "mine": "Mijn kleuren",
@@ -1560,7 +1575,7 @@
     "finding": "Game zoeken",
     "asking": "Afbeeldingen opvragen",
     "loading": "Laden",
-    "slow": "SteamGridDB reageert traag. Wacht even of ga terug met B.",
+    "slow": "SteamGridDB reageert traag. Wacht even of ga terug met [[B]].",
     "retry": "Opnieuw"
   },
   "groups": {
@@ -1578,7 +1593,7 @@
     "delete_desc": "De apps blijven in het HOME-menu.",
     "empty": "Leeg: voeg apps toe",
     "full": "Maximaal 8",
-    "show_in_desc": "Zonder vinkje verdwijnt het uit die weergave (+ daar haalt het terug). In zijn groepen is het altijd te zien."
+    "show_in_desc": "Zonder vinkje verdwijnt het uit die weergave ([[+]] daar haalt het terug). In zijn groepen is het altijd te zien."
   },
   "autotheme": {
     "mode_desc2": "Dag en nacht: twee thema's, op vaste tijden of op basis van je locatie. Rotatie: meerdere thema's, willekeurig of elk vanaf zijn uur. Het thema wisselt alleen als het scherm uit is.",
@@ -1640,7 +1655,7 @@
     "hint_menu": "Menu",
     "home": "HOME-menu",
     "move": "Deze pagina verplaatsen",
-    "moving": "Pagina verplaatsen. Links en rechts verschuift, A als je klaar bent, B om te annuleren.",
+    "moving": "Pagina verplaatsen. Links en rechts verschuift, [[A]] als je klaar bent, [[B]] om te annuleren.",
     "only_personal": "Alleen in Mijn volgorde",
     "order": "Volgorde",
     "show_all_hidden": "Allemaal tonen",
@@ -1769,13 +1784,13 @@
     "now_online": "Online op de console",
     "now_playing": "Online en aan het spelen",
     "offline": "Offline",
-    "ok_hint": "A  OK",
+    "ok_hint": "[[A]]  OK",
     "online": "Online",
     "online_lower": "online",
     "play_activity": "Speelactiviteit",
     "play_history": "Speelgeschiedenis",
     "playing": "Speelt online",
-    "send_hint": "A  Verzoek sturen      B  Annuleren",
+    "send_hint": "[[A]]  Verzoek sturen      [[B]]  Annuleren",
     "send_to": "Vriendverzoek sturen naar",
     "sending": "Vriendverzoek versturen...",
     "sent": "Vriendverzoek verstuurd naar",
@@ -1796,19 +1811,19 @@
     "left": "Links",
     "left_selected": "Linkerstick geselecteerd",
     "left_stick": "Linkerstick",
-    "opened": "Controllertest. Kantel kort een stick om die te selecteren. Houd B één seconde ingedrukt of druk op HOME om te sluiten.",
+    "opened": "Controllertest. Kantel kort een stick om die te selecteren. Houd [[B]] één seconde ingedrukt of druk op HOME om te sluiten.",
     "right": "Rechts",
     "right_selected": "Rechterstick geselecteerd",
     "right_stick": "Rechterstick",
     "tilt_to_select": "Kantel kort een stick om die te selecteren",
     "title": "Controllertest",
-    "touch_fullscreen_opened": "Aanraaktest op volledig scherm. Druk op X om terug te gaan. Houd B één seconde ingedrukt of druk op HOME om te sluiten.",
+    "touch_fullscreen_opened": "Aanraaktest op volledig scherm. Druk op [[X]] om terug te gaan. Houd [[B]] één seconde ingedrukt of druk op HOME om te sluiten.",
     "touch_hint": "Raak hier aan of klik en sleep",
     "touchscreen": "Touchscreen",
     "up": "Omhoog"
   },
   "profilelock": {
-    "button_hint": "A om te wijzigen.",
+    "button_hint": "[[A]] om te wijzigen.",
     "choose": "Profiel wijzigen",
     "pill_locked": "Je speelt als",
     "pill_unlocked": "Vragen wie er speelt"
@@ -1830,7 +1845,7 @@
     "cards": "Cartridges",
     "cards_desc": "Voor games die als cartridge of kaart te zien zijn.",
     "boxes": "Doosjes",
-    "boxes_desc": "Gaat het open, dan doet de cartridge of schijf wat je bij Cartridges of Schijven koos. Wat erin zit: opties van de game (+), Artwork.",
+    "boxes_desc": "Gaat het open, dan doet de cartridge of schijf wat je bij Cartridges of Schijven koos. Wat erin zit: opties van de game ([[+]]), Artwork.",
     "discs": "Schijven",
     "close": "Hoe het scherm sluit",
     "close_desc": "'Het doosje in' en 'Door het gat' hebben een eigen einde.",
@@ -1841,5 +1856,23 @@
     "inside_disc": "Een schijf",
     "inside_cartridge": "Een cartridge",
     "spin_click": "Draait en klikt vast"
+  },
+  "looks": {
+    "section": "Opgeslagen stijlen",
+    "save": "Huidige opslaan",
+    "save_desc": "De weergave met haar indeling, de covers, de kleuren, de mappen en de achtergronden.",
+    "full": "Maximaal 8: verwijder er een, of sla op met de naam van een andere om die te vervangen.",
+    "name": "Naam van de stijl",
+    "default": "Stijl",
+    "use": "Gebruiken",
+    "unsaved": "Hoe het HOME-menu er nu uitziet, is niet opgeslagen en gaat verloren.",
+    "replace": "Deze stijl vervangen?",
+    "delete": "Deze stijl verwijderen?"
+  },
+  "buttons": {
+    "circle": "Rondje",
+    "cross": "Kruisje",
+    "triangle": "Driehoek",
+    "square": "Vierkant"
   }
 }

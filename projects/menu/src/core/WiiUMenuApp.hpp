@@ -16,6 +16,7 @@
 #include "widgets/OrientationButton.hpp"
 #include "widgets/BatteryWidget.hpp"
 #include "widgets/TitlePillWidget.hpp"
+#include "widgets/RowCaption.hpp"
 #include "core/AudioManager.hpp"
 #include "core/SpectrumAnalyzer.hpp"
 #include "core/AccessibilityManager.hpp"
@@ -283,6 +284,29 @@ private:
     void refreshOpenFolderChrome();
     void placeFolderHeader(const nxui::Rect& panel);
     void syncSteamGridDbLogoArea();
+    // Where the row has the chosen game now: upright, always in the middle.
+    RowPlace rowPlace() const { return m_homeLayout.isPortrait() ? RowPlace::Middle : m_config.rowPlace; }
+    bool rowPlaced() const { return rowPlace() != RowPlace::Middle && m_appLayoutMode == AppLayoutMode::DynamicLine; }
+    bool rowSays() const { // the row has the logo and the name, also on its way to the grid
+        return rowPlace() != RowPlace::Middle && (rowPlaced() || (m_grid && m_grid->rowAmount() > 0.f));
+    }
+    bool stripUnderBar() const; // the side icons take a line of their own
+    void syncRowPlace();
+    void placeRowLogo();
+    // The name over the hints, unless the row says it by the game itself.
+    void showTileTitle(const GlossyIcon& icon);
+    void syncRowCaption();
+    struct Played { std::uint64_t seconds = 0; std::int64_t last = 0; };
+    const Played* playedOf(const GlossyIcon& icon);
+    float rowSize() const { return static_cast<float>(m_config.rowSize) * 0.01f; }
+    void refreshRow(); // its place or its size is another
+    // HOME as it looks, kept with a name (HomeLook and its view).
+    int lookInUse() const; // -1: none of them
+    HomeView lookView() const { return m_lookView.value_or(homeView()); }
+    void saveLook();
+    void askUseLook(int index);
+    void useLook(int index);
+    void askDeleteLook(int index);
     void syncFolderHeader();
     // -1 as the slot (here and for the widgets): wherever there is room.
     void createFolder(int targetSlot = -1);
@@ -742,6 +766,7 @@ private:
     ThemeShopBack m_themeShopBack = ThemeShopBack::Panel;
     void openSettings();
     void changeRowShape(RowShape shape);
+    void refreshBackdropPlaces(); // the views that show the artwork behind are others
     void movePage(int delta);
     void fillPage();
     void undoPageFill();
@@ -760,6 +785,8 @@ private:
     void openFolderGridPicker(std::uint32_t folderId);
     void refreshPageMoveMaps();
     void setGridSize(int columns, int rows);
+    bool resizeLayout(int columns, int rows);      // the grid in use, without showing it yet
+    bool resizeOtherLayout(int columns, int rows); // the other one (plain or shelves)
     void finishPageMove(bool keep);
     struct PageFillUndo {
         int page = -1;
@@ -826,7 +853,7 @@ private:
     bool rowPosterFrame(const GlossyIcon& icon) const; // it is drawn as a tall cover
     // Its focused tile stands out of the row (and of a folder's plate).
     bool rowTileRises() const {
-        return preferSingleRowPosters() || isShell(rowShape()) || (m_grid && m_grid->lineAllRise());
+        return rowPlaced() || preferSingleRowPosters() || isShell(rowShape()) || (m_grid && m_grid->lineAllRise());
     }
     // centerIndex < 0 or radius < 0 → all folders; otherwise only nearby slots
     // (used by slim layout morph so commit stays cheap).
@@ -991,6 +1018,7 @@ private:
     void unlockLockScreen();
     void registerLockPress(std::uint64_t input);
     void renderLockScreen(nxui::Renderer& ren);
+    void renderLockHints(nxui::Renderer& ren, float y, float a);
     void refreshLockClock();
     // Last frame of the suspended title (AM capture): lock backdrop and the
     // first frame of the game -> HOME transition, so neither starts with a jump.
@@ -1074,6 +1102,8 @@ private:
     std::string accessibilityActionsFor(nxui::Widget* w) const;
 
     void toggleAppLayoutMode();
+    bool canChangeView() const;
+    void showView(HomeView view);
     HomeView shownView() const; // the open folder's, with one
     HomeView nextView() const;  // the same one: there is no other to go to
     void setAppLayoutMode(AppLayoutMode mode, bool cartridges);
@@ -1422,6 +1452,8 @@ private:
     LockTask m_lockTask = LockTask::Unlock;
     LockPasswordEntry m_lockPassword;
     float m_lockClockShake = 0.f;
+    float m_lockHintsShown = 1.f; // its buttons, coming or going
+    float m_lockVolumeShow = 0.f; // the volume just moved: seconds left to show it
     nxui::Texture m_lockPicture;
     nxui::Texture m_gameFrameTex;
     std::unordered_map<std::uint64_t, std::string> m_customNames;
@@ -1927,6 +1959,14 @@ private:
     struct RecentPlayed { std::uint64_t titleId; std::optional<std::uint64_t> seconds; };
     std::shared_ptr<RecentPlayed> m_recentPlayed;
     std::future<void> m_recentPlayedFuture;
+    // Of the games the row said it of, till one is closed.
+    std::unordered_map<std::uint64_t, Played> m_rowPlayed;
+    std::shared_ptr<std::pair<std::uint64_t, Played>> m_rowPlayedAsked;
+    std::future<void> m_rowPlayedFuture;
+    std::shared_ptr<RowCaption> m_rowCaption;
+    enum class RowTitle { Plain, Timed, Placed } m_rowTitle = RowTitle::Plain; // how the pill has the name
+    std::string m_lookName; // the last one used or saved
+    std::optional<HomeView> m_lookView; // the one it has, once HOME is back
     std::shared_ptr<std::uint64_t> m_gameSizeBytes;
     std::uint64_t m_gameSizeTitleId = 0;
     std::uint32_t m_folderOptionsId = 0;

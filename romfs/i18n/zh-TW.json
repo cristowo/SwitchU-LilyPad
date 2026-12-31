@@ -28,7 +28,7 @@
     "not_installed_desc": "從 github.com/cristowo/Switify 下載 Switify-LilyPad.zip，解壓縮到 SD 卡根目錄，然後重新啟動主機。",
     "not_running": "Switify 未執行",
     "nothing": "沒有正在播放的內容",
-    "press_a": "按 A 啟動",
+    "press_a": "按 [[A]] 啟動",
     "press_play": "按播放鍵啟動",
     "queue": "播放佇列",
     "search": "搜尋...",
@@ -50,7 +50,6 @@
     "signin": "登入"
   },
   "lockscreen": {
-    "music_volume": "ZL + 右搖桿：音量",
     "sunday": "星期日",
     "monday": "星期一",
     "tuesday": "星期二",
@@ -59,20 +58,21 @@
     "friday": "星期五",
     "saturday": "星期六",
     "hint": "連按同一按鍵三次。",
-    "music_play": "ZR：播放/暫停",
     "music_reconnecting": "正在重新連線...",
-    "music_skip": "L/R：上一首/下一首",
-    "press_a": "按 A 解鎖",
+    "press_a": "按 [[A]] 解鎖",
     "preview": "按任意鍵關閉預覽。",
     "pw_again": "再輸入一次以確認",
     "pw_enter": "用方向鍵輸入密碼",
-    "pw_hint": "B 清除",
-    "pw_hint_make": "A 完成    B 清除（再按一次停止）",
-    "pw_hint_stop": "B 清除（再按一次停止）",
-    "pw_make": "按方向鍵 4 到 8 次，然後按 A",
+    "pw_hint": "[[B]] 清除",
+    "pw_hint_make": "[[A]] 完成    [[B]] 清除（再按一次停止）",
+    "pw_hint_stop": "[[B]] 清除（再按一次停止）",
+    "pw_make": "按方向鍵 4 到 8 次，然後按 [[A]]",
     "pw_mismatch": "不相符。請重新設定。",
-    "pw_too_short": "至少按 4 次，然後按 A",
-    "pw_wrong": "密碼錯誤"
+    "pw_too_short": "至少按 4 次，然後按 [[A]]",
+    "pw_wrong": "密碼錯誤",
+    "volume": "音量",
+    "skip": "上一首 / 下一首",
+    "unlock": "解鎖：按3次"
   },
   "calendar": {
     "day_month_year": "%y年%m%d日",
@@ -131,38 +131,38 @@
       "music": "音樂"
     },
     "hints": {
-      "open": "按 A 開啟。",
-      "grid_empty": "按 Plus 開啟 HOME 選單。按 A 放置從資料夾移出的軟體。",
-      "game_launchable": "按 A 啟動。按 X 開啟選項。按 Y 移動。按 ZL 或 ZR 切換頁面。",
-      "game_blocked": "按 A 顯示此項目被封鎖的原因。按 X 開啟選項。",
-      "widget": "按 X 開啟小工具選項。按 Y 移動。按 Minus 切換檢視。",
-      "gift": "按 A 拆開。按 X 開啟禮物選項。",
-      "playlists_widget": "按 A 播放此播放清單。按 X 切換上一個或下一個清單及小工具選項。按 Y 移動。",
-      "now_playing_widget": "按 A 播放或暫停。按 X 切換下一首、上一首、音樂來源及小工具選項。按 Y 移動。"
+      "open": "按 [[A]] 開啟。",
+      "grid_empty": "按 [[+|Plus]] 開啟 HOME 選單。按 [[A]] 放置從資料夾移出的軟體。",
+      "game_launchable": "按 [[A]] 啟動。按 [[X]] 開啟選項。按 [[Y]] 移動。按 [[ZL]] 或 [[ZR]] 切換頁面。",
+      "game_blocked": "按 [[A]] 顯示此項目被封鎖的原因。按 [[X]] 開啟選項。",
+      "widget": "按 [[X]] 開啟小工具選項。按 [[Y]] 移動。按 [[-|Minus]] 切換檢視。",
+      "gift": "按 [[A]] 拆開。按 [[X]] 開啟禮物選項。",
+      "playlists_widget": "按 [[A]] 播放此播放清單。按 [[X]] 切換上一個或下一個清單及小工具選項。按 [[Y]] 移動。",
+      "now_playing_widget": "按 [[A]] 播放或暫停。按 [[X]] 切換下一首、上一首、音樂來源及小工具選項。按 [[Y]] 移動。"
     },
     "actions": {
-      "edit_mode": "用方向鍵選擇新位置。按 A 放置或進入資料夾。按 B 取消。",
-      "edit_mode_folder": "用方向鍵選擇位置。按 A 放置。按 B 離開資料夾並保持選取該軟體。",
-      "empty_slot": "用方向鍵瀏覽。按 Plus 開啟 HOME 選單。按 ZL 或 ZR 切換頁面。",
-      "game_blocked": "按 A 顯示原因。按 X 開啟選項。按 Y 移動。按 ZL 或 ZR 切換頁面。",
-      "game_launchable": "按 A 啟動。按 X 開啟選項。按 Y 移動。按 ZL 或 ZR 切換頁面。",
-      "settings": "上下選擇類別。按 A 或右進入。按 B 關閉。",
-      "themes": "上下瀏覽。按 A 選擇。按 B 關閉。",
-      "dialog": "左右切換選項。按 A 確認。按 B 取消。",
-      "context_menu": "上下選擇。按 A 確認。按 B 關閉。"
+      "edit_mode": "用方向鍵選擇新位置。按 [[A]] 放置或進入資料夾。按 [[B]] 取消。",
+      "edit_mode_folder": "用方向鍵選擇位置。按 [[A]] 放置。按 [[B]] 離開資料夾並保持選取該軟體。",
+      "empty_slot": "用方向鍵瀏覽。按 [[+|Plus]] 開啟 HOME 選單。按 [[ZL]] 或 [[ZR]] 切換頁面。",
+      "game_blocked": "按 [[A]] 顯示原因。按 [[X]] 開啟選項。按 [[Y]] 移動。按 [[ZL]] 或 [[ZR]] 切換頁面。",
+      "game_launchable": "按 [[A]] 啟動。按 [[X]] 開啟選項。按 [[Y]] 移動。按 [[ZL]] 或 [[ZR]] 切換頁面。",
+      "settings": "上下選擇類別。按 [[A]] 或右進入。按 [[B]] 關閉。",
+      "themes": "上下瀏覽。按 [[A]] 選擇。按 [[B]] 關閉。",
+      "dialog": "左右切換選項。按 [[A]] 確認。按 [[B]] 取消。",
+      "context_menu": "上下選擇。按 [[A]] 確認。按 [[B]] 關閉。"
     },
     "settings": {
       "tab_prefix": "分頁",
-      "tab_actions": "按 A 或右進入。上下切換分頁。按 B 關閉。",
+      "tab_actions": "按 [[A]] 或右進入。上下切換分頁。按 [[B]] 關閉。",
       "list_prefix": "清單",
-      "list_actions": "上下選擇。按 A 確認。按 B 關閉清單。",
-      "toggle_actions": "按 A 變更。按左返回分頁。",
-      "slider_actions": "左右調整。按 B 返回分頁。",
-      "selector_actions": "按 A 或右開啟清單。按 B 返回分頁。",
-      "action_actions": "按 A 執行。按 B 返回分頁。",
-      "action_secondary_actions": "左右選擇「選擇」或「清除」。按 A 執行。按 B 返回分頁。",
-      "companion_actions": "按 A 執行。按右開啟清單。按 B 關閉。",
-      "checks_actions": "左右選擇方框。按 A 勾選或取消。"
+      "list_actions": "上下選擇。按 [[A]] 確認。按 [[B]] 關閉清單。",
+      "toggle_actions": "按 [[A]] 變更。按左返回分頁。",
+      "slider_actions": "左右調整。按 [[B]] 返回分頁。",
+      "selector_actions": "按 [[A]] 或右開啟清單。按 [[B]] 返回分頁。",
+      "action_actions": "按 [[A]] 執行。按 [[B]] 返回分頁。",
+      "action_secondary_actions": "左右選擇「選擇」或「清除」。按 [[A]] 執行。按 [[B]] 返回分頁。",
+      "companion_actions": "按 [[A]] 執行。按右開啟清單。按 [[B]] 關閉。",
+      "checks_actions": "左右選擇方框。按 [[A]] 勾選或取消。"
     },
     "value": {
       "label": "數值",
@@ -189,10 +189,10 @@
     "accessibility": {
       "title": "語音導覽",
       "body": "此選單提供語音導覽，可朗讀目前選取的項目與可用的操作。",
-      "objective": "按 X 預先啟用語音導覽。按 A 不使用並繼續。",
-      "enabled_announcement": "已預先啟用語音導覽。按 A 繼續。",
+      "objective": "按 [[X]] 預先啟用語音導覽。按 [[A]] 不使用並繼續。",
+      "enabled_announcement": "已預先啟用語音導覽。按 [[A]] 繼續。",
       "already_enabled_announcement": "語音導覽已預先啟用。",
-      "text_actions": "按 A 繼續。按 B 跳過此步驟。按 Plus 跳過全部。"
+      "text_actions": "按 [[A]] 繼續。按 [[B]] 跳過此步驟。按 [[+|Plus]] 跳過全部。"
     },
     "accessibility_settings": {
       "title": "輔助功能設定",
@@ -211,9 +211,9 @@
     },
     "confirm": {
       "title": "確認",
-      "body": "A 鍵可確認操作、啟動遊戲或開啟選取的項目。",
-      "objective": "按 A 完成此步驟。",
-      "detected": "已偵測到 A 鍵"
+      "body": "[[A]] 鍵可確認操作、啟動遊戲或開啟選取的項目。",
+      "objective": "按 [[A]] 完成此步驟。",
+      "detected": "已偵測到 [[A]] 鍵"
     },
     "themes": {
       "title": "主題",
@@ -234,7 +234,7 @@
     },
     "buttons": {
       "title": "HOME 按鍵",
-      "body": "+  選單：檢視、排序、群組、新增\nX  選項 · Y  移動\n-  排序 · 長按：檢視\nL  快速設定\nR  群組 · 長按：形狀和顏色\nZL / ZR  翻頁"
+      "body": "[[+]]  選單：檢視、排序、群組、新增\n[[X]]  選項 · [[Y]]  移動\n[[-]]  排序 · 長按：檢視\n[[L]]  快速設定\n[[R]]  群組 · 長按：形狀和顏色\n[[ZL]] / [[ZR]]  翻頁"
     }
   },
   "sidebar": {
@@ -327,7 +327,7 @@
       "timezone_filter_title": "篩選時區",
       "timezone_filter_guide": "輸入以篩選（例如 New_York）。留空則顯示全部。",
       "timezone_filter_option": "搜尋",
-      "timezone_popup_hint": "按左搜尋。上下選擇。按 A 確認。",
+      "timezone_popup_hint": "按左搜尋。上下選擇。按 [[A]] 確認。",
       "timezone_none": "沒有符合的時區。",
       "timezone_failed": "無法變更時區。",
       "timezone_saved": "時區已更新。",
@@ -343,7 +343,7 @@
       "manual_time_desc": "自行設定時鐘。若同步已開啟，將會停用同步。",
       "manual_time_button": "變更",
       "manual_time_popup_hint": "左右選擇欄位。上下變更數值。",
-      "manual_time_footer": "A 確認   ·   B 取消",
+      "manual_time_footer": "[[A]] 確認   ·   [[B]] 取消",
       "manual_time_saved": "日期與時間已更新。",
       "manual_time_disable_sync_title": "停用時鐘同步？",
       "manual_time_disable_sync_msg": "這將停用同步。要繼續嗎？",
@@ -443,7 +443,7 @@
       "orientation_button_desc": "在 HOME 的「切換檢視」旁顯示方向按鈕。",
       "orientation_desc": "旋轉 HOME 選單。適合直向或 Flip Grip。",
       "page_arrows": "翻頁箭頭",
-      "page_arrows_desc": "在 HOME 頁面旁顯示箭頭。ZL/ZR 仍可翻頁。",
+      "page_arrows_desc": "在 HOME 頁面旁顯示箭頭。[[ZL]]/[[ZR]] 仍可翻頁。",
       "separate_portrait_layout": "獨立直向版面",
       "separate_portrait_layout_desc": "直向時單獨排列 HOME。",
       "glass": "玻璃特效",
@@ -551,7 +551,10 @@
       "usb_wired": "USB 有線通訊",
       "usb_wired_desc": "使用 USB 有線模式降低延遲。",
       "nfc": "NFC（amiibo）",
-      "home_buttons_desc": "各按鍵在 HOME 中的作用。"
+      "home_buttons_desc": "各按鍵在 HOME 中的作用。",
+      "button_look": "畫面上的按鍵",
+      "button_look_desc": "自動：顯示正在使用的控制器按鍵。有線連接可能無法辨識，可在此選擇。",
+      "look_auto": "自動"
     },
     "bluetooth": {
       "bluetooth": "藍牙",
@@ -572,7 +575,7 @@
     },
     "sleep": {
       "turntable_3d": "3D 音樂顯示",
-      "turntable_3d_desc": "音樂選單中是唱機；為鎖定畫面選擇的播放器和音樂小工具也以3D顯示。用右搖桿轉動；音量為 ZL + 右搖桿。",
+      "turntable_3d_desc": "音樂選單中是唱機；為鎖定畫面選擇的播放器和音樂小工具也以3D顯示。用右搖桿轉動；音量為 [[ZL]] + 右搖桿。",
       "1min": "1 分鐘",
       "3min": "3 分鐘",
       "5min": "5 分鐘",
@@ -603,8 +606,8 @@
       "lock_mode_bars": "頻譜和歌名",
       "lock_mode_cover": "封面",
       "lock_mode_off_desc": "主機鎖定時停止，螢幕關閉時也一樣。",
-      "lock_mode_hidden_desc": "螢幕上不顯示歌曲資訊，仍可用 L、R 和 ZR 控制。",
-      "lock_mode_bars_desc": "頻譜、歌名和小封面，用 L、R 和 ZR 控制。",
+      "lock_mode_hidden_desc": "螢幕上不顯示歌曲資訊，仍可用 [[L]]、[[R]] 和 [[ZR]] 控制。",
+      "lock_mode_bars_desc": "頻譜、歌名和小封面，用 [[L]]、[[R]] 和 [[ZR]] 控制。",
       "lock_mode_cover_desc": "封面顯示在中央，使用下方選擇的播放器，頻譜在其下。設有密碼時不顯示，因為密碼要占用中央。",
       "lock_music": "鎖定畫面上的音樂",
       "lock_password": "鎖定密碼",
@@ -618,7 +621,7 @@
       "lock_shapes": "鎖定畫面顯示動態主題",
       "lock_shapes_desc": "在鎖定畫面顯示主題的動態圖形，如螢火蟲。耗電略增。",
       "lock_single": "按一次即解鎖",
-      "lock_single_desc": "按一次 A，而不是連按同一按鍵三次。",
+      "lock_single_desc": "按一次 [[A]]，而不是連按同一按鍵三次。",
       "music_chip": "HOME 中的歌曲磚塊",
       "music_chip_desc": "在 HOME 左上角、個人檔案旁：正在播放歌曲的封面和頻譜。",
       "music_keeps_awake": "播放音樂時不自動睡眠",
@@ -744,13 +747,13 @@
   "profilelock": {
     "pill_locked": "目前使用者",
     "pill_unlocked": "詢問是誰要玩",
-    "button_hint": "按 A 變更。",
+    "button_hint": "按 [[A]] 變更。",
     "choose": "變更使用者"
   },
   "game": {
     "on_home": "HOME 選單",
     "show_in": "顯示在哪些檢視",
-    "show_in_desc": "取消勾選後會從該檢視隱藏，但不會解除安裝。要恢復：在這裡，或在該檢視中按 +。",
+    "show_in_desc": "取消勾選後會從該檢視隱藏，但不會解除安裝。要恢復：在這裡，或在該檢視中按 [[+]]。",
     "view_cartridges": "書架",
     "row_icons_section": "標誌與側邊圖示",
     "tile_mixed": "依遊戲",
@@ -833,9 +836,9 @@
     "cover_in_use": "此形狀正在使用",
     "cover_instead": "磚塊顯示：",
     "cover_missing": "您還沒有。",
-    "cover_next": "Y：換一張封面",
+    "cover_next": "[[Y]]：換一張封面",
     "cover_own": "原本圖示",
-    "cover_search": "X：尋找",
+    "cover_search": "[[X]]：尋找",
     "cover_square": "方形封面",
     "cover_tall": "直式封面",
     "cover_wide": "橫式封面",
@@ -844,7 +847,7 @@
     "sidebar_full_desc": "面板最多放四個。請先移除一個。",
     "sidebar_remove_desc": "將它的按鈕從側邊面板移除。",
     "sidebar_remove_title": "從面板移除",
-    "tile_apply": "A：使用此大小",
+    "tile_apply": "[[A]]：使用此大小",
     "tile_enter": "按右試試其他大小",
     "tile_grid": "您的格狀",
     "rename_desc": "為此軟體在 HOME 選單中另取名稱。",
@@ -872,7 +875,7 @@
     "create": "建立資料夾",
     "open": "開啟",
     "open_title": "開啟資料夾",
-    "open_hint": "按 A 開啟。按 X 開啟資料夾選項。按 Y 移動。",
+    "open_hint": "按 [[A]] 開啟。按 [[X]] 開啟資料夾選項。按 [[Y]] 移動。",
     "options": "資料夾選項",
     "rename": "重新命名",
     "rename_title": "資料夾名稱",
@@ -893,7 +896,7 @@
     "color_gray": "灰色",
     "size": "資料夾大小",
     "style": "資料夾樣式",
-    "style_desc": "沒有單獨樣式的資料夾（在資料夾上按住 R）。",
+    "style_desc": "沒有單獨樣式的資料夾（在資料夾上按住 [[R]]）。",
     "style_classic": "經典",
     "style_simple": "簡約",
     "style_minimal": "極簡",
@@ -943,8 +946,8 @@
     "pin_picture_desc": "自己的圖片：透明背景的 PNG，最大 2048 px，放在 config/SwitchU/widgets/assets",
     "format_icon": "圖示",
     "format_hero": "背景",
-    "launch": "按 A 啟動遊戲",
-    "launch_photo_desc": "關閉：按 A 全螢幕顯示圖片",
+    "launch": "按 [[A]] 啟動遊戲",
+    "launch_photo_desc": "關閉：按 [[A]] 全螢幕顯示圖片",
     "launch_recent_desc": "關閉：僅顯示",
     "launch_game": "啟動哪個遊戲",
     "launch_none": "尚未選擇",
@@ -981,8 +984,8 @@
     "about_storage": "主機與 microSD 的剩餘空間",
     "about_note": "隨時可見的一段文字",
     "about_countdown": "距離某天還有幾天",
-    "add_hint": "A：加到 HOME",
-    "use_hint": "A：就用這個",
+    "add_hint": "[[A]]：加到 HOME",
+    "use_hint": "[[A]]：就用這個",
     "enter_look": "按右選擇大小和樣式",
     "page": "頁",
     "moved_place": "放不下：放到第一個空位",
@@ -992,7 +995,7 @@
     "edit": "編輯小工具",
     "remove": "移除",
     "move": "移動",
-    "move_desc": "與在小工具上按 Y 相同",
+    "move_desc": "與在小工具上按 [[Y]] 相同",
     "choose": "選擇",
     "use": "使用",
     "write": "書寫",
@@ -1025,7 +1028,7 @@
     "frame_on_desc": "3D：可用右搖桿轉動",
     "frame_color": "相框顏色",
     "frame_wood": "木色",
-    "show_in_desc": "取消勾選後將從該檢視移除。可在此處或在該檢視按 + 恢復。",
+    "show_in_desc": "取消勾選後將從該檢視移除。可在此處或在該檢視按 [[+]] 恢復。",
     "photo_fill": "填滿方塊",
     "photo_zoom": "縮放",
     "photo_x": "左右",
@@ -1036,9 +1039,9 @@
     "pin_one": "始終同一個播放清單",
     "pin_one_desc": "從 Spotify 或 YouTube 中選擇",
     "pin_all": "瀏覽全部",
-    "pin_all_desc": "在小工具上按 X 切換下一個",
+    "pin_all_desc": "在小工具上按 [[X]] 切換下一個",
     "note_text": "文字",
-    "note_empty": "A：寫便條",
+    "note_empty": "[[A]]：寫便條",
     "note_guide": "想記住什麼？",
     "countdown_name": "名稱",
     "countdown_date": "日期",
@@ -1053,7 +1056,7 @@
     "profile_points": "分",
     "profile_next": "下一枚",
     "random_game": "玩什麼好？",
-    "random_hint": "A：擲骰子",
+    "random_hint": "[[A]]：擲骰子",
     "random_roll": "擲骰子",
     "random_ask": "玩 %s 怎麼樣？",
     "random_play": "開始玩",
@@ -1081,8 +1084,8 @@
     "playlists_header": "Spotify · 你的播放清單",
     "playlists_empty": "沒有播放清單",
     "playlists_loading": "正在載入音樂庫...",
-    "playlists_retry": "按 X 重試",
-    "playlists_a": "按 A 播放",
+    "playlists_retry": "按 [[X]] 重試",
+    "playlists_a": "按 [[A]] 播放",
     "pin_choose": "選擇播放清單",
     "pin_failed_desc": "請檢查網路連線後重試。",
     "pin_failed_title": "無法播放",
@@ -1101,12 +1104,12 @@
   },
   "controller_test": {
     "title": "控制器測試",
-    "opened": "控制器測試。短暫傾斜搖桿以選取。按住 B 一秒或按 HOME 關閉。",
+    "opened": "控制器測試。短暫傾斜搖桿以選取。按住 [[B]] 一秒或按 HOME 關閉。",
     "joysticks": "搖桿",
     "buttons": "按鈕",
     "touchscreen": "觸控螢幕",
     "touch_hint": "在此觸控或點擊並拖曳",
-    "touch_fullscreen_opened": "全螢幕觸控測試。按 X 返回。按住 B 一秒或按 HOME 關閉。",
+    "touch_fullscreen_opened": "全螢幕觸控測試。按 [[X]] 返回。按住 [[B]] 一秒或按 HOME 關閉。",
     "tilt_to_select": "短暫傾斜搖桿以選取",
     "left_stick": "左搖桿",
     "right_stick": "右搖桿",
@@ -1230,7 +1233,7 @@
       "sides_low": "兩側封面放低",
       "sides_low_desc": "選取的封面會高出其他封面。",
       "sides_low_logo": "顯示標誌時已是如此。",
-      "row_shape_desc": "沒有該形狀封面的遊戲會顯示圖示。依遊戲：在遊戲上按住 R。",
+      "row_shape_desc": "沒有該形狀封面的遊戲會顯示圖示。依遊戲：在遊戲上按住 [[R]]。",
       "both_section": "所有檢視",
       "allow_section": "主題可變更的內容",
       "auto_section": "自動主題",
@@ -1251,7 +1254,19 @@
       "strip_row_desc": "直向時始終位於列下方，因為列內放不下。",
       "auto_theme": "自動主題",
       "views": "使用的檢視",
-      "views_desc": "檢視按鈕和長按 − 只在勾選的檢視間切換。至少保留一個。"
+      "views_desc": "檢視按鈕和長按 [[-|−]] 只在勾選的檢視間切換。至少保留一個。",
+      "row_place": "遊戲位置",
+      "row_place_desc": "所選遊戲的位置，並顯示其標誌或名稱。直向時一律置中。",
+      "row_place_middle": "置中",
+      "row_place_left": "主角",
+      "row_place_left_bottom": "影院",
+      "row_place_left_top": "櫥窗",
+      "row_place_right": "鏡像",
+      "row_place_bottom": "舞台",
+      "row_size": "封面大小",
+      "row_size_desc": "越小，畫面上能顯示得越多。",
+      "row_play_time": "顯示遊戲時間",
+      "row_play_time_desc": "與所選遊戲的名稱或標誌一起顯示。"
     },
     "badge": {
       "icons": "圖示",
@@ -1262,24 +1277,24 @@
     },
     "accessibility": {
       "fullscreen_preview": "全螢幕預覽",
-      "fullscreen_actions": "按 B 關閉預覽。",
+      "fullscreen_actions": "按 [[B]] 關閉預覽。",
       "preview_area": "預覽",
       "actions_area": "操作",
       "detail": "詳細資訊",
       "author": "作者",
-      "detail_actions": "左右切換控制項。按 A 確認。按 B 返回。",
+      "detail_actions": "左右切換控制項。按 [[A]] 確認。按 [[B]] 返回。",
       "search_refresh": "搜尋與重新整理",
       "search_bar": "搜尋列",
-      "header_actions": "左右選擇。按 A 確認。按下進入格狀清單。",
-      "search_actions": "按 A 搜尋。按下進入格狀清單。",
+      "header_actions": "左右選擇。按 [[A]] 確認。按下進入格狀清單。",
+      "search_actions": "按 [[A]] 搜尋。按下進入格狀清單。",
       "no_theme": "沒有主題",
-      "grid_actions": "用方向鍵瀏覽。按 A 開啟詳細資訊。按 B 返回分頁。"
+      "grid_actions": "用方向鍵瀏覽。按 [[A]] 開啟詳細資訊。按 [[B]] 返回分頁。"
     },
     "search": {
       "button": "搜尋",
       "guide": "搜尋主題",
       "no_results": "沒有符合此搜尋的主題。",
-      "no_results_hint": "按 X 或使用「搜尋」來變更或清除篩選條件。"
+      "no_results_hint": "按 [[X]] 或使用「搜尋」來變更或清除篩選條件。"
     },
     "installed": {
       "empty": "找不到已安裝的主題。",
@@ -1309,8 +1324,8 @@
       "manifest": "資訊清單",
       "manifest_missing": "未提供",
       "cover_missing": "此主題尚未宣告任何螢幕截圖。",
-      "cover_present": "按左右瀏覽螢幕截圖，按 A 全螢幕檢視。",
-      "cover_single": "按 A 以全螢幕開啟此螢幕截圖。",
+      "cover_present": "按左右瀏覽螢幕截圖，按 [[A]] 全螢幕檢視。",
+      "cover_single": "按 [[A]] 以全螢幕開啟此螢幕截圖。",
       "cover_loading": "正在載入主題螢幕截圖...",
       "cover_unavailable": "無法載入螢幕截圖，改為顯示預留圖片。",
       "install": "安裝",
@@ -1410,12 +1425,12 @@
   "text_entry": {
     "caps": "CAPS",
     "erase": "清除",
-    "field_focus": "文字欄位。按左右移動插入點。按 L 與 R 選取。按 Y 全選。按 A 返回按鍵。",
+    "field_focus": "文字欄位。按左右移動插入點。按 [[L]] 與 [[R]] 選取。按 [[Y]] 全選。按 [[A]] 返回按鍵。",
     "full": "已達長度上限",
     "layout_compact": "精簡鍵盤",
     "layout_full": "完整鍵盤",
     "letters": "ABC",
-    "opened": "螢幕鍵盤。用方向鍵選擇按鍵，按 A 輸入，按 X 清除，按 Plus 確認，按 B 取消。",
+    "opened": "螢幕鍵盤。用方向鍵選擇按鍵，按 [[A]] 輸入，按 [[X]] 清除，按 [[+|Plus]] 確認，按 [[B]] 取消。",
     "password_hidden": "密碼已隱藏",
     "password_shown": "密碼已顯示",
     "shift": "換檔",
@@ -1461,7 +1476,7 @@
   },
   "network": {
     "offline": "無連線",
-    "reconnect": "按A重新連線"
+    "reconnect": "按[[A]]重新連線"
   },
   "palette": {
     "mine": "我的顏色",
@@ -1526,7 +1541,7 @@
     "finding": "正在尋找遊戲",
     "asking": "正在取得圖片",
     "loading": "載入中",
-    "slow": "SteamGridDB 回應較慢。可以等待，或按 B 離開。",
+    "slow": "SteamGridDB 回應較慢。可以等待，或按 [[B]] 離開。",
     "retry": "重試"
   },
   "groups": {
@@ -1544,7 +1559,7 @@
     "delete_desc": "其中的應用程式仍保留在 HOME 選單。",
     "empty": "空：加入應用程式",
     "full": "最多 8 個",
-    "show_in_desc": "取消勾選後會從該檢視中消失（在該檢視按 + 可恢復）。在所屬群組中一律顯示。"
+    "show_in_desc": "取消勾選後會從該檢視中消失（在該檢視按 [[+]] 可恢復）。在所屬群組中一律顯示。"
   },
   "autotheme": {
     "mode_desc2": "日夜：依固定時間或所在位置切換兩個主題。輪換：多個主題，隨機或各依其時間切換。主題只在螢幕熄滅時更換。",
@@ -1606,7 +1621,7 @@
     "hint_menu": "選單",
     "home": "HOME 選單",
     "move": "移動此頁面",
-    "moving": "正在移動頁面。左右移動，A 完成，B 取消。",
+    "moving": "正在移動頁面。左右移動，[[A]] 完成，[[B]] 取消。",
     "only_personal": "僅限「自訂排序」",
     "order": "順序",
     "show_all_hidden": "全部顯示",
@@ -1735,13 +1750,13 @@
     "now_online": "主機在線",
     "now_playing": "在線並正在遊玩",
     "offline": "離線",
-    "ok_hint": "A  確定",
+    "ok_hint": "[[A]]  確定",
     "online": "在線",
     "online_lower": "在線",
     "play_activity": "遊玩動態",
     "play_history": "遊玩記錄",
     "playing": "連線遊玩中",
-    "send_hint": "A  傳送申請      B  取消",
+    "send_hint": "[[A]]  傳送申請      [[B]]  取消",
     "send_to": "傳送好友申請給",
     "sending": "正在傳送好友申請...",
     "sent": "已傳送好友申請給",
@@ -1792,7 +1807,7 @@
     }
   },
   "musicchip": {
-    "hint": "按 A 開啟音樂播放器。",
+    "hint": "按 [[A]] 開啟音樂播放器。",
     "open": "音樂控制"
   },
   "ytmusic": {
@@ -1830,7 +1845,7 @@
     "cards": "卡帶",
     "cards_desc": "用於顯示為卡帶或卡片的遊戲。",
     "boxes": "盒裝",
-    "boxes_desc": "打開後，裡面的卡帶或光碟會依「卡帶」或「光碟」中選擇的方式移動。盒內是什麼：在遊戲選項（+）的Artwork中選擇。",
+    "boxes_desc": "打開後，裡面的卡帶或光碟會依「卡帶」或「光碟」中選擇的方式移動。盒內是什麼：在遊戲選項（[[+]]）的Artwork中選擇。",
     "discs": "光碟",
     "close": "畫面關閉方式",
     "close_desc": "「進入盒中」和「穿過中孔」有各自的結尾。",
@@ -1841,5 +1856,23 @@
     "inside_disc": "光碟",
     "inside_cartridge": "卡帶",
     "spin_click": "旋轉後喀嗒插入"
+  },
+  "looks": {
+    "section": "已儲存的樣式",
+    "save": "儲存目前樣式",
+    "save_desc": "檢視及其版面配置、封面、顏色、資料夾和背景。",
+    "full": "最多 8 個：請刪除一個，或用已有的名稱儲存以取代它。",
+    "name": "樣式名稱",
+    "default": "樣式",
+    "use": "使用",
+    "unsaved": "HOME 選單目前的外觀尚未儲存，將會遺失。",
+    "replace": "要取代此樣式嗎？",
+    "delete": "要刪除此樣式嗎？"
+  },
+  "buttons": {
+    "circle": "圓圈",
+    "cross": "叉",
+    "triangle": "三角",
+    "square": "方塊"
   }
 }

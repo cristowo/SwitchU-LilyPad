@@ -1,5 +1,6 @@
 #include "FriendStore.hpp"
 #include "core/DebugLog.hpp"
+#include "core/PlayTimeText.hpp"
 
 #include <switchu/control_cache.hpp>
 
@@ -106,10 +107,6 @@ std::vector<PlayRecord> scanPlayLog(const u8* data, size_t size) {
         out.push_back(r);
     }
     return out;
-}
-
-std::int64_t posixOf(std::uint64_t t) {
-    return t != 0 && t < 100'000'000ULL ? static_cast<std::int64_t>(t * 60) : static_cast<std::int64_t>(t);
 }
 
 void byRecent(std::vector<PlayRecord>& records) {

@@ -1,6 +1,7 @@
 #include "ProfileCarouselScreen.hpp"
 #include "MedalArt.hpp"
 #include "ProfileDrawing.hpp"
+#include "core/PlayTimeText.hpp"
 #include "social/FriendStore.hpp"
 
 #include <nxui/core/I18n.hpp>
@@ -21,15 +22,6 @@ constexpr float kHintBar = 64.f; // HOME's hints stay visible under the card
 
 bool sameUid(const AccountUid& a, const AccountUid& b) {
     return a.uid[0] == b.uid[0] && a.uid[1] == b.uid[1];
-}
-
-std::string playTime(std::uint64_t seconds) {
-    const unsigned h = static_cast<unsigned>(seconds / 3600), m = static_cast<unsigned>(seconds / 60 % 60);
-    char buf[32];
-    if (h == 0) std::snprintf(buf, sizeof(buf), "%u min", m);
-    else if (h < 10 && m) std::snprintf(buf, sizeof(buf), "%u h %u min", h, m);
-    else std::snprintf(buf, sizeof(buf), "%u h", h);
-    return buf;
 }
 } // namespace
 

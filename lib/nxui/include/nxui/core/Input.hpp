@@ -51,6 +51,11 @@ public:
     bool isUp(Button b)       const;   // Released this frame
     bool isHeld(Button b)     const;   // Currently held
 
+    // The controller last used (a HidNpadIdType), and a number that changes with
+    // it and each time it connects.
+    uint32_t activePad() const { return m_activePad; }
+    uint32_t padSerial() const { return m_padSerial; }
+
     // Analog sticks (normalized −1..+1)
     float leftStickX()  const { return m_lx; }
     float leftStickY()  const { return m_ly; }
@@ -84,6 +89,11 @@ private:
     uint64_t m_kUp   = 0;
     uint64_t m_kHeld = 0;
     uint64_t m_kHeldRaw = 0; // what the pads hold, whatever clearFrame() did
+    static constexpr int kPads = 9;
+    uint64_t m_padHeld[kPads]{};
+    uint32_t m_padsOn = 0;    // bit per entry of kNpadIds, connected
+    uint32_t m_activePad = 0;
+    uint32_t m_padSerial = 0;
     uint32_t m_loggedSingleJoyCons = 0;  // bit per npad id, logged once
     DisplayOrientation m_orientation = DisplayOrientation::Landscape0;
     float m_logicalW = 1280.f;

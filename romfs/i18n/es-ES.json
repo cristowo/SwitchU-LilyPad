@@ -53,7 +53,7 @@
     "undo_fill": "Deshacer el ajuste",
     "fill_none": "En esta página no hay juegos que ajustar.",
     "carry": "Mover página",
-    "moving": "Moviendo la página. Izquierda y derecha la llevan, A para terminar, B para cancelar.",
+    "moving": "Moviendo la página. Izquierda y derecha la llevan, [[A]] para terminar, [[B]] para cancelar.",
     "grid": "Columnas y filas",
     "hint_menu": "Menú",
     "home": "Menú principal",
@@ -127,7 +127,7 @@
       "web_time": "Sincronizar el reloj con servidores públicos",
       "usb30_restart": "El cambio de USB 3.0 se aplica al reiniciar.",
       "timezone_saved": "Zona horaria actualizada.",
-      "timezone_popup_hint": "Izquierda para buscar. Arriba y abajo para elegir. A para confirmar.",
+      "timezone_popup_hint": "Izquierda para buscar. Arriba y abajo para elegir. [[A]] para confirmar.",
       "timezone_none": "Ninguna zona horaria coincide.",
       "timezone_filter_title": "Filtrar zonas horarias",
       "timezone_filter_option": "Buscar",
@@ -168,7 +168,7 @@
       "manual_time_desc": "Disponible cuando la sincronización del reloj por Internet está desactivada.",
       "manual_time_button": "Cambiar",
       "manual_time_popup_hint": "Izquierda/derecha selecciona un campo. Arriba/abajo cambia su valor.",
-      "manual_time_footer": "A Confirmar   ·   B Cancelar",
+      "manual_time_footer": "[[A]] Confirmar   ·   [[B]] Cancelar",
       "manual_time_saved": "Fecha y hora actualizadas.",
       "time_change_failed": "No se pudo cambiar la fecha y la hora.",
       "year": "Año",
@@ -200,7 +200,7 @@
     "display": {
       "separate_portrait_layout_desc": "Ordena las casillas de HOME aparte cuando está en vertical.",
       "separate_portrait_layout": "Disposición vertical separada",
-      "page_arrows_desc": "Muestra las flechas a los lados de HOME. ZL/ZR siguen pasando página.",
+      "page_arrows_desc": "Muestra las flechas a los lados de HOME. [[ZL]]/[[ZR]] siguen pasando página.",
       "page_arrows": "Flechas de página",
       "orientation_desc": "Gira el menú HOME. Útil para juegos verticales o soportes Flip Grip.",
       "orientation_button_desc": "Un botón junto al reloj para girar HOME.",
@@ -261,7 +261,10 @@
       "pairing_desc": "Vincula mandos y cambia su orden de jugador.",
       "remapping": "Cambiar asignación de botones",
       "remapping_desc": "Abre la herramienta del sistema para asignar botones del mando.",
-      "home_buttons_desc": "Qué hace cada botón en el HOME."
+      "home_buttons_desc": "Qué hace cada botón en el HOME.",
+      "button_look": "Botones en pantalla",
+      "button_look_desc": "Automático: los del mando que usas. Por cable puede no reconocerse: elígelo aquí.",
+      "look_auto": "Automático"
     },
     "bluetooth": {
       "bluetooth": "Bluetooth",
@@ -282,7 +285,7 @@
     },
     "sleep": {
       "turntable_3d": "Música en 3D",
-      "turntable_3d_desc": "Un tocadiscos en el menú de música; y también en 3D el reproductor que elijas para la pantalla de bloqueo y los widgets de música. El stick derecho los mueve; el volumen es ZL + stick derecho.",
+      "turntable_3d_desc": "Un tocadiscos en el menú de música; y también en 3D el reproductor que elijas para la pantalla de bloqueo y los widgets de música. El stick derecho los mueve; el volumen es [[ZL]] + stick derecho.",
       "1min": "1 min",
       "3min": "3 min",
       "5min": "5 min",
@@ -318,7 +321,7 @@
       "lock_screen": "Pantalla de bloqueo",
       "lock_screen_desc": "Muestra la pantalla de bloqueo al salir del modo de suspensión.",
       "lock_single": "Desbloquear con una pulsación",
-      "lock_single_desc": "Pulsa A una vez en lugar del mismo botón tres veces.",
+      "lock_single_desc": "Pulsa [[A]] una vez en lugar del mismo botón tres veces.",
       "lock_password": "Contraseña de bloqueo",
       "lock_password_desc": "De 4 a 8 pulsaciones de la cruceta. ¿La olvidaste? Borra config/SwitchU/lock_password de la SD.",
       "lock_picture": "Imagen de bloqueo",
@@ -349,8 +352,8 @@
       "lock_mode_bars": "Barras y nombre",
       "lock_mode_cover": "Carátula",
       "lock_mode_off_desc": "Se detiene al bloquear la consola, también con la pantalla apagada.",
-      "lock_mode_hidden_desc": "No se ve nada de la canción; L, R y ZR la siguen controlando.",
-      "lock_mode_bars_desc": "Sus barras, su nombre con la carátula pequeña y controles en L, R y ZR.",
+      "lock_mode_hidden_desc": "No se ve nada de la canción; [[L]], [[R]] y [[ZR]] la siguen controlando.",
+      "lock_mode_bars_desc": "Sus barras, su nombre con la carátula pequeña y controles en [[L]], [[R]] y [[ZR]].",
       "lock_mode_cover_desc": "Su carátula en el centro, en el reproductor de abajo, sobre las barras. No con contraseña, que necesita el centro.",
       "saver_pauses_music": "Pausar la música al bloquear",
       "saver_pauses_music_desc": "Con el ahorro de batería puesto. Si la desactivas, siguen sonando las fuentes elegidas en «Música con la pantalla apagada», y se gasta más batería.",
@@ -528,7 +531,7 @@
   "game": {
     "on_home": "En el menú HOME",
     "show_in": "Vistas en las que sale",
-    "show_in_desc": "Quita la marca y se oculta en esa vista, sin desinstalarse. Para recuperarlo: aquí mismo o con + en esa vista.",
+    "show_in_desc": "Quita la marca y se oculta en esa vista, sin desinstalarse. Para recuperarlo: aquí mismo o con [[+]] en esa vista.",
     "view_cartridges": "Estantería",
     "row_icons_section": "Logo e iconos laterales",
     "tile_mixed": "Por juego",
@@ -552,8 +555,8 @@
     "background_would": "También cambiaría el fondo de HOME.",
     "background_no": "El fondo de HOME no cambia.",
     "background_yes": "Este juego cambia el fondo de HOME.",
-    "cover_search": "X: buscar una",
-    "cover_next": "Y: otra carátula",
+    "cover_search": "[[X]]: buscar una",
+    "cover_next": "[[Y]]: otra carátula",
     "cover_missing": "Aún no la tienes.",
     "cover_tall": "Carátula vertical",
     "cover_hero": "Fondo con el logo",
@@ -570,7 +573,7 @@
     "tile_square": "Cuadrada",
     "tile_wide": "Horizontal",
     "tile_tall": "Vertical",
-    "tile_apply": "A: usar este tamaño",
+    "tile_apply": "[[A]]: usar este tamaño",
     "tile_enter": "Derecha para probar otros tamaños",
     "move": "Mover",
     "move_prefix": "Mover: ",
@@ -790,7 +793,7 @@
       "button": "Buscar",
       "guide": "Buscar temas",
       "no_results": "No hay temas para esta búsqueda.",
-      "no_results_hint": "Pulsa X o usa Buscar para cambiar o borrar el filtro."
+      "no_results_hint": "Pulsa [[X]] o usa Buscar para cambiar o borrar el filtro."
     },
     "installed": {
       "status_installed": "Instalado",
@@ -822,8 +825,8 @@
       "manifest": "Manifiesto",
       "manifest_missing": "No indicado",
       "cover_missing": "Este tema aún no tiene captura.",
-      "cover_present": "Izquierda/Derecha para capturas, A para pantalla completa.",
-      "cover_single": "A abre esta captura a pantalla completa.",
+      "cover_present": "Izquierda/Derecha para capturas, [[A]] para pantalla completa.",
+      "cover_single": "[[A]] abre esta captura a pantalla completa.",
       "cover_loading": "Cargando captura del tema...",
       "cover_unavailable": "No se pudo cargar la captura. Se muestra un marcador.",
       "install": "Instalar",
@@ -860,18 +863,18 @@
     },
     "accessibility": {
       "fullscreen_preview": "Vista previa a pantalla completa",
-      "fullscreen_actions": "B para cerrar la vista previa.",
+      "fullscreen_actions": "[[B]] para cerrar la vista previa.",
       "preview_area": "Vista previa",
       "actions_area": "Acciones",
       "detail": "Detalle",
       "author": "Autor",
-      "detail_actions": "Izquierda y derecha para cambiar control. A confirma. B vuelve.",
+      "detail_actions": "Izquierda y derecha para cambiar control. [[A]] confirma. [[B]] vuelve.",
       "search_refresh": "Buscar y actualizar",
       "search_bar": "Búsqueda",
-      "header_actions": "Izquierda y derecha para elegir. A confirma. Abajo a la cuadrícula.",
-      "search_actions": "A para buscar. Abajo a la cuadrícula.",
+      "header_actions": "Izquierda y derecha para elegir. [[A]] confirma. Abajo a la cuadrícula.",
+      "search_actions": "[[A]] para buscar. Abajo a la cuadrícula.",
       "no_theme": "Ningún tema",
-      "grid_actions": "Cruz direccional para navegar. A abre detalles. B vuelve a las pestañas."
+      "grid_actions": "Cruz direccional para navegar. [[A]] abre detalles. [[B]] vuelve a las pestañas."
     },
     "options": {
       "performance_section": "Rendimiento",
@@ -880,7 +883,7 @@
       "allow_section": "Qué puede cambiar un tema",
       "auto_section": "Tema automático",
       "row_section": "Vista de una fila",
-      "row_shape_desc": "Sin una carátula de esa forma se ve el icono. Por juego: mantén R sobre cada uno.",
+      "row_shape_desc": "Sin una carátula de esa forma se ve el icono. Por juego: mantén [[R]] sobre cada uno.",
       "row_shape": "Forma de las carátulas",
       "strip_center": "Hacia el centro",
       "strip_middle": "Centrados",
@@ -920,7 +923,19 @@
       "sides_low_desc": "La elegida destaca por encima de las demás.",
       "sides_low_logo": "Con el logo ya están así.",
       "views": "Vistas en uso",
-      "views_desc": "El botón de vista y mantener − pasan solo por las marcadas. Siempre queda al menos una."
+      "views_desc": "El botón de vista y mantener [[-|−]] pasan solo por las marcadas. Siempre queda al menos una.",
+      "row_place": "Posición del juego",
+      "row_place_desc": "Dónde queda el elegido, con su logo o su nombre. En vertical, siempre en el centro.",
+      "row_place_middle": "En el centro",
+      "row_place_left": "Protagonista",
+      "row_place_left_bottom": "Cine",
+      "row_place_left_top": "Vitrina",
+      "row_place_right": "Espejo",
+      "row_place_bottom": "Escenario",
+      "row_size": "Tamaño de las carátulas",
+      "row_size_desc": "Más pequeñas, caben más en la pantalla.",
+      "row_play_time": "Mostrar las horas jugadas",
+      "row_play_time_desc": "Junto al nombre o al logo del juego elegido."
     }
   },
   "hint": {
@@ -1013,38 +1028,38 @@
       "folder": "carpeta"
     },
     "hints": {
-      "gift": "A para abrir. X para las opciones del regalo.",
-      "open": "A para abrir.",
+      "gift": "[[A]] para abrir. [[X]] para las opciones del regalo.",
+      "open": "[[A]] para abrir.",
       "grid_empty": "Usa la cruz direccional para ir a otra casilla.",
-      "game_launchable": "A para iniciar. X para opciones. Y para mover. ZL o ZR para cambiar de página.",
-      "game_blocked": "A para mostrar el motivo del bloqueo.",
-      "widget": "X para las opciones del widget. Y para mover. Menos para cambiar la vista.",
-      "now_playing_widget": "A para reproducir o pausar. X para siguiente, anterior, fuente de música y opciones del widget. Y para mover.",
-      "playlists_widget": "A para reproducir esta playlist. X para la siguiente o la anterior y las opciones del widget. Y para mover."
+      "game_launchable": "[[A]] para iniciar. [[X]] para opciones. [[Y]] para mover. [[ZL]] o [[ZR]] para cambiar de página.",
+      "game_blocked": "[[A]] para mostrar el motivo del bloqueo.",
+      "widget": "[[X]] para las opciones del widget. [[Y]] para mover. [[-|Menos]] para cambiar la vista.",
+      "now_playing_widget": "[[A]] para reproducir o pausar. [[X]] para siguiente, anterior, fuente de música y opciones del widget. [[Y]] para mover.",
+      "playlists_widget": "[[A]] para reproducir esta playlist. [[X]] para la siguiente o la anterior y las opciones del widget. [[Y]] para mover."
     },
     "actions": {
-      "edit_mode": "Cruz direccional para elegir la nueva posición. Y para colocar. B para cancelar.",
-      "empty_slot": "Cruz direccional para navegar. Más abre el menú principal. ZL o ZR para cambiar de página.",
-      "game_blocked": "A para mostrar el motivo. Y para mover. ZL o ZR para cambiar de página.",
-      "game_launchable": "A para iniciar. X para opciones. Y para mover. ZL o ZR para cambiar de página.",
-      "settings": "Arriba y abajo para elegir categoría. A o derecha para entrar. B para cerrar.",
-      "themes": "Arriba y abajo para navegar. A para elegir. B para cerrar.",
-      "dialog": "Izquierda y derecha para cambiar. A confirma. B cancela.",
-      "edit_mode_folder": "Cruceta para elegir la posición. A para colocar. B para salir de la carpeta manteniendo el software seleccionado.",
-      "context_menu": "Arriba y abajo para elegir. A para confirmar. B para cerrar."
+      "edit_mode": "Cruz direccional para elegir la nueva posición. [[Y]] para colocar. [[B]] para cancelar.",
+      "empty_slot": "Cruz direccional para navegar. [[+|Más]] abre el menú principal. [[ZL]] o [[ZR]] para cambiar de página.",
+      "game_blocked": "[[A]] para mostrar el motivo. [[Y]] para mover. [[ZL]] o [[ZR]] para cambiar de página.",
+      "game_launchable": "[[A]] para iniciar. [[X]] para opciones. [[Y]] para mover. [[ZL]] o [[ZR]] para cambiar de página.",
+      "settings": "Arriba y abajo para elegir categoría. [[A]] o derecha para entrar. [[B]] para cerrar.",
+      "themes": "Arriba y abajo para navegar. [[A]] para elegir. [[B]] para cerrar.",
+      "dialog": "Izquierda y derecha para cambiar. [[A]] confirma. [[B]] cancela.",
+      "edit_mode_folder": "Cruceta para elegir la posición. [[A]] para colocar. [[B]] para salir de la carpeta manteniendo el software seleccionado.",
+      "context_menu": "Arriba y abajo para elegir. [[A]] para confirmar. [[B]] para cerrar."
     },
     "settings": {
       "tab_prefix": "Pestaña",
-      "tab_actions": "A o derecha para entrar. Arriba y abajo cambian de pestaña. B cierra.",
+      "tab_actions": "[[A]] o derecha para entrar. Arriba y abajo cambian de pestaña. [[B]] cierra.",
       "list_prefix": "Lista",
-      "list_actions": "Arriba y abajo para elegir. A confirma. B cierra la lista.",
-      "toggle_actions": "A para cambiar. Izquierda vuelve a las pestañas.",
-      "slider_actions": "Izquierda o derecha para ajustar. B vuelve a las pestañas.",
-      "selector_actions": "A o derecha abre la lista. B vuelve a las pestañas.",
-      "checks_actions": "Izquierda y derecha eligen una casilla. A la marca o desmarca.",
-      "action_actions": "A ejecuta la acción. B vuelve a las pestañas.",
-      "action_secondary_actions": "Izquierda y derecha eligen Seleccionar o borrar. A para activar. B para volver a las pestañas.",
-      "companion_actions": "A para activar. Derecha para la lista. B para cerrar."
+      "list_actions": "Arriba y abajo para elegir. [[A]] confirma. [[B]] cierra la lista.",
+      "toggle_actions": "[[A]] para cambiar. Izquierda vuelve a las pestañas.",
+      "slider_actions": "Izquierda o derecha para ajustar. [[B]] vuelve a las pestañas.",
+      "selector_actions": "[[A]] o derecha abre la lista. [[B]] vuelve a las pestañas.",
+      "checks_actions": "Izquierda y derecha eligen una casilla. [[A]] la marca o desmarca.",
+      "action_actions": "[[A]] ejecuta la acción. [[B]] vuelve a las pestañas.",
+      "action_secondary_actions": "Izquierda y derecha eligen Seleccionar o borrar. [[A]] para activar. [[B]] para volver a las pestañas.",
+      "companion_actions": "[[A]] para activar. Derecha para la lista. [[B]] para cerrar."
     },
     "value": {
       "label": "Valor",
@@ -1070,10 +1085,10 @@
     "accessibility": {
       "title": "Lectura de voz",
       "body": "La lectura de voz está disponible en este menú. Puede leer el elemento seleccionado y las acciones disponibles.",
-      "objective": "Pulsa X para activar la lectura de voz para después. Pulsa A para seguir sin ella.",
-      "enabled_announcement": "Lectura de voz activada para después. Pulsa A para continuar.",
+      "objective": "Pulsa [[X]] para activar la lectura de voz para después. Pulsa [[A]] para seguir sin ella.",
+      "enabled_announcement": "Lectura de voz activada para después. Pulsa [[A]] para continuar.",
       "already_enabled_announcement": "La lectura de voz ya está activada para después.",
-      "text_actions": "A para continuar. B para saltar."
+      "text_actions": "[[A]] para continuar. [[B]] para saltar."
     },
     "accessibility_settings": {
       "title": "Ajustes de accesibilidad",
@@ -1100,9 +1115,9 @@
     },
     "confirm": {
       "title": "Confirmar",
-      "body": "El botón A confirma, inicia un juego o abre lo elegido.",
-      "objective": "Pulsa A para validar este paso.",
-      "detected": "Botón A detectado"
+      "body": "El botón [[A]] confirma, inicia un juego o abre lo elegido.",
+      "objective": "Pulsa [[A]] para validar este paso.",
+      "detected": "Botón [[A]] detectado"
     },
     "hints": {
       "enable_voice": "Activar voz",
@@ -1117,7 +1132,7 @@
     "test_label": "Prueba",
     "buttons": {
       "title": "Botones del HOME",
-      "body": "+  Menú: vista, orden, grupos, crear\nX  Opciones · Y  Mover\n-  Orden · mantener: vista\nL  Ajustes rápidos\nR  Grupo · mantener: forma y color\nZL / ZR  Página"
+      "body": "[[+]]  Menú: vista, orden, grupos, crear\n[[X]]  Opciones · [[Y]]  Mover\n[[-]]  Orden · mantener: vista\n[[L]]  Ajustes rápidos\n[[R]]  Grupo · mantener: forma y color\n[[ZL]] / [[ZR]]  Página"
     }
   },
   "text_entry": {
@@ -1127,12 +1142,12 @@
     "chip_flat": "Plano",
     "chip_compact": "Compacto",
     "erase": "Borrar",
-    "field_focus": "Campo de texto. Izquierda y derecha mueven el cursor. L y R seleccionan. Y selecciona todo. A vuelve a las teclas.",
+    "field_focus": "Campo de texto. Izquierda y derecha mueven el cursor. [[L]] y [[R]] seleccionan. [[Y]] selecciona todo. [[A]] vuelve a las teclas.",
     "full": "Longitud máxima alcanzada",
     "layout_compact": "Teclado compacto",
     "layout_full": "Teclado completo",
     "letters": "ABC",
-    "opened": "Teclado en pantalla. Cruz direccional para elegir una tecla, A para escribir, X para borrar, Más para confirmar, B para cancelar.",
+    "opened": "Teclado en pantalla. Cruz direccional para elegir una tecla, [[A]] para escribir, [[X]] para borrar, [[+|Más]] para confirmar, [[B]] para cancelar.",
     "password_hidden": "Contraseña oculta",
     "password_shown": "Contraseña visible",
     "shift": "Mayúsculas",
@@ -1175,7 +1190,7 @@
   "profilelock": {
     "pill_locked": "Jugando como",
     "pill_unlocked": "Preguntar quién juega",
-    "button_hint": "A para cambiar.",
+    "button_hint": "[[A]] para cambiar.",
     "choose": "Cambiar perfil"
   },
   "folder": {
@@ -1206,7 +1221,7 @@
     "create": "Crear carpeta",
     "open": "Abrir",
     "open_title": "Abrir carpeta",
-    "open_hint": "A para abrir. X para las opciones de la carpeta. Y para mover.",
+    "open_hint": "[[A]] para abrir. [[X]] para las opciones de la carpeta. [[Y]] para mover.",
     "options": "Opciones de la carpeta",
     "rename": "Renombrar",
     "rename_title": "Nombre de la carpeta",
@@ -1234,7 +1249,7 @@
     "size": "Cuadrícula de la carpeta",
     "grid_home": "Igual que HOME",
     "style": "Estilo de carpeta",
-    "style_desc": "Las que no tienen uno propio (mantén R sobre una carpeta).",
+    "style_desc": "Las que no tienen uno propio (mantén [[R]] sobre una carpeta).",
     "style_classic": "Clásico",
     "style_simple": "Simple",
     "style_minimal": "Minimalista",
@@ -1255,7 +1270,7 @@
   },
   "musicchip": {
     "open": "Controles de música",
-    "hint": "A para el reproductor de música."
+    "hint": "[[A]] para el reproductor de música."
   },
   "widget": {
     "pin_yours": "Tuyas",
@@ -1268,8 +1283,8 @@
     "pin_picture_desc": "Las tuyas: PNG con fondo transparente, hasta 2048 px, en config/SwitchU/widgets/assets",
     "format_icon": "Icono",
     "format_hero": "Fondo",
-    "launch": "A inicia el juego",
-    "launch_photo_desc": "Apagado: A muestra la foto a pantalla completa",
+    "launch": "[[A]] inicia el juego",
+    "launch_photo_desc": "Apagado: [[A]] muestra la foto a pantalla completa",
     "launch_recent_desc": "Apagado: el widget solo lo muestra",
     "launch_game": "Qué juego inicia",
     "launch_none": "Ninguno todavía",
@@ -1290,8 +1305,8 @@
     "about_storage": "Espacio libre en la consola y la microSD",
     "about_note": "Un texto tuyo, siempre a la vista",
     "about_countdown": "Días que faltan para una fecha",
-    "add_hint": "A: añadirlo a HOME",
-    "use_hint": "A: usarlo así",
+    "add_hint": "[[A]]: añadirlo a HOME",
+    "use_hint": "[[A]]: usarlo así",
     "enter_look": "Derecha: elegir su tamaño y estilo",
     "page": "Página",
     "moved_place": "Ahí no cabe: va al primer hueco libre",
@@ -1301,7 +1316,7 @@
     "edit": "Editar widget",
     "remove": "Quitar",
     "move": "Mover",
-    "move_desc": "Lo mismo que Y sobre el widget",
+    "move_desc": "Lo mismo que [[Y]] sobre el widget",
     "choose": "Elegir",
     "use": "Usar",
     "write": "Escribir",
@@ -1334,7 +1349,7 @@
     "frame_on_desc": "En 3D: se mueve con el stick derecho",
     "frame_color": "Su color",
     "frame_wood": "Madera",
-    "show_in_desc": "Desmarca una y sale de ella. Para que vuelva: aquí, o con + en esa vista.",
+    "show_in_desc": "Desmarca una y sale de ella. Para que vuelva: aquí, o con [[+]] en esa vista.",
     "photo_fill": "Llenar el recuadro",
     "photo_zoom": "Zoom",
     "photo_x": "Izquierda y derecha",
@@ -1344,9 +1359,9 @@
     "pin_one": "Siempre la misma playlist",
     "pin_one_desc": "Elige una de Spotify o de YouTube",
     "pin_all": "Recorrerlas todas",
-    "pin_all_desc": "X sobre el widget pasa a la siguiente",
+    "pin_all_desc": "[[X]] sobre el widget pasa a la siguiente",
     "note_text": "Texto",
-    "note_empty": "A: escribir una nota",
+    "note_empty": "[[A]]: escribir una nota",
     "note_guide": "¿Qué quieres recordar?",
     "countdown_name": "Nombre",
     "countdown_date": "Fecha",
@@ -1361,7 +1376,7 @@
     "profile_points": "puntos",
     "profile_next": "Próxima",
     "random_game": "¿A qué juego?",
-    "random_hint": "A: tirar el dado",
+    "random_hint": "[[A]]: tirar el dado",
     "random_roll": "Tirar el dado",
     "random_ask": "¿Qué tal %s?",
     "random_play": "Jugar",
@@ -1400,8 +1415,8 @@
     "pin_failed_title": "No se pudo reproducir",
     "pin_failed_desc": "Revisa la conexión a internet e inténtalo de nuevo.",
     "playlists_loading": "Cargando tu biblioteca...",
-    "playlists_retry": "X para reintentar",
-    "playlists_a": "A para reproducir",
+    "playlists_retry": "[[X]] para reintentar",
+    "playlists_a": "[[A]] para reproducir",
     "playlists_starting": "Empezando...",
     "next_playlist": "Siguiente playlist",
     "previous_playlist": "Playlist anterior",
@@ -1426,12 +1441,12 @@
   },
   "controller_test": {
     "title": "Prueba de mando",
-    "opened": "Prueba de mando. Incline brevemente un stick para seleccionarlo. Mantenga B un segundo o pulse HOME para cerrar.",
+    "opened": "Prueba de mando. Incline brevemente un stick para seleccionarlo. Mantenga [[B]] un segundo o pulse HOME para cerrar.",
     "joysticks": "Joysticks",
     "buttons": "Botones",
     "touchscreen": "Pantalla táctil",
     "touch_hint": "Toque o haga clic y arrastre aquí",
-    "touch_fullscreen_opened": "Prueba táctil en pantalla completa. Pulse X para volver. Mantenga B un segundo o pulse HOME para cerrar.",
+    "touch_fullscreen_opened": "Prueba táctil en pantalla completa. Pulse [[X]] para volver. Mantenga [[B]] un segundo o pulse HOME para cerrar.",
     "tilt_to_select": "Incline brevemente un stick para seleccionarlo",
     "left_stick": "Stick izquierdo",
     "right_stick": "Stick derecho",
@@ -1498,7 +1513,6 @@
     "title": "Tema automático"
   },
   "lockscreen": {
-    "music_volume": "ZL + stick derecho: Volumen",
     "hint": "Pulsa el mismo botón tres veces.",
     "sunday": "Domingo",
     "monday": "Lunes",
@@ -1507,20 +1521,21 @@
     "thursday": "Jueves",
     "friday": "Viernes",
     "saturday": "Sábado",
-    "press_a": "Pulsa A para desbloquear",
+    "press_a": "Pulsa [[A]] para desbloquear",
     "preview": "Pulsa cualquier botón para cerrar la vista previa.",
     "pw_enter": "Introduce tu contraseña con la cruceta",
-    "pw_make": "Pulsa la cruceta de 4 a 8 veces y luego A",
+    "pw_make": "Pulsa la cruceta de 4 a 8 veces y luego [[A]]",
     "pw_again": "Púlsala otra vez para comprobarla",
     "pw_wrong": "Contraseña incorrecta",
     "pw_mismatch": "No coincide. Créala de nuevo.",
-    "pw_too_short": "Al menos 4 pulsaciones y luego A",
-    "pw_hint": "B Borrar",
-    "pw_hint_make": "A Listo    B Borrar (otra vez para salir)",
-    "pw_hint_stop": "B Borrar (otra vez para salir)",
-    "music_skip": "L/R: Anterior/Siguiente",
-    "music_play": "ZR: Reproducir/Pausa",
-    "music_reconnecting": "Reconectando..."
+    "pw_too_short": "Al menos 4 pulsaciones y luego [[A]]",
+    "pw_hint": "[[B]] Borrar",
+    "pw_hint_make": "[[A]] Listo    [[B]] Borrar (otra vez para salir)",
+    "pw_hint_stop": "[[B]] Borrar (otra vez para salir)",
+    "music_reconnecting": "Reconectando...",
+    "volume": "Volumen",
+    "skip": "Anterior / Siguiente",
+    "unlock": "Desbloquear: 3 veces"
   },
   "switify": {
     "refused": "Spotify no envía el sonido. Reintentando...",
@@ -1528,7 +1543,7 @@
     "not_installed_desc": "Descarga Switify-LilyPad.zip de github.com/cristowo/Switify, extráelo en la raíz de la tarjeta SD y reinicia la consola.",
     "not_running": "Switify no está en ejecución",
     "press_play": "Pulse Reproducir para iniciarlo",
-    "press_a": "Pulse A para iniciarlo",
+    "press_a": "Pulse [[A]] para iniciarlo",
     "starting": "Iniciando Switify...",
     "sign_in": "Inicie sesión con la app de Switify",
     "sign_in_desc": "Abra la app de Switify una vez e inicie sesión en Spotify. El servicio en segundo plano reutiliza esa sesión.",
@@ -1622,7 +1637,7 @@
   },
   "network": {
     "offline": "Sin conexión",
-    "reconnect": "A para reconectar."
+    "reconnect": "[[A]] para reconectar."
   },
   "profile": {
     "ask": "Preguntar siempre",
@@ -1698,13 +1713,13 @@
     "looking_up": "Buscando",
     "send_to": "¿Enviar una solicitud de amistad a",
     "sending": "Enviando tu solicitud de amistad...",
-    "send_hint": "A  Enviar solicitud      B  Cancelar",
+    "send_hint": "[[A]]  Enviar solicitud      [[B]]  Cancelar",
     "sent": "Solicitud de amistad enviada a",
     "sent_more": "Aparecerá en tus amigos cuando la acepte.",
     "bad_code": "Eso no es un código de amigo. Tienen 12 números, como SW-1234-5678-9012.",
     "no_such_code": "Nadie tiene ese código de amigo.",
     "add_failed": "No ha funcionado. Revisa el código y que la consola tenga conexión.",
-    "ok_hint": "A  Aceptar",
+    "ok_hint": "[[A]]  Aceptar",
     "friends_online": "amigos en línea",
     "friends": "Amigos",
     "online_lower": "en línea",
@@ -1796,7 +1811,7 @@
     "finding": "Buscando el juego",
     "asking": "Pidiendo sus imágenes",
     "loading": "Cargando",
-    "slow": "SteamGridDB está tardando. Puedes esperar o salir con B.",
+    "slow": "SteamGridDB está tardando. Puedes esperar o salir con [[B]].",
     "retry": "Reintentar"
   },
   "groups": {
@@ -1814,7 +1829,7 @@
     "delete_desc": "Sus apps siguen en el menú HOME.",
     "empty": "Vacío: agrega apps",
     "full": "Máximo 8",
-    "show_in_desc": "Sin marcar, sale de esa vista (vuelve con + en ella). En sus grupos se ve siempre."
+    "show_in_desc": "Sin marcar, sale de esa vista (vuelve con [[+]] en ella). En sus grupos se ve siempre."
   },
   "launch": {
     "section": "Al iniciar un juego",
@@ -1830,7 +1845,7 @@
     "cards": "Cartuchos",
     "cards_desc": "De los juegos que se ven como cartucho o tarjeta.",
     "boxes": "Cajas",
-    "boxes_desc": "Al abrirse, el cartucho o el disco de dentro hace lo que elegiste en Cartuchos o en Discos. Cuál lleva: en las opciones de cada juego (+), Carátulas.",
+    "boxes_desc": "Al abrirse, el cartucho o el disco de dentro hace lo que elegiste en Cartuchos o en Discos. Cuál lleva: en las opciones de cada juego ([[+]]), Carátulas.",
     "discs": "Discos",
     "close": "Cierre de la pantalla",
     "close_desc": "«Entrar en la caja» y «Por el agujero» traen su propio cierre.",
@@ -1841,5 +1856,23 @@
     "inside_disc": "Un disco",
     "inside_cartridge": "Un cartucho",
     "spin_click": "Gira y clic"
+  },
+  "looks": {
+    "section": "Estilos guardados",
+    "save": "Guardar el actual",
+    "save_desc": "La vista con su distribución, las carátulas, los colores, las carpetas y los fondos.",
+    "full": "Máximo 8: borra uno, o guarda con el nombre de otro para reemplazarlo.",
+    "name": "Nombre del estilo",
+    "default": "Estilo",
+    "use": "Usar",
+    "unsaved": "Como tienes ahora el menú principal no está guardado y se perderá.",
+    "replace": "¿Reemplazar este estilo?",
+    "delete": "¿Borrar este estilo?"
+  },
+  "buttons": {
+    "circle": "Círculo",
+    "cross": "Equis",
+    "triangle": "Triángulo",
+    "square": "Cuadrado"
   }
 }

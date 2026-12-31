@@ -1,4 +1,5 @@
 #include "ControllerTestScreen.hpp"
+#include "core/PadLook.hpp"
 #include <nxui/core/I18n.hpp>
 #include <nxui/core/Renderer.hpp>
 #include <algorithm>
@@ -358,10 +359,13 @@ void ControllerTestScreen::drawButtonsPanel(nxui::Renderer& ren, const nxui::Rec
         ren.drawRoundedRectOutline(cell, (held ? m_theme->textPrimary : m_theme->panelBorder)
                                          .withAlpha((held ? 0.62f : 0.30f) * alpha), 13.f, 1.f);
         constexpr float kLabelScale = 0.68f;
-        nxui::Vec2 sz = m_smallFont->measure(buttons[i].label);
+        const std::string_view key = buttons[i].button == nxui::Button::Minus ? "-" : buttons[i].label;
+        const std::string other = switchu::pads::name(key, switchu::pads::g_look);
+        const std::string label = other.empty() ? buttons[i].label : other;
+        nxui::Vec2 sz = m_smallFont->measure(label);
         const float labelW = sz.x * kLabelScale;
         const float labelH = sz.y * kLabelScale;
-        ren.drawText(buttons[i].label,
+        ren.drawText(label,
                      {cell.x + (cell.width - labelW) * 0.5f,
                       cell.y + (cell.height - labelH) * 0.5f},
                      m_smallFont,

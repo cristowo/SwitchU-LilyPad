@@ -91,7 +91,7 @@ bool IconGrid::isDynamicLineScrolling() const {
 float IconGrid::lineItemSpacing() const {
     // Drag/flick: blend focus + side steps so stick travel matches the shelf.
     const RowTile tile = rowTile(m_rowShape);
-    return tile.stepFocus * 0.45f + tile.stepSide * 0.55f;
+    return (tile.stepFocus * 0.45f + tile.stepSide * 0.55f) * m_frame.steps;
 }
 
 float IconGrid::lineShelfCenterY() const {
@@ -100,7 +100,7 @@ float IconGrid::lineShelfCenterY() const {
 
 float IconGrid::lineFocusedTileHeight() const {
     const RowTile tile = rowTile(m_rowShape);
-    return tile.height * tile.scaleFocus;
+    return tile.height * tile.scaleFocus * m_frame.size;
 }
 
 float IconGrid::lineCarouselOffsetX(float d) const {
@@ -114,7 +114,7 @@ float IconGrid::lineCarouselOffsetX(float d) const {
     rem -= take0;
     if (rem > 0.f)
         x += rem * tile.stepSide;
-    return sign * x;
+    return sign * x * m_frame.steps;
 }
 
 void IconGrid::setLoops(bool loops) {
@@ -126,13 +126,48 @@ void IconGrid::setLoops(bool loops) {
     layoutLine();
 }
 
+void IconGrid::setRowPlace(RowPlace place, float top, float size) {
+    if (m_rowPlace == place && m_frame.top == top && m_rowSize == size) return;
+    const bool turned = switchu::row::sideOf(m_rowPlace) != switchu::row::sideOf(place);
+    m_rowPlace = place;
+    m_rowSize = size;
+    m_frame = switchu::row::frameOf(place, m_rowShape, top, size);
+    m_lineLayoutCacheCount = -1;
+    if (turned && m_layoutMode == AppLayoutMode::DynamicLine && !m_allIcons.empty())
+        layoutLine(); // which way the next one is
+}
+
+bool IconGrid::outOfRow(const nxui::Rect& rect, float distance, float opacity) const {
+    if (m_rowPlace == RowPlace::Middle) return distance > 4.5f;
+    constexpr float kShade = 40.f; // its shadow, and the back of a turned one
+    return opacity <= 0.f || rect.right() < -kShade || rect.x > switchu::row::kWidth + kShade;
+}
+
+float IconGrid::rowAnchor() const {
+    const int count = static_cast<int>(m_allIcons.size());
+    if (m_frame.side == 0 || count == 0) return switchu::row::kWidth * 0.5f;
+    const float at = m_lineScrollOffset.value(), before = std::floor(at);
+    const auto anchor = [&](int index) {
+        const int real = rowCloses() ? switchu::loop::wrap(index, count) : std::clamp(index, 0, count - 1);
+        return switchu::row::anchorOf(m_frame, rowTileOf(*m_allIcons[static_cast<std::size_t>(real)]));
+    };
+    const float first = anchor(static_cast<int>(before));
+    return at == before ? first : first + (anchor(static_cast<int>(before) + 1) - first) * (at - before);
+}
+
+// With the others at one side only, more are seen ahead than behind.
+float IconGrid::rowSearch() const {
+    return m_frame.side ? m_lineScrollOffset.target() + rowLead() : m_lineScrollOffset.value();
+}
+
 bool IconGrid::rowCloses() const {
     return m_loops && static_cast<int>(m_allIcons.size()) >= switchu::loop::kMinRow;
 }
 
 float IconGrid::rowOffsetTo(int index) const {
     const float d = static_cast<float>(index) - m_lineScrollOffset.value();
-    return rowCloses() ? switchu::loop::shortest(d, static_cast<int>(m_allIcons.size())) : d;
+    const float lead = static_cast<float>(rowLead());
+    return rowCloses() ? switchu::loop::shortest(d - lead, static_cast<int>(m_allIcons.size())) + lead : d;
 }
 
 int IconGrid::rowIndex(int index) const {
@@ -159,6 +194,8 @@ void IconGrid::dragLineToTouchDelta(float touchDeltaX) {
         return;
     const float spacing = std::max(1.f, lineItemSpacing());
     // Finger right → earlier titles (offset decreases); left → later titles.
+    // With the next ones at the left, the other way.
+    if (m_frame.side < 0) touchDeltaX = -touchDeltaX;
     const float maxIdx = std::max(0.f, static_cast<float>(m_allIcons.size()) - 1.f);
     const float wanted = m_lineDragStartOffset - touchDeltaX / spacing;
     const float offset = rowCloses() ? wanted : std::clamp(wanted, 0.f, maxIdx);
@@ -460,6 +497,7 @@ void IconGrid::layoutLine() {
         }
         if (left < 0) left = last; // endless
         if (right < 0) right = first;
+        if (m_frame.side < 0) std::swap(left, right);
         // Dead-end at the strip ends (self). nullptr would fall through to
         // spatial nav and yank focus into the left/right sidebar chrome.
         icon->setCustomNavigation(nxui::FocusDirection::LEFT,
@@ -598,7 +636,7 @@ float IconGrid::cartridgeTurn(int index) const {
     if (!isSolid(*m_allIcons[(std::size_t)index])) return 0.f;
     const float row = rowAmount();
     const float d = rowOffsetTo(index);
-    return -std::clamp(d, -1.f, 1.f) * kCartridgeTurn * row;
+    return -std::clamp(d, -1.f, 1.f) * kCartridgeTurn * row * (m_frame.side < 0 ? -1.f : 1.f);
 }
 
 void IconGrid::leanFocused(const nxui::Vec2& angles, bool swings) {
@@ -624,6 +662,15 @@ nxui::Silhouette IconGrid::contourOf(GlossyIcon& tile, const nxui::Rect& body, f
 nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
                                      float* outOpacity,
                                      float* outDistance) const {
+    if (m_rowPlace != RowPlace::Middle && index >= 0 && index < (int)m_allIcons.size()) {
+        const float d = rowOffsetTo(index);
+        const auto spot = switchu::row::spotOf(m_frame, rowTile(m_rowShape),
+                                               rowTileOf(*m_allIcons[(std::size_t)index]), d, rowAnchor());
+        if (outScale) *outScale = spot.scale;
+        if (outOpacity) *outOpacity = spot.alpha;
+        if (outDistance) *outDistance = std::abs(d);
+        return {spot.x, spot.y, spot.w, spot.h};
+    }
     const float centerX = m_rect.x + m_rect.width * 0.5f;
     // Logos on: sit in the lower half so the logo band stays clear. Logos off:
     // true mid-band so tiles/posters feel centered (HOME + folders).
@@ -661,7 +708,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
             a = 0.88f;
         } else {
             s = sFar;
-            a = std::max(0.0f, 0.88f - (absD - 2.0f) * 1.6f);
+            a = std::clamp(0.88f - (absD * m_frame.steps - 2.0f) * 1.6f, 0.f, 0.88f); // closer, more are seen
         }
     } else {
         if (absD <= 2.0f) {
@@ -677,6 +724,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
     if (icon && isSolid(*icon)) // only the last ones, at the edge, fade
         a = std::min(1.f, a / 0.62f);
 
+    s *= m_frame.size;
     const float w = tile.width * s;
     const float h = tile.height * s;
     float centerY = lineCenterY;
@@ -749,7 +797,7 @@ bool IconGrid::focusGlobalIndex(int idx, bool instant, float durationSec, int di
         else {
             const float dur = durationSec > 0.f ? durationSec : kLineScrollDuration;
             m_lineScrollOffset.set(rowCloses()
-                ? switchu::loop::place(idx, m_lineScrollOffset.value(), (int)m_allIcons.size(), dir)
+                ? switchu::loop::place(idx, dir ? m_lineScrollOffset.value() : rowSearch(), (int)m_allIcons.size(), dir)
                 : static_cast<float>(idx), dur, nxui::Easing::outCubic);
         }
         return true;
@@ -808,6 +856,7 @@ std::vector<GlossyIcon*> IconGrid::pageIcons() const {
     if (m_layoutMode == AppLayoutMode::DynamicLine) {
         int cur = focusedGlobalIndex();
         int center = cur >= 0 ? cur : 0;
+        center += switchu::row::shiftOf(4, rowLead());
         int start = std::max(0, center - 4);
         int end = std::min((int)m_allIcons.size(), center + 5);
         for (int i = start; i < end; ++i)
@@ -823,8 +872,9 @@ std::vector<GlossyIcon*> IconGrid::pageIcons() const {
 int IconGrid::hitTest(float screenX, float screenY) const {
     if (m_layoutMode == AppLayoutMode::DynamicLine) {
         for (int i = 0; i < (int)m_allIcons.size(); ++i) {
-            nxui::Rect r = dynamicIconRect(i);
-            if (r.contains(screenX, screenY))
+            float opacity = 1.f;
+            nxui::Rect r = dynamicIconRect(i, nullptr, &opacity);
+            if ((opacity > 0.f || m_rowPlace == RowPlace::Middle) && r.contains(screenX, screenY))
                 return i;
         }
         return -1;
@@ -1097,7 +1147,7 @@ void IconGrid::onUpdate(float dt) {
             const float off = target - static_cast<float>(cur);
             if (std::abs(closes ? switchu::loop::shortest(off, count) : off) > 0.001f)
                 m_lineScrollOffset.set(closes
-                    ? switchu::loop::place(cur, m_lineScrollOffset.value(), count)
+                    ? switchu::loop::place(cur, rowSearch(), count)
                     : static_cast<float>(cur), kLineScrollDuration, nxui::Easing::outCubic);
             else if (closes && std::abs(off) > 0.001f
                      && std::abs(m_lineScrollOffset.value() - target) < 0.0005f)
@@ -1242,7 +1292,7 @@ void IconGrid::renderDynamicLine(nxui::Renderer& ren) {
         float a = 1.f;
         float absD = 0.f;
         const nxui::Rect r = dynamicIconRect(i, &s, &a, &absD);
-        if (absD > 4.5f && i != focusedIndex) continue;
+        if (outOfRow(r, absD, a) && i != focusedIndex) continue;
         const float d = r.center().x - m_rect.center().x;
         candidates.push_back({i, absD, d, s, a, r});
     }
@@ -1280,10 +1330,10 @@ void IconGrid::renderLayoutMorph(nxui::Renderer& ren) {
     candidates.reserve(m_allIcons.size());
     for (int i = 0; i < (int)m_allIcons.size(); ++i) {
         if (!m_allIcons[i]) continue;
-        float absD = 0.f;
-        dynamicIconRect(i, nullptr, nullptr, &absD);
+        float a = 1.f, absD = 0.f;
+        const nxui::Rect r = dynamicIconRect(i, nullptr, &a, &absD);
         const bool inGrid = i >= gridStart && i < gridEnd;
-        if (!inGrid && absD > 4.5f) continue;
+        if (!inGrid && outOfRow(r, absD, a)) continue;
         if (emptyUnseen(*m_allIcons[i])) continue;
         candidates.push_back({i, absD});
     }

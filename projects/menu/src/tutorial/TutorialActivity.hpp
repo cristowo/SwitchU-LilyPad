@@ -98,4 +98,5 @@ private:
     bool m_navUpDown = false;
     int m_navGridIndex = 0;
     bool m_accessibilityEnabled = true;
+    int m_buttonLook = 0; // AppConfig::buttonLook
 };

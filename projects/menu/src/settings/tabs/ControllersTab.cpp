@@ -83,6 +83,22 @@ SettingsScreen::Tab settings::tabs::ControllersTab::build(SettingsScreen& screen
 
     {
         SettingItem it;
+        it.label = i18n.tr("settings.controllers.button_look", "Buttons on screen");
+        it.description = i18n.tr("settings.controllers.button_look_desc",
+            "Automatic: those of the controller in use. By cable it may not be known: choose it here.");
+        it.type = ItemType::Selector;
+        it.options = {i18n.tr("settings.controllers.look_auto", "Automatic"), "Switch", "PlayStation", "Xbox"};
+        it.intVal = std::clamp(screen.m_buttonLook, 0, 3);
+        it.onChange = [&screen](SettingItem& self) {
+            screen.m_buttonLook = self.intVal;
+            if (screen.m_buttonLookCb)
+                screen.m_buttonLookCb(self.intVal);
+        };
+        t.items.push_back(std::move(it));
+    }
+
+    {
+        SettingItem it;
         it.label = i18n.tr("tutorial.buttons.title", "HOME buttons");
         it.buttonLabel = i18n.tr("button.open", "Open");
         it.description = i18n.tr("settings.controllers.home_buttons_desc", "What each button does on HOME.");

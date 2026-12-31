@@ -2,6 +2,7 @@
 #include <algorithm>
 #include "core/AppLayoutMode.hpp"
 #include "core/HomeOrientation.hpp"
+#include "core/RowPlace.hpp"
 #include "widgets/LaunchMotion.hpp"
 #include <array>
 #include <cstdint>
@@ -21,7 +22,64 @@ inline constexpr int kMusicSourceAll = 7;
 // Writes `text` beside `path` and swaps it in; the outgoing file becomes `backup`.
 bool writeFileSwapped(const char* path, const char* backup, const std::string& text);
 
-struct AppConfig {
+// How the player has HOME: the covers with their shape and colours, what each game
+// has of its own, how each view is laid out, and the folders. One can be kept with a name.
+struct HomeLook {
+    RowShape rowShape = RowShape::Tall; // of the one-row view
+    // The colour of each shell (kShellOwnColor and those after it).
+    std::array<int, kRowShapes> shellColors = [] {
+        std::array<int, kRowShapes> own;
+        own.fill(kShellOwnColor);
+        return own;
+    }();
+    // RowShape::Mixed: the shell a game has, and the games with another or a colour of their own.
+    RowShape usualShell = RowShape::Cartridge;
+    struct GameShell {
+        RowShape shell = RowShape::Cartridge;
+        int color = kShellSameColor;
+        bool operator==(const GameShell&) const = default;
+    };
+    std::map<std::uint64_t, GameShell> gameShells;
+    GameShell shellOf(std::uint64_t titleId) const {
+        const auto own = gameShells.find(titleId);
+        return own != gameShells.end() ? own->second : GameShell{usualShell, kShellSameColor};
+    }
+    BoxInside usualInside = BoxInside::Cartridge; // what a box has inside,
+    std::map<std::uint64_t, BoxInside> boxInside; // and the games with the other one
+    int rowSize = 100; // %, of a row where all are the same
+    RowPlace rowPlace = RowPlace::Middle; // where the chosen game is on the row
+    bool rowPlayTime = false; // how long it was played, with its name
+    bool rowSidesLow = false; // one row: the sides below the focused one, as with the logo
+    // One-row view's side buttons (switchu::sidebar::StripRow / StripAlign).
+    int homeStripRow = 0;
+    int homeStripAlign = 0;
+    int gridColumns = 5;
+    int gridRows = 3;
+    int cartridgeColumns = 6; // the shelves have their own
+    int cartridgeRows = 4;
+    // Everything with a colour takes the theme's (switchu::tones); those chosen wait.
+    bool themeColors = false;
+    // Colour HOME chrome icons follow single-row hero light/dark chrome when on
+    // (Theme > Options). Default on — matches pre-PoloNX enjoyment.
+    bool iconContrastAdapt = true;
+    // Where the game's artwork is the background, and its logo on the row.
+    bool steamGridDbShowInGrid = true;
+    bool steamGridDbShowInDynamicLine = true;
+    bool steamGridDbShowInFolders = true;
+    bool steamGridDbShowLogoInDynamicLine = true;
+    // See switchu::folders::kFolderStyle*. Applies to every folder tile.
+    int folderStyle = 0;
+    // First-game icon overlay. Ignored by Classic (the mosaic is the cover).
+    bool folderShowCover = false;
+    // Card case only: an open folder is the case, open, on its grid; and the
+    // borders of its games there (folderShell()).
+    bool folderCaseOpen = true;
+    int folderCaseShell = 1;
+    bool operator==(const HomeLook&) const = default;
+};
+struct SavedLook { std::string name; HomeLook look; HomeView view = HomeView::Grid; };
+
+struct AppConfig : HomeLook {
     bool  musicEnabled = true;
     float musicVolume  = 0.4f;
     // 0 = songs on the SD card, 1 = Spotify through Switify.
@@ -38,10 +96,6 @@ struct AppConfig {
     bool  musicShuffle = false;
     int   musicRepeatMode = 1; // MusicRepeatMode::All
     std::vector<std::string> musicPlaylistOrder;
-    int   gridColumns  = 5;
-    int   gridRows     = 3;
-    int   cartridgeColumns = 6; // the shelves have their own
-    int   cartridgeRows    = 4;
     AppLayoutMode appLayoutMode = AppLayoutMode::Grid;
     // Flip-Grip / TATE: NWindow transform for HOME (UI stays 1280x720).
     HomeOrientation homeOrientation = HomeOrientation::Landscape0;
@@ -59,7 +113,6 @@ struct AppConfig {
     // 4 = fall in.
     int pageTransitionMode = 0;
     bool endlessScroll = false; // after the last page or game, the first
-    bool rowSidesLow = false; // one row: the sides below the focused one, as with the logo
     std::string uiLanguageOverride = "auto";
     std::string soundPreset = "wiiu";
     bool  defaultProfileEnabled = false;
@@ -120,33 +173,19 @@ struct AppConfig {
     std::string lockPicturePath;
     // R3 "Info" toggle: show/hide the controller-button legend (Info stays).
     bool  actionHintsVisible = true;
+    bool  lockHintsVisible = true; // the same, on the lock screen
+    // Whose buttons are shown: 0 the controller in use, 1 Switch, 2 PlayStation, 3 Xbox.
+    int   buttonLook = 0;
     // HOME page chevrons beside the grid. ZL/ZR and swipe still page when off;
     // the add-page (+) and delete-page affordances stay visible.
     bool  showPageArrows = true;
-    // One-row view's side buttons (switchu::sidebar::StripRow / StripAlign).
-    int   homeStripRow = 0;
-    int   homeStripAlign = 0;
-    // One-row view's covers. Themes -> Interface.
-    RowShape rowShape = RowShape::Tall;
-    // The colour of each shell (kShellOwnColor and those after it).
-    std::array<int, kRowShapes> shellColors = [] {
-        std::array<int, kRowShapes> own;
-        own.fill(kShellOwnColor);
-        return own;
-    }();
-    // Everything with a colour takes the theme's (switchu::tones); those chosen wait.
-    bool themeColors = false;
+    static constexpr std::size_t kMaxLooks = 8;
+    std::vector<SavedLook> looks;
     // The player's own, of the palette: free ones (FolderPalette.hpp).
     std::vector<int> myColors;
-    // RowShape::Mixed: the shell a game has, and the games with another or a colour of their own.
-    RowShape usualShell = RowShape::Cartridge;
-    struct GameShell { RowShape shell = RowShape::Cartridge; int color = kShellSameColor; };
-    std::map<std::uint64_t, GameShell> gameShells;
     // How a game in a shell leaves as it starts, by LaunchKind, and how the screen closes.
     std::array<LaunchMotion, kLaunchKinds> launchMotions{LaunchMotion::Fall, LaunchMotion::Open, LaunchMotion::Fall};
     LaunchClose launchClose = LaunchClose::Circle;
-    BoxInside usualInside = BoxInside::Cartridge; // what a box has inside,
-    std::map<std::uint64_t, BoxInside> boxInside; // and the games with the other one
     // Theme Shop → Interface: wrap newly installed titles as 3DS-style gifts.
     // On by default; only titles seen after the first catalog seed are wrapped.
     bool  giftWrapNewInstalls = true;
@@ -158,13 +197,6 @@ struct AppConfig {
     bool  accessibilitySpeakPosition = true;
     int   accessibilitySpeechRate = 190;
     bool  steamGridDbEnabled = true;
-    // Sub-toggles used when steamGridDbEnabled is on. Defaults keep prior
-    // behaviour (artwork everywhere the focused title allows).
-    bool  steamGridDbShowInGrid = true;
-    bool  steamGridDbShowInDynamicLine = true;
-    bool  steamGridDbShowInFolders = true;
-    // Logo overlay above / beside the single-row carousel.
-    bool  steamGridDbShowLogoInDynamicLine = true;
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.
@@ -186,9 +218,6 @@ struct AppConfig {
     int sortMode = 0;
     // A-Z / Recent also reorder applications that use a larger tile size.
     bool sortLargeTiles = true;
-    // Colour HOME chrome icons follow single-row hero light/dark chrome when on
-    // (Theme > Options). Default on — matches pre-PoloNX enjoyment.
-    bool iconContrastAdapt = true;
     // Battery Saver = user-forced lite HOME path (same reclaim as Frame Tap
     // coexistence). Quick Settings + Theme Shop → Interface, synced.
     bool batterySaver = false;
@@ -259,14 +288,6 @@ struct AppConfig {
     // HOME sidebar glyph pack under romfs:/icons/<id>/.
     // Missing files fall back to the "default" pack.
     std::string iconPack = "default";
-    // See switchu::folders::kFolderStyle*. Applies to every folder tile.
-    int folderStyle = 0;
-    // First-game icon overlay. Ignored by Classic (the mosaic is the cover).
-    bool folderShowCover = false;
-    // Card case only: an open folder is the case, open, on its grid; and the
-    // borders of its games there (folderShell()).
-    bool folderCaseOpen = true;
-    int  folderCaseShell = 1;
     // Layout when opening a folder: 0 = Auto (keep current), 1 = Grid,
     // 2 = Single-row. Does not change the HOME layout preference on its own.
     int folderDefaultView = 0;

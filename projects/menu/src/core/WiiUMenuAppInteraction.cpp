@@ -690,7 +690,7 @@ void WiiUMenuApp::bindEditActions(GlossyIcon* icon) {
                 if (auto* cur = m_grid->focusManager().current()) {
                     focusManager().setFocus(cur);
                     if (isEditableIcon(cur))
-                        m_titlePill->setText(static_cast<GlossyIcon*>(cur)->title());
+                        showTileTitle(*static_cast<GlossyIcon*>(cur));
                 }
                 updateCursor();
             }
@@ -769,8 +769,7 @@ void WiiUMenuApp::exitEditMode() {
     auto* cur = focusManager().current();
     if (isEditableIcon(cur)) {
         auto* icon = static_cast<GlossyIcon*>(cur);
-        m_titlePill->setText(icon->title());
-        m_titlePill->setVisible(true);
+        showTileTitle(*icon);
     } else {
         m_titlePill->hideAnimated();
     }
@@ -1165,6 +1164,10 @@ bool WiiUMenuApp::moveFocusedIcon(nxui::FocusDirection dir) {
         return false;
 
     if (m_grid->isDynamicLine()) {
+        if (m_grid->rowFrame().side < 0) { // the next ones are at the left
+            if (dir == nxui::FocusDirection::LEFT) dir = nxui::FocusDirection::RIGHT;
+            else if (dir == nxui::FocusDirection::RIGHT) dir = nxui::FocusDirection::LEFT;
+        }
         int target = from;
         if (dir == nxui::FocusDirection::LEFT)
             --target;
@@ -1338,13 +1341,7 @@ void WiiUMenuApp::wireFocusCallback() {
                 m_titlePill->hideAnimated();
                 return;
             }
-#ifdef SWITCHU_MENU
-            if (m_launcher.isAppSuspended(icon->titleId())) {
-                m_titlePill->setText(icon->title());
-            } else
-#endif
-            m_titlePill->setText(icon->title());
-            m_titlePill->setVisible(true);
+            showTileTitle(*icon);
         } else if (cur) {
             if (m_editMode)
                 exitEditMode();
@@ -1398,7 +1395,7 @@ void WiiUMenuApp::wireFocusCallback() {
         if (cur->tag() == "glossy_icon") {
             auto* icon = static_cast<GlossyIcon*>(cur);
             if (icon->titleId() != 0)
-                m_titlePill->setText(icon->title());
+                showTileTitle(*icon);
         }
     }
 }
@@ -1485,8 +1482,7 @@ void WiiUMenuApp::markSuspendedIcon(uint64_t titleId) {
         focusTitle(titleId);
 
     if (auto* cur = m_grid ? m_grid->focusManager().current() : nullptr) {
-        auto* icon = static_cast<GlossyIcon*>(cur);
-        m_titlePill->setText(icon->title());
+        showTileTitle(*static_cast<GlossyIcon*>(cur));
     }
 }
 

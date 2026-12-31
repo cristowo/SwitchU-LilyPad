@@ -196,6 +196,7 @@ public:
         m_accessibilityVoiceEnabled = enabled;
     }
     void refreshTranslations();
+    void refreshSoon() { m_deferredRefresh = true; } // the same, from one of its own rows
     ScreenMode screenMode() const { return m_mode; }
 
     enum class ItemType {

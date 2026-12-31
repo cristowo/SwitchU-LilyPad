@@ -12,6 +12,7 @@
 // until one from another tab starts.
 #include "QuickSettingsOverlay.hpp"
 #include "WidgetFace.hpp"
+#include "core/PadLook.hpp"
 #include "icons/PackGlyphs.hpp"
 #include "MaterialIcon.hpp"
 
@@ -490,7 +491,7 @@ void QuickSettingsOverlay::playerActivate() {
 void QuickSettingsOverlay::drawButtonGlyph(nxui::Renderer& ren, std::uint32_t glyph, nxui::Vec2 c,
                                            float scale, const nxui::Color& color) const {
     if (!m_buttonFont) return;
-    const std::string text = switchu::material::utf8(glyph);
+    const std::string text = switchu::material::utf8(switchu::pads::glyph(glyph));
     const nxui::Vec2 size = m_buttonFont->measure(text);
     ren.drawText(text, {c.x - size.x * scale * 0.5f, c.y - size.y * scale * 0.5f}, m_buttonFont, color, scale);
 }

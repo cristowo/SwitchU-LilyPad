@@ -28,7 +28,7 @@
     "not_installed_desc": "Töltsd le a Switify-LilyPad.zip fájlt innen: github.com/cristowo/Switify, csomagold ki az SD-kártya gyökerébe, és indítsd újra a konzolt.",
     "not_running": "A Switify nem fut",
     "nothing": "Nem szól semmi",
-    "press_a": "Indítás az A gombbal",
+    "press_a": "Indítás az [[A]] gombbal",
     "press_play": "Indítás a Lejátszással",
     "queue": "Várólista",
     "search": "Keresés...",
@@ -50,7 +50,6 @@
     "signin": "Bejelentkezés"
   },
   "lockscreen": {
-    "music_volume": "ZL + jobb kar: hangerő",
     "sunday": "Vasárnap",
     "monday": "Hétfő",
     "tuesday": "Kedd",
@@ -59,20 +58,21 @@
     "friday": "Péntek",
     "saturday": "Szombat",
     "hint": "Nyomd meg háromszor ugyanazt a gombot.",
-    "music_play": "ZR: Lejátszás/Szünet",
     "music_reconnecting": "Újracsatlakozás...",
-    "music_skip": "L/R: Előző/Következő",
-    "press_a": "Feloldás az A gombbal",
+    "press_a": "Feloldás az [[A]] gombbal",
     "preview": "Az előnézet bezárása bármely gombbal.",
     "pw_again": "Add meg még egyszer ellenőrzésül",
     "pw_enter": "Add meg a jelszavad az iránygombokkal",
-    "pw_hint": "B Törlés",
-    "pw_hint_make": "A Kész    B Törlés (újra: kilépés)",
-    "pw_hint_stop": "B Törlés (újra: kilépés)",
-    "pw_make": "Nyomj 4–8 iránygombot, majd A",
+    "pw_hint": "[[B]] Törlés",
+    "pw_hint_make": "[[A]] Kész    [[B]] Törlés (újra: kilépés)",
+    "pw_hint_stop": "[[B]] Törlés (újra: kilépés)",
+    "pw_make": "Nyomj 4–8 iránygombot, majd [[A]]",
     "pw_mismatch": "Nem egyezett. Add meg újra.",
-    "pw_too_short": "Legalább 4 gombnyomás, majd A",
-    "pw_wrong": "Hibás jelszó"
+    "pw_too_short": "Legalább 4 gombnyomás, majd [[A]]",
+    "pw_wrong": "Hibás jelszó",
+    "volume": "Hangerő",
+    "skip": "Előző / Következő",
+    "unlock": "Feloldás: 3-szor"
   },
   "calendar": {
     "day_month_year": "%y. %m %d.",
@@ -131,38 +131,38 @@
       "music": "zene"
     },
     "hints": {
-      "open": "A: megnyitás.",
-      "grid_empty": "+: HOME menü. A: a mappából áthelyezett szoftver elhelyezése.",
-      "game_launchable": "A: indítás. X: beállítások. Y: áthelyezés. ZL/ZR: lapozás.",
-      "game_blocked": "A: a tiltás okának megtekintése. X: beállítások.",
-      "widget": "X: widgetbeállítások. Y: áthelyezés. −: nézetváltás.",
-      "gift": "A: kicsomagolás. X: ajándék beállításai.",
-      "playlists_widget": "A: lejátszási lista indítása. X: következő vagy előző lista és widget beállításai. Y: mozgatás.",
-      "now_playing_widget": "A: lejátszás vagy szünet. X: következő, előző, zeneforrás és widget beállításai. Y: mozgatás."
+      "open": "[[A]]: megnyitás.",
+      "grid_empty": "[[+]]: HOME menü. [[A]]: a mappából áthelyezett szoftver elhelyezése.",
+      "game_launchable": "[[A]]: indítás. [[X]]: beállítások. [[Y]]: áthelyezés. [[ZL]]/[[ZR]]: lapozás.",
+      "game_blocked": "[[A]]: a tiltás okának megtekintése. [[X]]: beállítások.",
+      "widget": "[[X]]: widgetbeállítások. [[Y]]: áthelyezés. [[-|−]]: nézetváltás.",
+      "gift": "[[A]]: kicsomagolás. [[X]]: ajándék beállításai.",
+      "playlists_widget": "[[A]]: lejátszási lista indítása. [[X]]: következő vagy előző lista és widget beállításai. [[Y]]: mozgatás.",
+      "now_playing_widget": "[[A]]: lejátszás vagy szünet. [[X]]: következő, előző, zeneforrás és widget beállításai. [[Y]]: mozgatás."
     },
     "actions": {
-      "edit_mode": "Iránygombok: új hely kiválasztása. A: elhelyezés vagy mappa megnyitása. B: mégse.",
-      "edit_mode_folder": "Iránygombok: hely kiválasztása. A: elhelyezés. B: kilépés a mappából a kijelölés megtartásával.",
-      "empty_slot": "Iránygombok: navigálás. +: HOME menü. ZL/ZR: lapozás.",
-      "game_blocked": "A: ok megtekintése. X: beállítások. Y: áthelyezés. ZL/ZR: lapozás.",
-      "game_launchable": "A: indítás. X: beállítások. Y: áthelyezés. ZL/ZR: lapozás.",
-      "settings": "Fel/le: kategóriaválasztás. A vagy jobbra: megnyitás. B: bezárás.",
-      "themes": "Fel/le: navigálás. A: kiválasztás. B: bezárás.",
-      "dialog": "Balra/jobbra: választás. A: megerősítés. B: mégse.",
-      "context_menu": "Fel/le: választás. A: megerősítés. B: bezárás."
+      "edit_mode": "Iránygombok: új hely kiválasztása. [[A]]: elhelyezés vagy mappa megnyitása. [[B]]: mégse.",
+      "edit_mode_folder": "Iránygombok: hely kiválasztása. [[A]]: elhelyezés. [[B]]: kilépés a mappából a kijelölés megtartásával.",
+      "empty_slot": "Iránygombok: navigálás. [[+]]: HOME menü. [[ZL]]/[[ZR]]: lapozás.",
+      "game_blocked": "[[A]]: ok megtekintése. [[X]]: beállítások. [[Y]]: áthelyezés. [[ZL]]/[[ZR]]: lapozás.",
+      "game_launchable": "[[A]]: indítás. [[X]]: beállítások. [[Y]]: áthelyezés. [[ZL]]/[[ZR]]: lapozás.",
+      "settings": "Fel/le: kategóriaválasztás. [[A]] vagy jobbra: megnyitás. [[B]]: bezárás.",
+      "themes": "Fel/le: navigálás. [[A]]: kiválasztás. [[B]]: bezárás.",
+      "dialog": "Balra/jobbra: választás. [[A]]: megerősítés. [[B]]: mégse.",
+      "context_menu": "Fel/le: választás. [[A]]: megerősítés. [[B]]: bezárás."
     },
     "settings": {
       "tab_prefix": "Lap",
-      "tab_actions": "A vagy jobbra: belépés. Fel/le: lapváltás. B: bezárás.",
+      "tab_actions": "[[A]] vagy jobbra: belépés. Fel/le: lapváltás. [[B]]: bezárás.",
       "list_prefix": "Lista",
-      "list_actions": "Fel/le: választás. A: megerősítés. B: lista bezárása.",
-      "toggle_actions": "A: módosítás. Balra: vissza a lapokhoz.",
-      "slider_actions": "Balra/jobbra: beállítás. B: vissza a lapokhoz.",
-      "selector_actions": "A vagy jobbra: lista megnyitása. B: vissza a lapokhoz.",
-      "action_actions": "A: művelet indítása. B: vissza a lapokhoz.",
-      "action_secondary_actions": "Balra/jobbra: kiválasztás vagy törlés. A: aktiválás. B: vissza a lapokhoz.",
-      "companion_actions": "A: aktiválás. Jobbra: lista. B: bezárás.",
-      "checks_actions": "Balra és jobbra: négyzet választása. A: bejelölés vagy törlés."
+      "list_actions": "Fel/le: választás. [[A]]: megerősítés. [[B]]: lista bezárása.",
+      "toggle_actions": "[[A]]: módosítás. Balra: vissza a lapokhoz.",
+      "slider_actions": "Balra/jobbra: beállítás. [[B]]: vissza a lapokhoz.",
+      "selector_actions": "[[A]] vagy jobbra: lista megnyitása. [[B]]: vissza a lapokhoz.",
+      "action_actions": "[[A]]: művelet indítása. [[B]]: vissza a lapokhoz.",
+      "action_secondary_actions": "Balra/jobbra: kiválasztás vagy törlés. [[A]]: aktiválás. [[B]]: vissza a lapokhoz.",
+      "companion_actions": "[[A]]: aktiválás. Jobbra: lista. [[B]]: bezárás.",
+      "checks_actions": "Balra és jobbra: négyzet választása. [[A]]: bejelölés vagy törlés."
     },
     "value": {
       "label": "Érték",
@@ -189,10 +189,10 @@
     "accessibility": {
       "title": "Hangos útmutatás",
       "body": "Ehhez a menühöz hangos útmutatás is elérhető. Felolvassa a kijelölt elemet és a lehetséges műveleteket.",
-      "objective": "X: hangos útmutatás bekapcsolása későbbre. A: folytatás nélküle.",
-      "enabled_announcement": "Hangos útmutatás bekapcsolva. A: folytatás.",
+      "objective": "[[X]]: hangos útmutatás bekapcsolása későbbre. [[A]]: folytatás nélküle.",
+      "enabled_announcement": "Hangos útmutatás bekapcsolva. [[A]]: folytatás.",
       "already_enabled_announcement": "A hangos útmutatás már be van kapcsolva.",
-      "text_actions": "A: folytatás. B: lépés kihagyása. +: teljes útmutató kihagyása."
+      "text_actions": "[[A]]: folytatás. [[B]]: lépés kihagyása. [[+]]: teljes útmutató kihagyása."
     },
     "accessibility_settings": {
       "title": "Kisegítő lehetőségek",
@@ -211,9 +211,9 @@
     },
     "confirm": {
       "title": "Megerősítés",
-      "body": "Az A gombbal megerősítheted a műveletet, elindíthatod a szoftvert vagy megnyithatod a kijelölt elemet.",
-      "objective": "Nyomd meg az A gombot a lépés teljesítéséhez.",
-      "detected": "A gomb érzékelve"
+      "body": "Az [[A]] gombbal megerősítheted a műveletet, elindíthatod a szoftvert vagy megnyithatod a kijelölt elemet.",
+      "objective": "Nyomd meg az [[A]] gombot a lépés teljesítéséhez.",
+      "detected": "[[A]] gomb érzékelve"
     },
     "themes": {
       "title": "Témák",
@@ -234,7 +234,7 @@
     },
     "buttons": {
       "title": "HOME gombok",
-      "body": "+  Menü: nézet, sorrend, csoportok, új\nX  Beállítások · Y  Mozgatás\n-  Sorrend · nyomva tartva: nézet\nL  Gyorsbeállítások\nR  Csoport · nyomva tartva: forma és szín\nZL / ZR  Oldal"
+      "body": "[[+]]  Menü: nézet, sorrend, csoportok, új\n[[X]]  Beállítások · [[Y]]  Mozgatás\n[[-]]  Sorrend · nyomva tartva: nézet\n[[L]]  Gyorsbeállítások\n[[R]]  Csoport · nyomva tartva: forma és szín\n[[ZL]] / [[ZR]]  Oldal"
     }
   },
   "sidebar": {
@@ -327,7 +327,7 @@
       "timezone_filter_title": "Időzónák szűrése",
       "timezone_filter_guide": "Írj be egy keresést (pl. New_York). Hagyd üresen az összes megjelenítéséhez.",
       "timezone_filter_option": "Keresés",
-      "timezone_popup_hint": "Balra: keresés. Fel/le: választás. A: megerősítés.",
+      "timezone_popup_hint": "Balra: keresés. Fel/le: választás. [[A]]: megerősítés.",
       "timezone_none": "Nincs megfelelő időzóna.",
       "timezone_failed": "Nem sikerült módosítani az időzónát.",
       "timezone_saved": "Időzóna frissítve.",
@@ -343,7 +343,7 @@
       "manual_time_desc": "Állítsd be kézzel az órát. A szinkronizálás kikapcsol, ha aktív.",
       "manual_time_button": "Módosítás",
       "manual_time_popup_hint": "Balra/jobbra: mezőválasztás. Fel/le: érték módosítása.",
-      "manual_time_footer": "A: Megerősítés   ·   B: Mégse",
+      "manual_time_footer": "[[A]]: Megerősítés   ·   [[B]]: Mégse",
       "manual_time_saved": "Dátum és idő frissítve.",
       "manual_time_disable_sync_title": "Kikapcsolod az óra szinkronizálását?",
       "manual_time_disable_sync_msg": "Ezzel kikapcsolod a szinkronizálást. Folytatod?",
@@ -443,7 +443,7 @@
       "orientation_button_desc": "Tájolásgomb a Nézetváltás mellett a HOME-ban.",
       "orientation_desc": "A HOME menü elforgatása. TATE vagy Flip Grip használatához.",
       "page_arrows": "Lapozónyilak",
-      "page_arrows_desc": "Nyilak a HOME oldalai mellett. A ZL/ZR továbbra is lapoz.",
+      "page_arrows_desc": "Nyilak a HOME oldalai mellett. A [[ZL]]/[[ZR]] továbbra is lapoz.",
       "separate_portrait_layout": "Külön álló elrendezés",
       "separate_portrait_layout_desc": "A HOME csempéi külön rendezhetők álló módban.",
       "glass": "Üvegeffektek",
@@ -551,7 +551,10 @@
       "usb_wired": "Vezetékes USB-kapcsolat",
       "usb_wired_desc": "Vezetékes USB-mód használata a késleltetés csökkentésére.",
       "nfc": "NFC (amiibo)",
-      "home_buttons_desc": "Mit csinál az egyes gomb a HOME-ban."
+      "home_buttons_desc": "Mit csinál az egyes gomb a HOME-ban.",
+      "button_look": "Gombok a képernyőn",
+      "button_look_desc": "Automatikus: a használt kontrolleré. Kábelen lehet, hogy nem ismerhető fel: itt választhatod ki.",
+      "look_auto": "Automatikus"
     },
     "bluetooth": {
       "bluetooth": "Bluetooth",
@@ -572,7 +575,7 @@
     },
     "sleep": {
       "turntable_3d": "Zene 3D-ben",
-      "turntable_3d_desc": "Lemezjátszó a zene menüben; a zárolási képernyőhöz választott lejátszó és a zene widgetek is 3D-ben. A jobb kar mozgatja őket; a hangerő: ZL + jobb kar.",
+      "turntable_3d_desc": "Lemezjátszó a zene menüben; a zárolási képernyőhöz választott lejátszó és a zene widgetek is 3D-ben. A jobb kar mozgatja őket; a hangerő: [[ZL]] + jobb kar.",
       "1min": "1 perc",
       "3min": "3 perc",
       "5min": "5 perc",
@@ -613,8 +616,8 @@
       "lock_mode_bars": "Sávok és cím",
       "lock_mode_cover": "Borító",
       "lock_mode_off_desc": "Leáll a konzol zárolásakor, kikapcsolt képernyőnél is.",
-      "lock_mode_hidden_desc": "A dalból semmi sem látszik; az L, R és ZR továbbra is vezérli.",
-      "lock_mode_bars_desc": "Sávok, cím kis borítóval, vezérlés az L, R és ZR gombbal.",
+      "lock_mode_hidden_desc": "A dalból semmi sem látszik; az [[L]], [[R]] és [[ZR]] továbbra is vezérli.",
+      "lock_mode_bars_desc": "Sávok, cím kis borítóval, vezérlés az [[L]], [[R]] és [[ZR]] gombbal.",
       "lock_mode_cover_desc": "A borító középen, az alábbi lejátszón, a sávok fölött. Jelszóval nem, mert annak kell a közép.",
       "lock_music": "Zene a zárolási képernyőn",
       "lock_password": "Zárolási jelszó",
@@ -628,7 +631,7 @@
       "lock_shapes": "Animált téma a zárolási képernyőn",
       "lock_shapes_desc": "A téma mozgó alakzatai, például a szentjánosbogarak, a zárolási képernyőn is. Kicsit több akkumulátort használ.",
       "lock_single": "Feloldás egy gombnyomással",
-      "lock_single_desc": "Egyszer az A gomb, nem háromszor ugyanaz.",
+      "lock_single_desc": "Egyszer az [[A]] gomb, nem háromszor ugyanaz.",
       "music_chip": "Dalcsempe a HOME-ban",
       "music_chip_desc": "A HOME bal felső részén, a profil mellett: a szóló dal borítója és sávjai.",
       "music_keeps_awake": "Nincs automatikus alvás zene közben",
@@ -744,13 +747,13 @@
   "profilelock": {
     "pill_locked": "Játékos:",
     "pill_unlocked": "Játékos kiválasztása",
-    "button_hint": "A: módosítás.",
+    "button_hint": "[[A]]: módosítás.",
     "choose": "Profilváltás"
   },
   "game": {
     "on_home": "A HOME menüben",
     "show_in": "Nézetek, amelyekben látszik",
-    "show_in_desc": "Vedd ki a pipát, és eltűnik onnan, de telepítve marad. Visszahozás: itt, vagy a + gombbal abban a nézetben.",
+    "show_in_desc": "Vedd ki a pipát, és eltűnik onnan, de telepítve marad. Visszahozás: itt, vagy a [[+]] gombbal abban a nézetben.",
     "view_cartridges": "Polc",
     "row_icons_section": "Logó és oldalsó ikonok",
     "tile_mixed": "Játékonként",
@@ -833,9 +836,9 @@
     "cover_in_use": "Ennél az alaknál ez látszik",
     "cover_instead": "A csempén látható:",
     "cover_missing": "Ez még nincs meg.",
-    "cover_next": "Y: másik borító",
+    "cover_next": "[[Y]]: másik borító",
     "cover_own": "Saját ikon",
-    "cover_search": "X: keresés",
+    "cover_search": "[[X]]: keresés",
     "cover_square": "Négyzetes borító",
     "cover_tall": "Álló borító",
     "cover_wide": "Széles borító",
@@ -844,7 +847,7 @@
     "sidebar_full_desc": "A panelen négy fér el. Előbb vegyél le egyet.",
     "sidebar_remove_desc": "A gombja lekerül az oldalsó panelről.",
     "sidebar_remove_title": "Levétel a panelről",
-    "tile_apply": "A: ezt a méretet",
+    "tile_apply": "[[A]]: ezt a méretet",
     "tile_enter": "Jobbra: más méretek kipróbálása",
     "tile_grid": "A rácsod",
     "tile_square": "Négyzet",
@@ -872,7 +875,7 @@
     "create": "Mappa létrehozása",
     "open": "Megnyitás",
     "open_title": "Mappa megnyitása",
-    "open_hint": "A: megnyitás. X: mappabeállítások. Y: áthelyezés.",
+    "open_hint": "[[A]]: megnyitás. [[X]]: mappabeállítások. [[Y]]: áthelyezés.",
     "options": "Mappabeállítások",
     "rename": "Átnevezés",
     "rename_title": "Mappa neve",
@@ -893,7 +896,7 @@
     "color_gray": "Szürke",
     "size": "Mappa mérete",
     "style": "Mappa stílusa",
-    "style_desc": "Amelyiknek nincs sajátja (tartsd az R-t egy mappán).",
+    "style_desc": "Amelyiknek nincs sajátja (tartsd az [[R]]-t egy mappán).",
     "style_classic": "Klasszikus",
     "style_simple": "Egyszerű",
     "style_minimal": "Minimál",
@@ -943,8 +946,8 @@
     "pin_picture_desc": "A tieid: átlátszó hátterű PNG, legfeljebb 2048 px, itt: config/SwitchU/widgets/assets",
     "format_icon": "Ikon",
     "format_hero": "Háttér",
-    "launch": "Az A elindítja a játékot",
-    "launch_photo_desc": "Ki: az A teljes képernyőn mutatja a képet",
+    "launch": "Az [[A]] elindítja a játékot",
+    "launch_photo_desc": "Ki: az [[A]] teljes képernyőn mutatja a képet",
     "launch_recent_desc": "Ki: a widget csak mutatja",
     "launch_game": "Melyik játékot indítja",
     "launch_none": "Még egyik sem",
@@ -981,8 +984,8 @@
     "about_storage": "Szabad hely a konzolon és a microSD-n",
     "about_note": "Saját szöveged, mindig szem előtt",
     "about_countdown": "Napok egy dátumig",
-    "add_hint": "A: hozzáadás a HOME-hoz",
-    "use_hint": "A: használat így",
+    "add_hint": "[[A]]: hozzáadás a HOME-hoz",
+    "use_hint": "[[A]]: használat így",
     "enter_look": "Jobbra: méret és stílus",
     "page": "Oldal",
     "moved_place": "Ott nem fér el: az első szabad helyre kerül",
@@ -992,7 +995,7 @@
     "edit": "Widget szerkesztése",
     "remove": "Eltávolítás",
     "move": "Áthelyezés",
-    "move_desc": "Ugyanaz, mint az Y a widgeten",
+    "move_desc": "Ugyanaz, mint az [[Y]] a widgeten",
     "choose": "Választás",
     "use": "Használat",
     "write": "Írás",
@@ -1025,7 +1028,7 @@
     "frame_on_desc": "3D-ben: a jobb karral mozog",
     "frame_color": "Színe",
     "frame_wood": "Fa",
-    "show_in_desc": "Vedd ki a pipát, és eltűnik onnan. Visszahozni itt, vagy abban a nézetben a + gombbal lehet.",
+    "show_in_desc": "Vedd ki a pipát, és eltűnik onnan. Visszahozni itt, vagy abban a nézetben a [[+]] gombbal lehet.",
     "photo_fill": "Csempe kitöltése",
     "photo_zoom": "Nagyítás",
     "photo_x": "Balra és jobbra",
@@ -1036,9 +1039,9 @@
     "pin_one": "Mindig ugyanaz a lista",
     "pin_one_desc": "Válassz egyet a Spotifyból vagy a YouTube-ról",
     "pin_all": "Végig az összesen",
-    "pin_all_desc": "X a widgeten: a következő",
+    "pin_all_desc": "[[X]] a widgeten: a következő",
     "note_text": "Szöveg",
-    "note_empty": "A: jegyzet írása",
+    "note_empty": "[[A]]: jegyzet írása",
     "note_guide": "Mire szeretnél emlékezni?",
     "countdown_name": "Név",
     "countdown_date": "Dátum",
@@ -1053,7 +1056,7 @@
     "profile_points": "pont",
     "profile_next": "Következő",
     "random_game": "Mit játsszak?",
-    "random_hint": "A: dobj a kockával",
+    "random_hint": "[[A]]: dobj a kockával",
     "random_roll": "Dobás",
     "random_ask": "Mit szólsz ehhez: %s?",
     "random_play": "Játék",
@@ -1081,8 +1084,8 @@
     "playlists_header": "Spotify · Lejátszási listáid",
     "playlists_empty": "Nincs lejátszási lista",
     "playlists_loading": "Könyvtár betöltése...",
-    "playlists_retry": "X: újra",
-    "playlists_a": "A: lejátszás",
+    "playlists_retry": "[[X]]: újra",
+    "playlists_a": "[[A]]: lejátszás",
     "pin_choose": "Lejátszási lista választása",
     "pin_failed_desc": "Ellenőrizd az internetkapcsolatot, és próbáld újra.",
     "pin_failed_title": "Nem sikerült lejátszani",
@@ -1101,12 +1104,12 @@
   },
   "controller_test": {
     "title": "Kontrollerteszt",
-    "opened": "Kontrollerteszt. Mozdíts meg röviden egy kart a kiválasztásához. Bezárás: B nyomva tartása 1 másodpercig vagy HOME.",
+    "opened": "Kontrollerteszt. Mozdíts meg röviden egy kart a kiválasztásához. Bezárás: [[B]] nyomva tartása 1 másodpercig vagy HOME.",
     "joysticks": "Analóg karok",
     "buttons": "Gombok",
     "touchscreen": "Érintőképernyő",
     "touch_hint": "Érintsd meg vagy kattints és húzd itt",
-    "touch_fullscreen_opened": "Teljes képernyős érintésteszt. X: vissza. Bezárás: B nyomva tartása 1 másodpercig vagy HOME.",
+    "touch_fullscreen_opened": "Teljes képernyős érintésteszt. [[X]]: vissza. Bezárás: [[B]] nyomva tartása 1 másodpercig vagy HOME.",
     "tilt_to_select": "Mozdíts meg röviden egy kart a kiválasztásához",
     "left_stick": "Bal kar",
     "right_stick": "Jobb kar",
@@ -1231,7 +1234,7 @@
       "sides_low": "Oldalsó borítók lejjebb",
       "sides_low_desc": "A kiválasztott a többi fölé emelkedik.",
       "sides_low_logo": "A logóval már így van.",
-      "row_shape_desc": "Ilyen alakú borító nélkül az ikon látszik. Játékonként: tartsd nyomva az R-t rajtuk.",
+      "row_shape_desc": "Ilyen alakú borító nélkül az ikon látszik. Játékonként: tartsd nyomva az [[R]]-t rajtuk.",
       "both_section": "Minden nézetben",
       "allow_section": "Mit módosíthat egy téma",
       "auto_section": "Automatikus téma",
@@ -1251,7 +1254,19 @@
       "strip_row": "Oldalsó ikonok",
       "strip_row_desc": "Álló helyzetben mindig a sáv alatt vannak: benne nem férnek el.",
       "views": "Használt nézetek",
-      "views_desc": "A nézetgomb és a − nyomva tartása csak a bejelöltek között vált. Legalább egy mindig marad."
+      "views_desc": "A nézetgomb és a [[-|−]] nyomva tartása csak a bejelöltek között vált. Legalább egy mindig marad.",
+      "row_place": "A játék helye",
+      "row_place_desc": "Hol legyen a kiválasztott, a logójával vagy a nevével. Állítva mindig középen.",
+      "row_place_middle": "Középen",
+      "row_place_left": "Főszereplő",
+      "row_place_left_bottom": "Mozi",
+      "row_place_left_top": "Vitrin",
+      "row_place_right": "Tükör",
+      "row_place_bottom": "Színpad",
+      "row_size": "Borítók mérete",
+      "row_size_desc": "Kisebb méretben több fér el a képernyőn.",
+      "row_play_time": "Játékidő megjelenítése",
+      "row_play_time_desc": "A kiválasztott játék neve vagy logója mellett."
     },
     "badge": {
       "icons": "Ikonok",
@@ -1262,24 +1277,24 @@
     },
     "accessibility": {
       "fullscreen_preview": "Teljes képernyős előnézet",
-      "fullscreen_actions": "B: előnézet bezárása.",
+      "fullscreen_actions": "[[B]]: előnézet bezárása.",
       "preview_area": "Előnézet",
       "actions_area": "Műveletek",
       "detail": "Részlet",
       "author": "Szerző",
-      "detail_actions": "Balra/jobbra: vezérlőváltás. A: megerősítés. B: vissza.",
+      "detail_actions": "Balra/jobbra: vezérlőváltás. [[A]]: megerősítés. [[B]]: vissza.",
       "search_refresh": "Keresés és frissítés",
       "search_bar": "Keresősáv",
-      "header_actions": "Balra/jobbra: választás. A: megerősítés. Le: rácsnézet.",
-      "search_actions": "A: keresés. Le: rácsnézet.",
+      "header_actions": "Balra/jobbra: választás. [[A]]: megerősítés. Le: rácsnézet.",
+      "search_actions": "[[A]]: keresés. Le: rácsnézet.",
       "no_theme": "Nincs téma",
-      "grid_actions": "Iránygombok: navigálás. A: részletek. B: vissza a lapokhoz."
+      "grid_actions": "Iránygombok: navigálás. [[A]]: részletek. [[B]]: vissza a lapokhoz."
     },
     "search": {
       "button": "Keresés",
       "guide": "Témák keresése",
       "no_results": "Nincs a keresésnek megfelelő téma.",
-      "no_results_hint": "X vagy Keresés: szűrő módosítása vagy törlése."
+      "no_results_hint": "[[X]] vagy Keresés: szűrő módosítása vagy törlése."
     },
     "installed": {
       "empty": "Nincs telepített téma.",
@@ -1309,8 +1324,8 @@
       "manifest": "Jegyzékfájl",
       "manifest_missing": "Nincs megadva",
       "cover_missing": "Ehhez a témához még nincs képernyőkép.",
-      "cover_present": "Balra/jobbra: képek böngészése. A: teljes képernyő.",
-      "cover_single": "A: képernyőkép megnyitása teljes képernyőn.",
+      "cover_present": "Balra/jobbra: képek böngészése. [[A]]: teljes képernyő.",
+      "cover_single": "[[A]]: képernyőkép megnyitása teljes képernyőn.",
       "cover_loading": "Téma képernyőképének betöltése...",
       "cover_unavailable": "Nem sikerült betölteni a képernyőképet. Helyette helyőrző jelenik meg.",
       "install": "Telepítés",
@@ -1410,12 +1425,12 @@
   "text_entry": {
     "caps": "NAGYBETŰ",
     "erase": "Törlés",
-    "field_focus": "Szövegmező. Balra/jobbra: kurzor mozgatása. L/R: kijelölés. Y: összes kijelölése. A: vissza a billentyűkhöz.",
+    "field_focus": "Szövegmező. Balra/jobbra: kurzor mozgatása. [[L]]/[[R]]: kijelölés. [[Y]]: összes kijelölése. [[A]]: vissza a billentyűkhöz.",
     "full": "Elérted a maximális hosszt",
     "layout_compact": "Kompakt bill.",
     "layout_full": "Teljes bill.",
     "letters": "ABC",
-    "opened": "Képernyő-billentyűzet. Iránygombok: billentyűválasztás. A: írás. X: törlés. +: megerősítés. B: mégse.",
+    "opened": "Képernyő-billentyűzet. Iránygombok: billentyűválasztás. [[A]]: írás. [[X]]: törlés. [[+]]: megerősítés. [[B]]: mégse.",
     "password_hidden": "Jelszó elrejtve",
     "password_shown": "Jelszó látható",
     "shift": "Shift",
@@ -1504,7 +1519,7 @@
   },
   "network": {
     "offline": "Nincs kapcsolat",
-    "reconnect": "A az újracsatlakozáshoz."
+    "reconnect": "[[A]] az újracsatlakozáshoz."
   },
   "palette": {
     "mine": "Saját színek",
@@ -1569,7 +1584,7 @@
     "finding": "Játék keresése",
     "asking": "Képek lekérése",
     "loading": "Betöltés",
-    "slow": "A SteamGridDB lassan válaszol. Várhatsz, vagy kiléphetsz a B-vel.",
+    "slow": "A SteamGridDB lassan válaszol. Várhatsz, vagy kiléphetsz a [[B]]-vel.",
     "retry": "Újra"
   },
   "groups": {
@@ -1587,7 +1602,7 @@
     "delete_desc": "Az appok a HOME menüben maradnak.",
     "empty": "Üres: adj hozzá appot",
     "full": "Legfeljebb 8",
-    "show_in_desc": "Jelölés nélkül kikerül abból a nézetből (ott a + visszahozza). A csoportjaiban mindig látszik."
+    "show_in_desc": "Jelölés nélkül kikerül abból a nézetből (ott a [[+]] visszahozza). A csoportjaiban mindig látszik."
   },
   "battery": {
     "hint": "A: gyorsbeállítások megnyitása.",
@@ -1606,7 +1621,7 @@
     "hint_menu": "Menü",
     "home": "HOME menü",
     "move": "Az oldal áthelyezése",
-    "moving": "Oldal mozgatása. Balra és jobbra viszi, A: kész, B: mégse.",
+    "moving": "Oldal mozgatása. Balra és jobbra viszi, [[A]]: kész, [[B]]: mégse.",
     "only_personal": "Csak a Saját sorrendben",
     "order": "Sorrend",
     "show_all_hidden": "Mind megjelenítése",
@@ -1773,13 +1788,13 @@
     "now_online": "Online a konzolján",
     "now_playing": "Online és játszik",
     "offline": "Offline",
-    "ok_hint": "A  OK",
+    "ok_hint": "[[A]]  OK",
     "online": "Online",
     "online_lower": "online",
     "play_activity": "Játéktevékenység",
     "play_history": "Játékelőzmények",
     "playing": "Online játszik",
-    "send_hint": "A  Kérés küldése      B  Mégse",
+    "send_hint": "[[A]]  Kérés küldése      [[B]]  Mégse",
     "send_to": "Barátkérés küldése neki:",
     "sending": "Barátkérés küldése...",
     "sent": "Barátkérés elküldve neki:",
@@ -1792,7 +1807,7 @@
     "loading_history": "Betöltés..."
   },
   "musicchip": {
-    "hint": "A: zenelejátszó.",
+    "hint": "[[A]]: zenelejátszó.",
     "open": "Zenevezérlés"
   },
   "ytmusic": {
@@ -1830,7 +1845,7 @@
     "cards": "Kazetták",
     "cards_desc": "A kazettaként vagy kártyaként látható játékoknál.",
     "boxes": "Dobozok",
-    "boxes_desc": "Ha kinyílik, a benne lévő kazetta vagy lemez azt teszi, amit a Kazetták vagy a Lemezek alatt választottál. Mi van benne: a játék beállításai (+), Artwork.",
+    "boxes_desc": "Ha kinyílik, a benne lévő kazetta vagy lemez azt teszi, amit a Kazetták vagy a Lemezek alatt választottál. Mi van benne: a játék beállításai ([[+]]), Artwork.",
     "discs": "Lemezek",
     "close": "A képernyő zárása",
     "close_desc": "A „Be a dobozba” és az „Át a lyukán” a maga módján ér véget.",
@@ -1841,5 +1856,23 @@
     "inside_disc": "Lemez",
     "inside_cartridge": "Kazetta",
     "spin_click": "Megpördül és bekattan"
+  },
+  "looks": {
+    "section": "Mentett stílusok",
+    "save": "A jelenlegi mentése",
+    "save_desc": "A nézet és elrendezése, a borítók, a színek, a mappák és a hátterek.",
+    "full": "Legfeljebb 8: törölj egyet, vagy ments egy másik nevével a lecseréléséhez.",
+    "name": "A stílus neve",
+    "default": "Stílus",
+    "use": "Használat",
+    "unsaved": "A HOME menü jelenlegi kinézete nincs mentve, és elvész.",
+    "replace": "Lecseréled ezt a stílust?",
+    "delete": "Törlöd ezt a stílust?"
+  },
+  "buttons": {
+    "circle": "Kör",
+    "cross": "Kereszt",
+    "triangle": "Háromszög",
+    "square": "Négyzet"
   }
 }

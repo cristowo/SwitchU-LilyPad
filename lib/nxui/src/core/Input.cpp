@@ -2,6 +2,8 @@
 #include <nxui/core/GpuDevice.hpp>
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <utility>
 
 namespace nxui {
 
@@ -249,7 +251,12 @@ void Input::update() {
         if (stick.x != 0 || stick.y != 0)
             out = stick;
     };
-    for (const HidNpadIdType id : kNpadIds) {
+    static_assert(std::size(kNpadIds) == kPads);
+    uint32_t padsOn = 0;
+    int used = -1, first = -1; // pressed something new; connected (a pad before the console)
+    for (int i = 0; i < kPads; ++i) {
+        const HidNpadIdType id = kNpadIds[i];
+        const uint64_t before = std::exchange(m_padHeld[i], 0);
         const uint32_t style = hidGetNpadStyleSet(id);
         if (style == 0)
             continue;
@@ -257,6 +264,10 @@ void Input::update() {
         if (readNpadState(id, style, state) == 0
             || !(state.attributes & HidNpadAttribute_IsConnected))
             continue;
+        padsOn |= 1u << i;
+        m_padHeld[i] = state.buttons;
+        if (state.buttons & ~before) used = i;
+        if (first <= 0) first = i;
 
         const bool single = !(style & (HidNpadStyleTag_NpadFullKey
                                        | HidNpadStyleTag_NpadHandheld
@@ -292,6 +303,16 @@ void Input::update() {
         takeMoving(ls, state.analog_stick_l);
         takeMoving(rs, state.analog_stick_r);
     }
+    const bool here = [&] {
+        for (int i = 0; i < kPads; ++i)
+            if (m_activePad == static_cast<uint32_t>(kNpadIds[i])) return (padsOn & (1u << i)) != 0;
+        return false;
+    }();
+    if (used < 0 && !here) used = first;
+    const uint32_t active = used >= 0 ? static_cast<uint32_t>(kNpadIds[used]) : m_activePad;
+    if (active != m_activePad || padsOn != m_padsOn) ++m_padSerial;
+    m_activePad = active;
+    m_padsOn = padsOn;
     // Landscape/180: remap for nwindow. Portrait: logical upright (projection
     // owns the rotate; nwindow is identity) — skip CW remaps.
     if (!isPortraitOrientation(m_orientation))

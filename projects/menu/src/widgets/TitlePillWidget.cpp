@@ -42,16 +42,15 @@ void TitlePillWidget::onRender(nxui::Renderer& ren) {
 void TitlePillWidget::relayoutForCanvas() {
     if (!m_layoutInitialized || m_sourceText.empty() || !isVisible())
         return;
-    const std::string text = m_sourceText;
+    const std::string text = m_sourceText, tail = m_tail;
     m_sourceText.clear();
     m_layoutInitialized = false;
-    setText(text, m_canvasWidth);
+    setText(text, tail);
 }
 
-void TitlePillWidget::setText(const std::string& text, float screenWidth) {
-    if (screenWidth < 0.f)
-        screenWidth = m_canvasWidth;
-    if (m_sourceText == text && m_layoutInitialized)
+void TitlePillWidget::setText(const std::string& text, const std::string& tail) {
+    const float screenWidth = m_canvasWidth;
+    if (m_sourceText == text && m_tail == tail && m_layoutInitialized)
         return;
 
     const bool wasVisible = isVisible();
@@ -61,7 +60,9 @@ void TitlePillWidget::setText(const std::string& text, float screenWidth) {
     const float sideInset = screenWidth >= 1000.f ? 420.f : 80.f;
     const float maxContentWidth = std::max(120.f, std::min(736.f, screenWidth - sideInset));
     m_sourceText = text;
-    m_text = ellipsize(m_font, text, maxContentWidth);
+    m_tail = tail;
+    const float tailW = m_font && !tail.empty() ? m_font->measure(tail).x : 0.f;
+    m_text = ellipsize(m_font, text, maxContentWidth - tailW) + tail;
     sizeToFit();
     setCornerRadius(m_rect.height * 0.5f);
     float targetW = m_rect.width;

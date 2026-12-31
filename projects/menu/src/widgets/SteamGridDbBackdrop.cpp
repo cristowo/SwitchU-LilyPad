@@ -765,12 +765,19 @@ nxui::Rect SteamGridDbBackdrop::fillRect(const nxui::Texture& texture,
 }
 
 nxui::Rect SteamGridDbBackdrop::containRect(const nxui::Texture& texture,
-                                            const nxui::Rect& area) {
+                                            const nxui::Rect& area, const nxui::Vec2& align) {
     if (!texture.valid()) return area;
     const float scale = std::min(area.width / texture.width(), area.height / texture.height());
     const float w = texture.width() * scale;
     const float h = texture.height() * scale;
-    return {area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h};
+    return {area.x + (area.width - w) * align.x, area.y + (area.height - h) * align.y, w, h};
+}
+
+bool SteamGridDbBackdrop::showsLogo(std::uint64_t titleId) const {
+    if (!m_enabled || !m_showLogo || titleId == 0 || !SteamGridDbManager::hasLogoFile(titleId)) return false;
+    // Once it is read, only if it could be.
+    return m_requestedLogoTitleId != titleId || m_appliedGeneration != m_requestGeneration
+        || m_sets[static_cast<std::size_t>(m_current)].hasLogo;
 }
 
 void SteamGridDbBackdrop::drawSet(nxui::Renderer& renderer,
@@ -800,8 +807,8 @@ void SteamGridDbBackdrop::drawSet(nxui::Renderer& renderer,
     if (m_layoutMode != AppLayoutMode::DynamicLine) return;
 
     if (m_showLogo && set.hasLogo && set.logo.valid()) {
-        // containRect centres and constrains the logo inside the gutter band.
-        renderer.drawTexture(&set.logo, containRect(set.logo, m_logoArea),
+        // containRect constrains the logo inside its band.
+        renderer.drawTexture(&set.logo, containRect(set.logo, m_logoArea, m_logoAlign),
                              nxui::Color::white().withAlpha(0.96f * alpha));
     }
 }

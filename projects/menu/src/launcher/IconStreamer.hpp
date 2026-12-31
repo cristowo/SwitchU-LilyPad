@@ -3,6 +3,7 @@
 #include <chrono>
 #include "core/AppLayoutMode.hpp"
 #include "core/Loop.hpp"
+#include "core/RowPlace.hpp"
 #include <nxui/core/Texture.hpp>
 #include <nxui/core/GpuDevice.hpp>
 #include <nxui/core/Renderer.hpp>
@@ -110,6 +111,8 @@ public:
     void setCarouselWarmFloor(bool enabled) { m_carouselWarmFloor = enabled; }
     // Endless row: the last games are the first one's neighbours.
     void setLoops(bool loops) { m_loops = loops; }
+    // Row with the others at one side: IconGrid::rowLead().
+    void setRowLead(int lead) { m_rowLead = lead; }
 
     // Destroy GPU textures on free pool slots. onPageChanged normally keeps
     // them for reuse; Frame Tap needs the bytes returned to process free.
@@ -253,6 +256,10 @@ private:
     int maxPendingDecodes() const;
     bool m_carouselWarmFloor = false;
     bool m_loops = false;
+    int m_rowLead = 0;
+    int rowMiddle(int focus, int radius, int iconsPerPage) const { // of the window of that radius
+        return iconsPerPage == 1 ? focus + switchu::row::shiftOf(radius, m_rowLead) : focus;
+    }
     bool rowCloses(int iconsPerPage) const {
         return m_loops && iconsPerPage == 1 && static_cast<int>(m_appToSlot.size()) >= switchu::loop::kMinRow;
     }

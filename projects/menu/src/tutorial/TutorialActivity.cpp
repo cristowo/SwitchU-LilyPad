@@ -1,6 +1,8 @@
 #include "TutorialActivity.hpp"
 #include "core/Config.hpp"
 #include "core/DebugLog.hpp"
+#include "core/PadLook.hpp"
+#include "widgets/MaterialIcon.hpp"
 #include <nxui/Application.hpp>
 #include <nxui/core/Animation.hpp>
 #include <nxui/core/I18n.hpp>
@@ -25,38 +27,18 @@ bool isTextChar(char ch) {
     return std::isalnum(static_cast<unsigned char>(ch)) != 0;
 }
 
-std::string utf8Codepoint(uint32_t cp) {
-    std::string out;
-    if (cp <= 0x7F) {
-        out.push_back((char)cp);
-    } else if (cp <= 0x7FF) {
-        out.push_back((char)(0xC0 | (cp >> 6)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    } else if (cp <= 0xFFFF) {
-        out.push_back((char)(0xE0 | (cp >> 12)));
-        out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    } else {
-        out.push_back((char)(0xF0 | (cp >> 18)));
-        out.push_back((char)(0x80 | ((cp >> 12) & 0x3F)));
-        out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-        out.push_back((char)(0x80 | (cp & 0x3F)));
-    }
-    return out;
-}
-
 std::string buttonGlyph(nxui::Button button) {
     switch (button) {
-        case nxui::Button::A: return utf8Codepoint(0xE0E0);
-        case nxui::Button::B: return utf8Codepoint(0xE0E1);
-        case nxui::Button::X: return utf8Codepoint(0xE0E2);
-        case nxui::Button::Plus: return utf8Codepoint(0xE0F1);
+        case nxui::Button::A: return switchu::material::utf8(switchu::pads::glyph(0xE0E0));
+        case nxui::Button::B: return switchu::material::utf8(switchu::pads::glyph(0xE0E1));
+        case nxui::Button::X: return switchu::material::utf8(switchu::pads::glyph(0xE0E2));
+        case nxui::Button::Plus: return switchu::material::utf8(switchu::pads::glyph(0xE0F1));
         default: return {};
     }
 }
 
 std::string dpadGlyph() {
-    return utf8Codepoint(0xE0EA);
+    return switchu::material::utf8(switchu::pads::glyph(0xE0EA));
 }
 
 void configureTutorialGlass(const std::shared_ptr<nxui::GlassPanel>& panel,
@@ -111,6 +93,8 @@ bool TutorialActivity::onCreate() {
         i18n.setLanguageAuto();
     else
         i18n.setLanguage(savedConfig.uiLanguageOverride);
+    m_buttonLook = savedConfig.buttonLook;
+    switchu::pads::follow(app().input(), m_buttonLook);
     m_accessibilityEnabled = false;
     m_accessibility.initialize(true, i18n.activeLanguageTag(), TUTORIAL_ASSETS);
     m_accessibility.setSpeakHints(savedConfig.accessibilitySpeakHints);
@@ -464,6 +448,8 @@ void TutorialActivity::completeFinish() {
 void TutorialActivity::onUpdate(float dt) {
     if (m_steps.empty())
         return;
+    if (switchu::pads::follow(app().input(), m_buttonLook))
+        buildSteps(); // the same ones, naming its buttons
 
     // The typewriter caches one text texture per character; nothing else trims
     // these fonts, so once full the body text silently stops drawing. Trim

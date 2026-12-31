@@ -1,5 +1,6 @@
 #pragma once
 
+#include <nxui/core/ButtonText.hpp>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -22,6 +23,10 @@ public:
 
     std::string tr(std::string_view key, std::string_view fallback = "") const;
 
+    // How the texts name the controller's buttons, and to have them read again.
+    static void setButtonNames(ButtonNameFn fn) { s_buttonName = fn; }
+    void refreshTexts() { notifyLanguageChanged(); }
+
     int  addLanguageChangedListener(LanguageChangedCb cb);
     void removeLanguageChangedListener(int id);
 
@@ -40,6 +45,8 @@ private:
     bool loadJsonMapFromFile(const std::string& path,
                              std::unordered_map<std::string, std::string>& out) const;
     void notifyLanguageChanged();
+
+    static inline ButtonNameFn s_buttonName = nullptr;
 
     std::string m_basePath = "romfs:/i18n";
     std::string m_fallbackTag = "en-US";

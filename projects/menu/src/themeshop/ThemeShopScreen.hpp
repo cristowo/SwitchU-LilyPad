@@ -166,6 +166,17 @@ public:
     const std::array<LaunchMotion, kLaunchKinds>& launchMotions() const { return m_launchMotions; }
     LaunchClose launchClose() const { return m_launchClose; }
     void onRowSidesLowChange(BoolCb cb) { m_rowSidesLowCb = std::move(cb); }
+    void onRowPlaceChange(std::function<void(RowPlace)> cb) { m_rowPlaceCb = std::move(cb); }
+    void onRowSizeChange(IntCb cb)       { m_rowSizeCb = std::move(cb); }
+    void onRowPlayTimeChange(BoolCb cb)  { m_rowPlayTimeCb = std::move(cb); }
+    // HOME's saved looks, and which one is in use (-1: none).
+    void setLooks(const std::vector<SavedLook>* looks, std::function<int()> inUse) {
+        m_looks = looks;
+        m_lookInUse = std::move(inUse);
+    }
+    void onLookSave(VoidCb cb)           { m_lookSaveCb = std::move(cb); }
+    void onLookUse(IntCb cb)             { m_lookUseCb = std::move(cb); }
+    void onLookDelete(IntCb cb)          { m_lookDeleteCb = std::move(cb); }
     void onNextTrack(VoidCb cb)          { m_nextTrackCb = std::move(cb); }
     void onThemeShopApply(StringCb cb)   { m_themeShopApplyCb = std::move(cb); }
     void onIconPackApply(StringCb cb)    { m_iconPackApplyCb = std::move(cb); }
@@ -234,6 +245,11 @@ public:
     }
     void setEndlessScrollState(bool enabled) { m_endlessScroll = enabled; }
     void setRowSidesLowState(bool enabled) { m_rowSidesLow = enabled; }
+    void setRowState(RowPlace place, int size, bool playTime) {
+        m_rowPlace = place;
+        m_rowSize = size;
+        m_rowPlayTime = playTime;
+    }
 
     // Holds the lock screen, glass and orientation values. Set once, before the first tab.
     void setConsoleSettings(SettingsScreen* settings) { m_console = settings; }
@@ -552,6 +568,11 @@ private:
     IntCb m_pageTransitionModeCb;
     BoolCb m_endlessScrollCb;
     BoolCb m_rowSidesLowCb;
+    std::function<void(RowPlace)> m_rowPlaceCb;
+    IntCb m_rowSizeCb, m_lookUseCb, m_lookDeleteCb;
+    BoolCb m_rowPlayTimeCb;
+    VoidCb m_lookSaveCb;
+    std::function<int()> m_lookInUse;
     VoidCb m_nextTrackCb;
     StringCb m_themeShopApplyCb;
     StringCb m_iconPackApplyCb;
@@ -610,6 +631,10 @@ private:
     int m_pageTransitionMode = 0;
     bool m_endlessScroll = false;
     bool m_rowSidesLow = false;
+    RowPlace m_rowPlace = RowPlace::Middle;
+    int m_rowSize = 100;
+    bool m_rowPlayTime = false;
+    const std::vector<SavedLook>* m_looks = nullptr;
     std::string m_searchQuery;
     CatalogSortMode m_catalogSortMode = CatalogSortMode::Newest;
     std::vector<ThemeShopEntry> m_allThemeShopEntries;

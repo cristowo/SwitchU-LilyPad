@@ -319,6 +319,7 @@ void WiiUMenuApp::createSettings() {
     m_settings->setLockScreenState(m_config.lockScreenEnabled);
     m_settings->setLockPasswordState(m_lockPasswordSet);
     m_settings->setLockSinglePressState(m_config.lockSinglePress);
+    m_settings->setButtonLookState(m_config.buttonLook);
     m_settings->setUnlockAnimationState(m_config.unlockAnimation);
     m_settings->setLockMusicState(m_config.lockMusicSources);
     m_settings->setLockShapesState(m_config.lockShapes);
@@ -444,6 +445,10 @@ void WiiUMenuApp::createSettings() {
     });
     m_settings->onLockSinglePressChange([this](bool enabled) {
         m_config.lockSinglePress = enabled;
+    });
+    m_settings->onButtonLookChange([this](int look) {
+        m_config.buttonLook = look; // read on the next frame
+        queueConfigSave();
     });
     m_settings->onUnlockAnimationChange([this](int mode) {
         m_config.unlockAnimation = std::clamp(mode, 0, 3);
@@ -2559,6 +2564,7 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->setPageTransitionModeState(m_config.pageTransitionMode);
     m_themeShop->setEndlessScrollState(m_config.endlessScroll);
     m_themeShop->setRowSidesLowState(m_config.rowSidesLow);
+    m_themeShop->setRowState(m_config.rowPlace, m_config.rowSize, m_config.rowPlayTime);
     m_themeShop->setLaunchState(m_config.launchMotions, m_config.launchClose);
     m_themeShop->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
     m_themeShop->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints,
@@ -2643,15 +2649,7 @@ void WiiUMenuApp::createThemeShop() {
         m_config.steamGridDbShowInDynamicLine = line;
         m_config.steamGridDbShowInFolders = folders;
         queueConfigSave();
-        if (m_steamGridDbBackdrop) {
-            // The focused title may already have been classified as "no
-            // artwork" or kept a stale set from before the toggle; drop both so
-            // the hero comes back instead of staying blank.
-            m_steamGridDbBackdrop->invalidateArtworkCaches();
-            m_steamGridDbBackdrop->setEnabled(m_config.steamGridDbEnabled
-                                              && steamGridDbArtworkAllowedHere());
-        }
-        showFocusedSteamGridDbArtwork(true);
+        refreshBackdropPlaces();
     });
     m_themeShop->onSteamGridDbLogoInLineChange([this](bool enabled) {
         m_config.steamGridDbShowLogoInDynamicLine = enabled;
@@ -2663,6 +2661,24 @@ void WiiUMenuApp::createThemeShop() {
         m_config.launchClose = m_themeShop->launchClose();
         queueConfigSave();
     });
+    m_themeShop->onRowPlaceChange([this](RowPlace place) {
+        m_config.rowPlace = place;
+        queueConfigSave();
+        refreshRow();
+    });
+    m_themeShop->onRowSizeChange([this](int size) {
+        m_config.rowSize = size;
+        queueConfigSave();
+        refreshRow();
+    });
+    m_themeShop->onRowPlayTimeChange([this](bool enabled) {
+        m_config.rowPlayTime = enabled;
+        queueConfigSave();
+    });
+    m_themeShop->setLooks(&m_config.looks, [this]() { return lookInUse(); });
+    m_themeShop->onLookSave([this]() { saveLook(); });
+    m_themeShop->onLookUse([this](int index) { askUseLook(index); });
+    m_themeShop->onLookDelete([this](int index) { askDeleteLook(index); });
     m_themeShop->onRowSidesLowChange([this](bool enabled) {
         m_config.rowSidesLow = enabled;
         queueConfigSave();
@@ -2974,6 +2990,18 @@ void WiiUMenuApp::createThemeShop() {
 
 }
 
+void WiiUMenuApp::refreshBackdropPlaces() {
+    if (m_steamGridDbBackdrop) {
+        // The focused title may already have been classified as "no
+        // artwork" or kept a stale set from before the toggle; drop both so
+        // the hero comes back instead of staying blank.
+        m_steamGridDbBackdrop->invalidateArtworkCaches();
+        m_steamGridDbBackdrop->setEnabled(m_config.steamGridDbEnabled
+                                          && steamGridDbArtworkAllowedHere());
+    }
+    showFocusedSteamGridDbArtwork(true);
+}
+
 void WiiUMenuApp::changeRowShape(RowShape shape) {
     if (m_config.rowShape == shape)
         return;
@@ -2983,6 +3011,12 @@ void WiiUMenuApp::changeRowShape(RowShape shape) {
         return;
     syncSingleRowPosterPresentation(); // what each tile holds and lacks is known: no need to drop it all
     syncSteamGridDbLogoArea();
+}
+
+void WiiUMenuApp::refreshRow() {
+    syncSteamGridDbLogoArea();
+    refreshOpenFolderChrome();
+    updateCursor();
 }
 
 void WiiUMenuApp::reloadThemePresets() {
@@ -3927,6 +3961,7 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
     m_themeShop->setPageTransitionModeState(m_config.pageTransitionMode);
     m_themeShop->setEndlessScrollState(m_config.endlessScroll);
     m_themeShop->setRowSidesLowState(m_config.rowSidesLow);
+    m_themeShop->setRowState(m_config.rowPlace, m_config.rowSize, m_config.rowPlayTime);
     m_themeShop->setLaunchState(m_config.launchMotions, m_config.launchClose);
     m_themeShop->setThemeMatchAccent(m_activeColors.accentH,
                                      m_activeColors.accentS,

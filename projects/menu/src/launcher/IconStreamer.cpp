@@ -395,8 +395,9 @@ bool IconStreamer::needsVisibleLoads(int currentPage, int iconsPerPage, bool log
     // icons hot (radius shrinks during soft-landing after HOME return).
     if (iconsPerPage == 1) {
         const int radius = pageCacheRadius();
-        begin = currentPage - radius;
-        end = currentPage + radius + 1;
+        const int middle = rowMiddle(currentPage, radius, iconsPerPage);
+        begin = middle - radius;
+        end = middle + radius + 1;
         if (!rowCloses(iconsPerPage)) {
             begin = std::max(0, begin);
             end = std::min(totalApps, end);
@@ -671,17 +672,21 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     int cacheRadius = iconsPerPage == 1 ? pageCacheRadius() : gridWarmRadius(totalPages, gpu);
     if (m_pageCacheRadiusCap >= 0 && cacheRadius > m_pageCacheRadiusCap)
         cacheRadius = m_pageCacheRadiusCap;
-    int cacheStartPage  = std::max(0, currentPage - cacheRadius);
-    int cacheEndPage    = std::min(totalPages - 1, currentPage + cacheRadius);
+    const int cacheMiddle = rowMiddle(currentPage, cacheRadius, iconsPerPage);
+    int cacheStartPage  = std::max(0, cacheMiddle - cacheRadius);
+    int cacheEndPage    = std::min(totalPages - 1, cacheMiddle + cacheRadius);
     int cacheStartApp   = cacheStartPage * iconsPerPage;
     int cacheEndApp     = std::min(totalApps, (cacheEndPage + 1) * iconsPerPage);
     // Endless, the window goes on past the ends: its indices wrap.
     const bool closes = rowCloses(iconsPerPage);
     if (closes) {
-        cacheStartApp = currentPage - cacheRadius;
-        cacheEndApp = currentPage + cacheRadius + 1;
+        cacheStartApp = cacheMiddle - cacheRadius;
+        cacheEndApp = cacheMiddle + cacheRadius + 1;
     }
-    const auto cells = [&](int app) { return switchu::loop::apart(app, visibleStartApp, totalApps, closes); };
+    const auto cells = [&](int app, int radius) { // from the middle of the window of that radius
+        const int middle = iconsPerPage == 1 ? rowMiddle(currentPage, radius, 1) : visibleStartApp;
+        return switchu::loop::apart(app, closes ? switchu::loop::wrap(middle, totalApps) : middle, totalApps, closes);
+    };
 
     // 1. Evict textures outside the local page window, only while memory is
     //    needed and the farthest first: dropping them all made every page flip
@@ -698,14 +703,15 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     // Soft landing only slows new loads; what is already loaded stays.
     const int keepRadius = iconsPerPage > 1 ? std::min(cacheRadius, kGridPageCacheRadius)
         : inSoftLanding() && !lightPath ? kPageCacheRadius : cacheRadius;
-    const int keepStartApp = std::max(0, currentPage - keepRadius) * iconsPerPage;
+    const int keepMiddle = rowMiddle(currentPage, keepRadius, iconsPerPage);
+    const int keepStartApp = std::max(0, keepMiddle - keepRadius) * iconsPerPage;
     const int keepEndApp = std::min(totalApps,
-        (std::min(totalPages - 1, currentPage + keepRadius) + 1) * iconsPerPage);
+        (std::min(totalPages - 1, keepMiddle + keepRadius) + 1) * iconsPerPage);
     std::vector<std::pair<int, int>> far; // distance, slot
     for (int i = 0; needsRoom() && i < (int)m_pool.size(); ++i) {
         const int app = m_pool[i] ? m_pool[i]->appIndex : -1;
-        if (app >= 0 && app != m_pinnedIndex && (closes ? cells(app) > keepRadius : app < keepStartApp || app >= keepEndApp))
-            far.emplace_back(cells(app), i);
+        if (app >= 0 && app != m_pinnedIndex && (closes ? cells(app, keepRadius) > keepRadius : app < keepStartApp || app >= keepEndApp))
+            far.emplace_back(cells(app, keepRadius), i);
     }
     std::sort(far.rbegin(), far.rend());
     for (const auto& [distance, i] : far) {
@@ -757,7 +763,7 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     auto appOnShelf = [&](int appIndex) {
         if (shelfRadius < 0 || appIndex < 0)
             return false;
-        return cells(appIndex) <= shelfRadius;
+        return cells(appIndex, shelfRadius) <= shelfRadius;
     };
 
     auto tryUploadPendingAt = [&](size_t pendingIndex) -> bool {
@@ -794,7 +800,7 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
         auto titleIt = std::find(m_titleIds.begin(), m_titleIds.end(), titleId);
         const int appIndex = titleIt == m_titleIds.end()
             ? -1 : static_cast<int>(titleIt - m_titleIds.begin());
-        const bool stillWanted = (closes ? appIndex >= 0 && cells(appIndex) <= cacheRadius
+        const bool stillWanted = (closes ? appIndex >= 0 && cells(appIndex, cacheRadius) <= cacheRadius
                                          : appIndex >= cacheStartApp && appIndex < cacheEndApp)
             || (appIndex >= 0 && iconsPerPage > 1 && !needsRoom());
         auto state = std::move(pending.state);
@@ -895,7 +901,7 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     std::vector<int> loadOrder;
     if (iconsPerPage == 1) {
         loadOrder.push_back(visibleStartApp);
-        for (int distance = 1; distance <= cacheRadius; ++distance) {
+        for (int distance = 1; distance <= cacheMiddle - currentPage + cacheRadius; ++distance) {
             if (visibleStartApp + distance < cacheEndApp)
                 loadOrder.push_back(switchu::loop::wrap(visibleStartApp + distance, totalApps));
             if (visibleStartApp - distance >= cacheStartApp)

@@ -5,6 +5,7 @@
 #include <nxui/core/Animation.hpp>
 #include <nxui/core/Silhouette.hpp>
 #include "core/AppLayoutMode.hpp"
+#include "core/RowPlace.hpp"
 #include <vector>
 #include <memory>
 #include <functional>
@@ -56,8 +57,16 @@ public:
     void setRowShape(RowShape shape) {
         if (m_rowShape == shape) return;
         m_rowShape = shape;
+        m_frame = switchu::row::frameOf(m_rowPlace, m_rowShape, m_frame.top, m_rowSize);
         m_lineLayoutCacheCount = -1;
     }
+    // Where the chosen game goes; `top` and `size` as in switchu::row::frameOf.
+    void setRowPlace(RowPlace place, float top, float size);
+    RowPlace rowPlace() const { return m_rowPlace; }
+    const switchu::row::Frame& rowFrame() const { return m_frame; } // for the Middle, only size and steps
+    int rowLead() const { return m_frame.side ? switchu::row::kLead : 0; }
+    float rowAnchor() const;  // the middle of the chosen game, or between two on the way
+    float rowAmount() const;  // 0 the grid, 1 the row, between them on the way
     RowShape rowShape() const { return m_rowShape; }
     // The player's colour for each shell (kShellOwnColor...); Mixed: for the
     // games that have none of their own there.
@@ -194,7 +203,6 @@ private:
     void renderPageAt(nxui::Renderer& ren, int page, float dx);
     void renderDynamicLine(nxui::Renderer& ren);
     void renderLayoutMorph(nxui::Renderer& ren);
-    float rowAmount() const; // 0 the grid, 1 the row, between them on the way
     struct ShellNow { RowShape shape; float amount; int color = kShellOwnColor; };
     RowTile rowTileOf(const GlossyIcon& icon) const;
     ShellNow shellNow(const GlossyIcon& icon) const;
@@ -212,6 +220,8 @@ private:
                                float* outDistance = nullptr) const;
     float pageStride() const;
     float lineItemSpacing() const;
+    bool outOfRow(const nxui::Rect& rect, float distance, float opacity) const; // not to be drawn
+    float rowSearch() const;  // where in an endless row the nearest is looked for
     // Signed screen X offset from carousel center for scroll distance d
     // (poster mode uses a tapered pitch: open at focus, tighter outward).
     float lineCarouselOffsetX(float d) const;
@@ -253,6 +263,9 @@ private:
     nxui::Widget* m_lineUpTarget = nullptr;
     nxui::Widget* m_lineDownTarget = nullptr;
     RowShape m_rowShape = RowShape::Square;
+    RowPlace m_rowPlace = RowPlace::Middle;
+    float m_rowSize = 1.f;
+    switchu::row::Frame m_frame;
     std::array<int, kRowShapes> m_shellColors = [] {
         std::array<int, kRowShapes> own;
         own.fill(kShellOwnColor);

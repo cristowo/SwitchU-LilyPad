@@ -1,5 +1,6 @@
 #include "SocialScreen.hpp"
 #include "ProfileDrawing.hpp"
+#include "core/PlayTimeText.hpp"
 
 #include <switchu/control_cache.hpp>
 
@@ -24,20 +25,6 @@ constexpr float kHistRowH = 62.f;
 const nxui::Color kOnline{0.20f, 0.78f, 0.35f, 1.f};
 const nxui::Color kPlaying{0.04f, 0.52f, 1.00f, 1.f};
 const nxui::Color kGold{1.00f, 0.78f, 0.18f, 1.f};
-
-std::string ago(std::int64_t when) {
-    auto& i18n = nxui::I18n::instance();
-    const std::int64_t s = static_cast<std::int64_t>(std::time(nullptr)) - when;
-    if (s < 60) return i18n.tr("social.just_now", "just now");
-    char buf[64];
-    if (s < 3600)
-        std::snprintf(buf, sizeof(buf), i18n.tr("social.min_ago", "%d min ago").c_str(), (int)(s / 60));
-    else if (s < 86400)
-        std::snprintf(buf, sizeof(buf), i18n.tr("social.hours_ago", "%d h ago").c_str(), (int)(s / 3600));
-    else
-        std::snprintf(buf, sizeof(buf), i18n.tr("social.days_ago", "%d days ago").c_str(), (int)(s / 86400));
-    return buf;
-}
 
 std::string dateOf(std::int64_t when) {
     TimeCalendarTime at{};

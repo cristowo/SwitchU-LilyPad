@@ -372,3 +372,135 @@ void WiiUMenuApp::askDeleteGroup(int group) {
     focusManager().setFocus(m_dialog.get());
     m_audio.playSfx(Sfx::ModalShow);
 }
+
+// The looks of HOME the player keeps: Customize > HOME menu.
+int WiiUMenuApp::lookInUse() const {
+    const HomeLook& now = m_config;
+    const HomeView view = lookView();
+    const auto at = std::find_if(m_config.looks.begin(), m_config.looks.end(),
+                                 [&](const SavedLook& saved) { return saved.view == view && saved.look == now; });
+    return at == m_config.looks.end() ? -1 : static_cast<int>(at - m_config.looks.begin());
+}
+
+void WiiUMenuApp::saveLook() {
+    const auto named = [this](const std::string& name) {
+        return std::find_if(m_config.looks.begin(), m_config.looks.end(),
+                            [&](const SavedLook& saved) { return saved.name == name; });
+    };
+    std::string name = m_lookName; // to go on with it
+    if (const int now = lookInUse(); now >= 0) name = m_config.looks[static_cast<std::size_t>(now)].name;
+    else if (named(name) == m_config.looks.end())
+        for (int n = 1; n == 1 || named(name) != m_config.looks.end(); ++n)
+            name = tr("looks.default", "Style") + " " + std::to_string(n);
+    requestTextEntry(tr("looks.save", "Save the current one"), tr("looks.name", "Name of the style"), name, kMaxGroupName, false,
+        [this, named](const std::string& typed) {
+            const std::string text = trimmed(typed);
+            if (text.empty()) return;
+            const auto keep = [this, named, text]() {
+                if (const auto old = named(text); old != m_config.looks.end()) *old = {text, m_config, lookView()};
+                else m_config.looks.push_back({text, m_config, lookView()});
+                m_lookName = text;
+                queueConfigSave();
+                m_audio.playSfx(Sfx::ConfirmPositive);
+            };
+            const auto old = named(text);
+            if (old == m_config.looks.end()) {
+                if (m_config.looks.size() < AppConfig::kMaxLooks) keep();
+                else if (m_themeShop) m_themeShop->requestToast(tr("looks.full", "8 at most: delete one, or save with the name of one to replace it."), 4.f);
+                return;
+            }
+            if (old->view == lookView() && old->look == static_cast<const HomeLook&>(m_config)) return; // it is that one
+            m_dialogReturnFocus = focusManager().current();
+            m_dialog->show(tr("looks.replace", "Replace this style?"), text,
+                {{tr("button.cancel", "Cancel"), {}, true}, {tr("button.replace", "Replace"), keep, true}});
+            focusManager().setFocus(m_dialog.get());
+        });
+}
+
+void WiiUMenuApp::askUseLook(int index) {
+    if (index < 0 || index >= static_cast<int>(m_config.looks.size()) || index == lookInUse()) return;
+    const HomeLook& now = m_config; // whichever its view: one button changes it
+    if (std::any_of(m_config.looks.begin(), m_config.looks.end(), [&](const SavedLook& saved) { return saved.look == now; })) {
+        useLook(index);
+        return;
+    }
+    m_dialogReturnFocus = focusManager().current();
+    m_dialog->show(m_config.looks[static_cast<std::size_t>(index)].name,
+        tr("looks.unsaved", "How you have HOME now is not saved, and will be lost."),
+        {{tr("button.cancel", "Cancel"), {}, true},
+         {tr("looks.use", "Use"), [this, index]() { useLook(index); }, true}});
+    focusManager().setFocus(m_dialog.get());
+}
+
+void WiiUMenuApp::useLook(int index) {
+    if (index < 0 || index >= static_cast<int>(m_config.looks.size())) return;
+    const SavedLook saved = m_config.looks[static_cast<std::size_t>(index)];
+    const HomeLook before = m_config;
+    const HomeLook& look = saved.look;
+    // The grids first, each with its own order: it is laid out from the size it had.
+    const bool shelves = m_homeCartridges;
+    const bool resized = shelves ? resizeLayout(look.cartridgeColumns, look.cartridgeRows)
+                                 : resizeLayout(look.gridColumns, look.gridRows);
+    const bool otherResized = shelves ? resizeOtherLayout(look.gridColumns, look.gridRows)
+                                      : resizeOtherLayout(look.cartridgeColumns, look.cartridgeRows);
+    std::uint64_t moved = 0; // one that takes other cells on the shelves
+    for (const auto& app : m_allApps) {
+        const ShellCells now = shellCells(gameShell(app.titleId).shell), then = shellCells(look.shellOf(app.titleId).shell);
+        if (now.columns != then.columns || now.rows != then.rows) moved = app.titleId;
+    }
+    static_cast<HomeLook&>(m_config) = look;
+    m_config.rowShape = before.rowShape; // changeRowShape sees that it is another
+    m_config.hiddenViews &= ~homeViewBit(saved.view);
+    m_lookView = saved.view;
+    m_lookName = saved.name;
+    syncThemeTones();
+    if (m_grid) m_grid->setShellColors(m_config.shellColors);
+    dressIcons();
+    if (moved != 0) repackShelves();
+    else if (resized || otherResized) saveMenuLayout();
+    nxui::Widget* screen = focusManager().current(); // Customize, or the question over it
+    if (resized && m_openFolderId == 0) {
+        reflowHomeGrid();
+    } else if (moved != 0) {
+        if (const int focused = m_grid ? m_grid->focusedGlobalIndex() : -1; focused >= 0) // it stays there
+            if (const auto& icon = m_grid->allIcons()[static_cast<std::size_t>(focused)]; icon && icon->titleId() != 0)
+                moved = icon->titleId();
+        m_shellCellsTitleId = moved;
+        settleShellCells();
+    }
+    dressFolders();
+    if (before.folderShowCover != look.folderShowCover) applyFolderCoversToIcons();
+    if (m_openFolderId != 0 && !m_folderClosing && m_grid) relayoutOpenFolder();
+    changeRowShape(look.rowShape);
+    configureDynamicLineNavigation(); // the side buttons, and the one of the views
+    syncLayoutFlipState();
+    refreshRow();
+    syncColourIconContrast();
+    if (before.steamGridDbShowInGrid != look.steamGridDbShowInGrid
+        || before.steamGridDbShowInDynamicLine != look.steamGridDbShowInDynamicLine
+        || before.steamGridDbShowInFolders != look.steamGridDbShowInFolders)
+        refreshBackdropPlaces();
+    if (isCurrentFocusableWidget(screen)) focusManager().setFocus(screen);
+    queueConfigSave();
+    if (m_themeShop) {
+        refreshThemeShopState(false, false);
+        m_themeShop->refreshSoon(); // (this may come from one of its rows)
+    }
+    DebugLog::log("[look] saved one in use: view=%d shape=%d grid=%dx%d shelf=%dx%d, %zu of their own",
+                  static_cast<int>(saved.view), static_cast<int>(m_config.rowShape), m_config.gridColumns, m_config.gridRows,
+                  m_config.cartridgeColumns, m_config.cartridgeRows, m_config.gameShells.size());
+    m_audio.playSfx(Sfx::ConfirmPositive);
+}
+
+void WiiUMenuApp::askDeleteLook(int index) {
+    if (index < 0 || index >= static_cast<int>(m_config.looks.size())) return;
+    m_dialogReturnFocus = focusManager().current();
+    m_dialog->show(tr("looks.delete", "Delete this style?"), m_config.looks[static_cast<std::size_t>(index)].name,
+        {{tr("button.cancel", "Cancel"), {}, true},
+         {tr("button.delete", "Delete"), [this, index]() {
+              if (index >= static_cast<int>(m_config.looks.size())) return;
+              m_config.looks.erase(m_config.looks.begin() + index);
+              queueConfigSave();
+          }, true}});
+    focusManager().setFocus(m_dialog.get());
+}

@@ -28,7 +28,7 @@
     "not_installed_desc": "github.com/cristowo/Switify 에서 Switify-LilyPad.zip 파일을 받아 SD 카드 루트에 압축을 풀고 콘솔을 다시 시작하세요.",
     "not_running": "Switify가 실행 중이 아닙니다",
     "nothing": "재생 중인 곡 없음",
-    "press_a": "A를 눌러 시작",
+    "press_a": "[[A]]를 눌러 시작",
     "press_play": "재생을 눌러 시작",
     "queue": "대기열",
     "search": "검색...",
@@ -50,7 +50,6 @@
     "signin": "로그인"
   },
   "lockscreen": {
-    "music_volume": "ZL + 오른쪽 스틱: 음량",
     "sunday": "일요일",
     "monday": "월요일",
     "tuesday": "화요일",
@@ -59,20 +58,21 @@
     "friday": "금요일",
     "saturday": "토요일",
     "hint": "같은 버튼을 세 번 누르세요.",
-    "music_play": "ZR: 재생/일시 정지",
     "music_reconnecting": "다시 연결하는 중...",
-    "music_skip": "L/R: 이전/다음",
-    "press_a": "A를 눌러 잠금 해제",
+    "press_a": "[[A]]를 눌러 잠금 해제",
     "preview": "아무 버튼이나 눌러 미리보기를 닫습니다.",
     "pw_again": "확인을 위해 한 번 더 입력하세요",
     "pw_enter": "방향 버튼으로 비밀번호를 입력하세요",
-    "pw_hint": "B 지우기",
-    "pw_hint_make": "A 완료    B 지우기 (한 번 더: 중단)",
-    "pw_hint_stop": "B 지우기 (한 번 더: 중단)",
-    "pw_make": "방향 버튼을 4~8번 누른 뒤 A",
+    "pw_hint": "[[B]] 지우기",
+    "pw_hint_make": "[[A]] 완료    [[B]] 지우기 (한 번 더: 중단)",
+    "pw_hint_stop": "[[B]] 지우기 (한 번 더: 중단)",
+    "pw_make": "방향 버튼을 4~8번 누른 뒤 [[A]]",
     "pw_mismatch": "일치하지 않습니다. 다시 만드세요.",
-    "pw_too_short": "4번 이상 누른 뒤 A",
-    "pw_wrong": "비밀번호가 틀렸습니다"
+    "pw_too_short": "4번 이상 누른 뒤 [[A]]",
+    "pw_wrong": "비밀번호가 틀렸습니다",
+    "volume": "음량",
+    "skip": "이전 / 다음",
+    "unlock": "잠금 해제: 3번"
   },
   "calendar": {
     "day_month_year": "%y년 %m %d일",
@@ -131,38 +131,38 @@
       "music": "음악"
     },
     "hints": {
-      "open": "A: 열기.",
-      "grid_empty": "Plus: HOME 메뉴 열기. A: 폴더에서 꺼낸 소프트웨어 배치.",
-      "game_launchable": "A: 실행. X: 옵션. Y: 이동. ZL 또는 ZR: 페이지 전환.",
-      "game_blocked": "A: 이 항목이 차단된 이유 보기. X: 옵션.",
-      "widget": "X: 위젯 옵션. Y: 이동. Minus: 보기 전환.",
-      "gift": "A: 포장 풀기. X: 선물 옵션.",
-      "playlists_widget": "A: 이 재생목록 재생. X: 다음·이전 재생목록 및 위젯 옵션. Y: 이동.",
-      "now_playing_widget": "A: 재생 또는 일시 정지. X: 다음, 이전, 음악 소스 및 위젯 옵션. Y: 이동."
+      "open": "[[A]]: 열기.",
+      "grid_empty": "[[+|Plus]]: HOME 메뉴 열기. [[A]]: 폴더에서 꺼낸 소프트웨어 배치.",
+      "game_launchable": "[[A]]: 실행. [[X]]: 옵션. [[Y]]: 이동. [[ZL]] 또는 [[ZR]]: 페이지 전환.",
+      "game_blocked": "[[A]]: 이 항목이 차단된 이유 보기. [[X]]: 옵션.",
+      "widget": "[[X]]: 위젯 옵션. [[Y]]: 이동. [[-|Minus]]: 보기 전환.",
+      "gift": "[[A]]: 포장 풀기. [[X]]: 선물 옵션.",
+      "playlists_widget": "[[A]]: 이 재생목록 재생. [[X]]: 다음·이전 재생목록 및 위젯 옵션. [[Y]]: 이동.",
+      "now_playing_widget": "[[A]]: 재생 또는 일시 정지. [[X]]: 다음, 이전, 음악 소스 및 위젯 옵션. [[Y]]: 이동."
     },
     "actions": {
-      "edit_mode": "방향 버튼으로 새 위치를 선택합니다. A: 배치 또는 폴더 열기. B: 취소.",
-      "edit_mode_folder": "방향 버튼으로 위치를 선택합니다. A: 배치. B: 소프트웨어를 선택한 채로 폴더에서 나가기.",
-      "empty_slot": "방향 버튼으로 이동합니다. Plus: HOME 메뉴 열기. ZL 또는 ZR: 페이지 전환.",
-      "game_blocked": "A: 이유 보기. X: 옵션. Y: 이동. ZL 또는 ZR: 페이지 전환.",
-      "game_launchable": "A: 실행. X: 옵션. Y: 이동. ZL 또는 ZR: 페이지 전환.",
-      "settings": "위 또는 아래: 카테고리 선택. A 또는 오른쪽: 들어가기. B: 닫기.",
-      "themes": "위 또는 아래: 이동. A: 선택. B: 닫기.",
-      "dialog": "왼쪽 또는 오른쪽: 선택 변경. A: 확인. B: 취소.",
-      "context_menu": "위 또는 아래: 선택. A: 확인. B: 닫기."
+      "edit_mode": "방향 버튼으로 새 위치를 선택합니다. [[A]]: 배치 또는 폴더 열기. [[B]]: 취소.",
+      "edit_mode_folder": "방향 버튼으로 위치를 선택합니다. [[A]]: 배치. [[B]]: 소프트웨어를 선택한 채로 폴더에서 나가기.",
+      "empty_slot": "방향 버튼으로 이동합니다. [[+|Plus]]: HOME 메뉴 열기. [[ZL]] 또는 [[ZR]]: 페이지 전환.",
+      "game_blocked": "[[A]]: 이유 보기. [[X]]: 옵션. [[Y]]: 이동. [[ZL]] 또는 [[ZR]]: 페이지 전환.",
+      "game_launchable": "[[A]]: 실행. [[X]]: 옵션. [[Y]]: 이동. [[ZL]] 또는 [[ZR]]: 페이지 전환.",
+      "settings": "위 또는 아래: 카테고리 선택. [[A]] 또는 오른쪽: 들어가기. [[B]]: 닫기.",
+      "themes": "위 또는 아래: 이동. [[A]]: 선택. [[B]]: 닫기.",
+      "dialog": "왼쪽 또는 오른쪽: 선택 변경. [[A]]: 확인. [[B]]: 취소.",
+      "context_menu": "위 또는 아래: 선택. [[A]]: 확인. [[B]]: 닫기."
     },
     "settings": {
       "tab_prefix": "탭",
-      "tab_actions": "A 또는 오른쪽: 들어가기. 위 또는 아래: 탭 변경. B: 닫기.",
+      "tab_actions": "[[A]] 또는 오른쪽: 들어가기. 위 또는 아래: 탭 변경. [[B]]: 닫기.",
       "list_prefix": "목록",
-      "list_actions": "위 또는 아래: 선택. A: 확인. B: 목록 닫기.",
-      "toggle_actions": "A: 변경. 왼쪽: 탭으로 돌아가기.",
-      "slider_actions": "왼쪽 또는 오른쪽: 조절. B: 탭으로 돌아가기.",
-      "selector_actions": "A 또는 오른쪽: 목록 열기. B: 탭으로 돌아가기.",
-      "action_actions": "A: 동작 실행. B: 탭으로 돌아가기.",
-      "action_secondary_actions": "왼쪽 또는 오른쪽: 선택 또는 지우기 고르기. A: 실행. B: 탭으로 돌아가기.",
-      "companion_actions": "A: 실행. 오른쪽: 목록. B: 닫기.",
-      "checks_actions": "왼쪽·오른쪽으로 상자를 고르고 A로 선택하거나 해제합니다."
+      "list_actions": "위 또는 아래: 선택. [[A]]: 확인. [[B]]: 목록 닫기.",
+      "toggle_actions": "[[A]]: 변경. 왼쪽: 탭으로 돌아가기.",
+      "slider_actions": "왼쪽 또는 오른쪽: 조절. [[B]]: 탭으로 돌아가기.",
+      "selector_actions": "[[A]] 또는 오른쪽: 목록 열기. [[B]]: 탭으로 돌아가기.",
+      "action_actions": "[[A]]: 동작 실행. [[B]]: 탭으로 돌아가기.",
+      "action_secondary_actions": "왼쪽 또는 오른쪽: 선택 또는 지우기 고르기. [[A]]: 실행. [[B]]: 탭으로 돌아가기.",
+      "companion_actions": "[[A]]: 실행. 오른쪽: 목록. [[B]]: 닫기.",
+      "checks_actions": "왼쪽·오른쪽으로 상자를 고르고 [[A]]로 선택하거나 해제합니다."
     },
     "value": {
       "label": "값",
@@ -189,10 +189,10 @@
     "accessibility": {
       "title": "음성 안내",
       "body": "이 메뉴에서는 음성 안내를 사용할 수 있습니다. 선택한 항목과 사용 가능한 동작을 소리 내어 읽어 줍니다.",
-      "objective": "X 버튼을 누르면 나중에 사용할 음성 안내를 켭니다. A 버튼을 누르면 켜지 않고 계속합니다.",
-      "enabled_announcement": "나중에 사용할 음성 안내를 켰습니다. A 버튼을 눌러 계속하세요.",
+      "objective": "[[X]] 버튼을 누르면 나중에 사용할 음성 안내를 켭니다. [[A]] 버튼을 누르면 켜지 않고 계속합니다.",
+      "enabled_announcement": "나중에 사용할 음성 안내를 켰습니다. [[A]] 버튼을 눌러 계속하세요.",
       "already_enabled_announcement": "음성 안내가 이미 켜져 있습니다.",
-      "text_actions": "A: 계속. B: 이 단계 건너뛰기. Plus: 모두 건너뛰기."
+      "text_actions": "[[A]]: 계속. [[B]]: 이 단계 건너뛰기. [[+|Plus]]: 모두 건너뛰기."
     },
     "accessibility_settings": {
       "title": "접근성 설정",
@@ -211,9 +211,9 @@
     },
     "confirm": {
       "title": "확인",
-      "body": "A 버튼으로 동작을 확인하고, 게임을 실행하고, 선택한 항목을 엽니다.",
-      "objective": "A 버튼을 눌러 이 단계를 완료하세요.",
-      "detected": "A 버튼이 감지되었습니다"
+      "body": "[[A]] 버튼으로 동작을 확인하고, 게임을 실행하고, 선택한 항목을 엽니다.",
+      "objective": "[[A]] 버튼을 눌러 이 단계를 완료하세요.",
+      "detected": "[[A]] 버튼이 감지되었습니다"
     },
     "themes": {
       "title": "테마",
@@ -234,7 +234,7 @@
     },
     "buttons": {
       "title": "HOME 버튼",
-      "body": "+  메뉴: 보기, 정렬, 그룹, 만들기\nX  옵션 · Y  이동\n-  정렬 · 길게: 보기\nL  빠른 설정\nR  그룹 · 길게: 모양과 색\nZL / ZR  페이지"
+      "body": "[[+]]  메뉴: 보기, 정렬, 그룹, 만들기\n[[X]]  옵션 · [[Y]]  이동\n[[-]]  정렬 · 길게: 보기\n[[L]]  빠른 설정\n[[R]]  그룹 · 길게: 모양과 색\n[[ZL]] / [[ZR]]  페이지"
     }
   },
   "sidebar": {
@@ -327,7 +327,7 @@
       "timezone_filter_title": "시간대 필터",
       "timezone_filter_guide": "입력하여 필터링합니다(예: New_York). 비워 두면 전체가 표시됩니다.",
       "timezone_filter_option": "검색",
-      "timezone_popup_hint": "왼쪽: 검색. 위/아래: 선택. A: 확인.",
+      "timezone_popup_hint": "왼쪽: 검색. 위/아래: 선택. [[A]]: 확인.",
       "timezone_none": "일치하는 시간대가 없습니다.",
       "timezone_failed": "시간대를 변경할 수 없습니다.",
       "timezone_saved": "시간대를 변경했습니다.",
@@ -343,7 +343,7 @@
       "manual_time_desc": "시계를 직접 설정합니다. 동기화가 켜져 있으면 끕니다.",
       "manual_time_button": "변경",
       "manual_time_popup_hint": "왼쪽/오른쪽: 항목 선택. 위/아래: 값 변경.",
-      "manual_time_footer": "A 확인   ·   B 취소",
+      "manual_time_footer": "[[A]] 확인   ·   [[B]] 취소",
       "manual_time_saved": "날짜와 시간을 변경했습니다.",
       "manual_time_disable_sync_title": "시계 동기화를 끄시겠습니까?",
       "manual_time_disable_sync_msg": "동기화가 꺼집니다. 계속하시겠습니까?",
@@ -443,7 +443,7 @@
       "orientation_button_desc": "HOME의 보기 변경 옆에 방향 버튼을 둡니다.",
       "orientation_desc": "HOME 메뉴를 회전합니다. 세로 플레이나 Flip Grip에 유용합니다.",
       "page_arrows": "페이지 화살표",
-      "page_arrows_desc": "HOME 페이지 옆에 화살표를 표시합니다. ZL/ZR로도 넘길 수 있습니다.",
+      "page_arrows_desc": "HOME 페이지 옆에 화살표를 표시합니다. [[ZL]]/[[ZR]]로도 넘길 수 있습니다.",
       "separate_portrait_layout": "세로 전용 배치",
       "separate_portrait_layout_desc": "세로 화면에서 HOME 타일을 따로 정리합니다.",
       "glass": "유리 효과",
@@ -551,7 +551,10 @@
       "usb_wired": "USB 유선 통신",
       "usb_wired_desc": "USB 유선 모드로 지연을 줄입니다.",
       "nfc": "NFC (amiibo)",
-      "home_buttons_desc": "HOME에서 각 버튼이 하는 일."
+      "home_buttons_desc": "HOME에서 각 버튼이 하는 일.",
+      "button_look": "화면의 버튼 표시",
+      "button_look_desc": "자동: 사용 중인 컨트롤러의 버튼. 유선은 인식되지 않을 수 있으니 여기서 고르세요.",
+      "look_auto": "자동"
     },
     "bluetooth": {
       "bluetooth": "Bluetooth",
@@ -572,7 +575,7 @@
     },
     "sleep": {
       "turntable_3d": "음악 3D 표시",
-      "turntable_3d_desc": "음악 메뉴에서는 턴테이블, 잠금 화면에서 고른 플레이어와 음악 위젯도 3D로 표시됩니다. 오른쪽 스틱으로 움직이며 음량은 ZL + 오른쪽 스틱입니다.",
+      "turntable_3d_desc": "음악 메뉴에서는 턴테이블, 잠금 화면에서 고른 플레이어와 음악 위젯도 3D로 표시됩니다. 오른쪽 스틱으로 움직이며 음량은 [[ZL]] + 오른쪽 스틱입니다.",
       "1min": "1분",
       "3min": "3분",
       "5min": "5분",
@@ -603,8 +606,8 @@
       "lock_mode_bars": "막대와 제목",
       "lock_mode_cover": "커버",
       "lock_mode_off_desc": "콘솔이 잠기면 멈춥니다. 화면이 꺼져 있어도 같습니다.",
-      "lock_mode_hidden_desc": "곡 정보는 표시하지 않습니다. L, R, ZR로 조작할 수 있습니다.",
-      "lock_mode_bars_desc": "막대, 제목과 작은 커버, L·R·ZR 조작.",
+      "lock_mode_hidden_desc": "곡 정보는 표시하지 않습니다. [[L]], [[R]], [[ZR]]로 조작할 수 있습니다.",
+      "lock_mode_bars_desc": "막대, 제목과 작은 커버, [[L]]·[[R]]·[[ZR]] 조작.",
       "lock_mode_cover_desc": "아래에서 고른 플레이어에 커버를 가운데 표시합니다. 비밀번호가 있으면 가운데를 써야 하므로 표시하지 않습니다.",
       "lock_music": "잠금 화면의 음악",
       "lock_password": "잠금 비밀번호",
@@ -618,7 +621,7 @@
       "lock_shapes": "잠금 화면의 테마 애니메이션",
       "lock_shapes_desc": "반딧불 같은 테마의 움직임을 잠금 화면에도 표시합니다. 배터리를 조금 더 사용합니다.",
       "lock_single": "한 번 눌러 잠금 해제",
-      "lock_single_desc": "같은 버튼 세 번 대신 A를 한 번 누릅니다.",
+      "lock_single_desc": "같은 버튼 세 번 대신 [[A]]를 한 번 누릅니다.",
       "music_chip": "HOME의 곡 타일",
       "music_chip_desc": "HOME 왼쪽 위 프로필 옆에 재생 중인 곡의 커버와 막대를 표시합니다.",
       "music_keeps_awake": "음악 재생 중 자동 절전 안 함",
@@ -744,13 +747,13 @@
   "profilelock": {
     "pill_locked": "플레이 중:",
     "pill_unlocked": "플레이할 사용자 묻기",
-    "button_hint": "A: 변경.",
+    "button_hint": "[[A]]: 변경.",
     "choose": "프로필 변경"
   },
   "game": {
     "on_home": "HOME 메뉴",
     "show_in": "표시할 보기",
-    "show_in_desc": "체크를 해제하면 그 보기에서 숨겨지며 삭제되지는 않습니다. 되돌리려면 여기서, 또는 그 보기에서 +를 누르세요.",
+    "show_in_desc": "체크를 해제하면 그 보기에서 숨겨지며 삭제되지는 않습니다. 되돌리려면 여기서, 또는 그 보기에서 [[+]]를 누르세요.",
     "view_cartridges": "선반",
     "row_icons_section": "로고와 옆 아이콘",
     "tile_mixed": "게임별",
@@ -833,9 +836,9 @@
     "cover_in_use": "이 모양에서 사용 중",
     "cover_instead": "타일 표시:",
     "cover_missing": "아직 없습니다.",
-    "cover_next": "Y: 다른 커버",
+    "cover_next": "[[Y]]: 다른 커버",
     "cover_own": "기본 아이콘",
-    "cover_search": "X: 찾기",
+    "cover_search": "[[X]]: 찾기",
     "cover_square": "정사각형 커버",
     "cover_tall": "세로 커버",
     "cover_wide": "가로 커버",
@@ -844,7 +847,7 @@
     "sidebar_full_desc": "패널에는 네 개까지 들어갑니다. 먼저 하나를 빼세요.",
     "sidebar_remove_desc": "옆 패널에서 버튼을 뺍니다.",
     "sidebar_remove_title": "패널에서 제거",
-    "tile_apply": "A: 이 크기 사용",
+    "tile_apply": "[[A]]: 이 크기 사용",
     "tile_enter": "오른쪽을 눌러 다른 크기 시험",
     "tile_grid": "내 격자",
     "tile_square": "정사각형",
@@ -872,7 +875,7 @@
     "create": "폴더 만들기",
     "open": "열기",
     "open_title": "폴더 열기",
-    "open_hint": "A: 열기. X: 폴더 옵션. Y: 이동.",
+    "open_hint": "[[A]]: 열기. [[X]]: 폴더 옵션. [[Y]]: 이동.",
     "options": "폴더 옵션",
     "rename": "이름 변경",
     "rename_title": "폴더 이름",
@@ -893,7 +896,7 @@
     "color_gray": "회색",
     "size": "폴더 크기",
     "style": "폴더 스타일",
-    "style_desc": "자체 스타일이 없는 폴더 (폴더에서 R 길게 누르기).",
+    "style_desc": "자체 스타일이 없는 폴더 (폴더에서 [[R]] 길게 누르기).",
     "style_classic": "클래식",
     "style_simple": "심플",
     "style_minimal": "미니멀",
@@ -943,8 +946,8 @@
     "pin_picture_desc": "내 이미지: 배경이 투명한 PNG(최대 2048px)를 config/SwitchU/widgets/assets 에 넣으세요",
     "format_icon": "아이콘",
     "format_hero": "배경",
-    "launch": "A로 게임 시작",
-    "launch_photo_desc": "끔: A로 이미지를 전체 화면으로 표시",
+    "launch": "[[A]]로 게임 시작",
+    "launch_photo_desc": "끔: [[A]]로 이미지를 전체 화면으로 표시",
     "launch_recent_desc": "끔: 보여 주기만 해요",
     "launch_game": "시작할 게임",
     "launch_none": "아직 없음",
@@ -981,8 +984,8 @@
     "about_storage": "본체와 microSD의 여유 공간",
     "about_note": "항상 보이는 나만의 글",
     "about_countdown": "날짜까지 남은 날",
-    "add_hint": "A: HOME에 추가",
-    "use_hint": "A: 이대로 사용",
+    "add_hint": "[[A]]: HOME에 추가",
+    "use_hint": "[[A]]: 이대로 사용",
     "enter_look": "오른쪽: 크기와 스타일 선택",
     "page": "페이지",
     "moved_place": "거기엔 안 들어가요: 첫 빈칸으로 가요",
@@ -992,7 +995,7 @@
     "edit": "위젯 편집",
     "remove": "제거",
     "move": "이동",
-    "move_desc": "위젯에서 Y와 같음",
+    "move_desc": "위젯에서 [[Y]]와 같음",
     "choose": "선택",
     "use": "사용",
     "write": "쓰기",
@@ -1025,7 +1028,7 @@
     "frame_on_desc": "3D: 오른쪽 스틱으로 움직입니다",
     "frame_color": "액자 색",
     "frame_wood": "나무",
-    "show_in_desc": "체크를 해제하면 그 보기에서 사라집니다. 여기나 그 보기의 +에서 되돌릴 수 있습니다.",
+    "show_in_desc": "체크를 해제하면 그 보기에서 사라집니다. 여기나 그 보기의 [[+]]에서 되돌릴 수 있습니다.",
     "photo_fill": "타일 채우기",
     "photo_zoom": "확대",
     "photo_x": "좌우",
@@ -1036,9 +1039,9 @@
     "pin_one": "항상 같은 플레이리스트",
     "pin_one_desc": "Spotify 또는 YouTube에서 하나 선택",
     "pin_all": "전부 둘러보기",
-    "pin_all_desc": "위젯에서 X: 다음으로",
+    "pin_all_desc": "위젯에서 [[X]]: 다음으로",
     "note_text": "텍스트",
-    "note_empty": "A: 메모 쓰기",
+    "note_empty": "[[A]]: 메모 쓰기",
     "note_guide": "무엇을 기억할까요?",
     "countdown_name": "이름",
     "countdown_date": "날짜",
@@ -1053,7 +1056,7 @@
     "profile_points": "점",
     "profile_next": "다음",
     "random_game": "뭐 하지?",
-    "random_hint": "A: 주사위 굴리기",
+    "random_hint": "[[A]]: 주사위 굴리기",
     "random_roll": "주사위 굴리기",
     "random_ask": "%s 어때요?",
     "random_play": "플레이",
@@ -1081,8 +1084,8 @@
     "playlists_header": "Spotify · 내 플레이리스트",
     "playlists_empty": "플레이리스트가 없습니다",
     "playlists_loading": "라이브러리 불러오는 중...",
-    "playlists_retry": "X로 다시 시도",
-    "playlists_a": "A로 재생",
+    "playlists_retry": "[[X]]로 다시 시도",
+    "playlists_a": "[[A]]로 재생",
     "pin_choose": "재생목록 선택",
     "pin_failed_desc": "인터넷 연결을 확인하고 다시 시도하세요.",
     "pin_failed_title": "재생하지 못했습니다",
@@ -1101,12 +1104,12 @@
   },
   "controller_test": {
     "title": "컨트롤러 테스트",
-    "opened": "컨트롤러 테스트입니다. 스틱을 잠깐 기울여 선택하세요. B 버튼을 1초간 누르거나 HOME 버튼을 눌러 닫습니다.",
+    "opened": "컨트롤러 테스트입니다. 스틱을 잠깐 기울여 선택하세요. [[B]] 버튼을 1초간 누르거나 HOME 버튼을 눌러 닫습니다.",
     "joysticks": "조이스틱",
     "buttons": "버튼",
     "touchscreen": "터치 스크린",
     "touch_hint": "여기를 터치하거나 클릭한 채 드래그하세요",
-    "touch_fullscreen_opened": "전체 화면 터치 테스트입니다. X 버튼을 눌러 돌아갑니다. B 버튼을 1초간 누르거나 HOME 버튼을 눌러 닫습니다.",
+    "touch_fullscreen_opened": "전체 화면 터치 테스트입니다. [[X]] 버튼을 눌러 돌아갑니다. [[B]] 버튼을 1초간 누르거나 HOME 버튼을 눌러 닫습니다.",
     "tilt_to_select": "스틱을 잠깐 기울여 선택하세요",
     "left_stick": "왼쪽 스틱",
     "right_stick": "오른쪽 스틱",
@@ -1230,7 +1233,7 @@
       "sides_low": "양옆 커버를 아래로",
       "sides_low_desc": "선택한 커버가 다른 것보다 위로 올라옵니다.",
       "sides_low_logo": "로고를 켜면 이미 이렇게 표시됩니다.",
-      "row_shape_desc": "그 모양의 커버가 없으면 아이콘이 표시됩니다. 게임별: 게임에서 R을 길게 누르세요.",
+      "row_shape_desc": "그 모양의 커버가 없으면 아이콘이 표시됩니다. 게임별: 게임에서 [[R]]을 길게 누르세요.",
       "both_section": "모든 보기",
       "allow_section": "테마가 바꿀 수 있는 항목",
       "auto_section": "자동 테마",
@@ -1251,7 +1254,19 @@
       "strip_row_desc": "세로 화면에서는 막대에 들어가지 않아 항상 아래에 표시됩니다.",
       "auto_theme": "자동 테마",
       "views": "사용할 보기",
-      "views_desc": "보기 버튼과 − 길게 누르기는 선택한 보기만 전환합니다. 최소 하나는 항상 남습니다."
+      "views_desc": "보기 버튼과 [[-|−]] 길게 누르기는 선택한 보기만 전환합니다. 최소 하나는 항상 남습니다.",
+      "row_place": "게임 위치",
+      "row_place_desc": "선택한 게임의 위치. 로고나 이름과 함께 표시됩니다. 세로로 들면 항상 가운데입니다.",
+      "row_place_middle": "가운데",
+      "row_place_left": "주인공",
+      "row_place_left_bottom": "시네마",
+      "row_place_left_top": "쇼케이스",
+      "row_place_right": "거울",
+      "row_place_bottom": "무대",
+      "row_size": "커버 크기",
+      "row_size_desc": "작게 하면 화면에 더 많이 보입니다.",
+      "row_play_time": "플레이 시간 표시",
+      "row_play_time_desc": "선택한 게임의 이름이나 로고와 함께 표시합니다."
     },
     "badge": {
       "icons": "아이콘",
@@ -1262,24 +1277,24 @@
     },
     "accessibility": {
       "fullscreen_preview": "전체 화면 미리보기",
-      "fullscreen_actions": "B: 미리보기 닫기.",
+      "fullscreen_actions": "[[B]]: 미리보기 닫기.",
       "preview_area": "미리보기",
       "actions_area": "동작",
       "detail": "상세 정보",
       "author": "제작자",
-      "detail_actions": "왼쪽 또는 오른쪽: 컨트롤 변경. A: 확인. B: 뒤로.",
+      "detail_actions": "왼쪽 또는 오른쪽: 컨트롤 변경. [[A]]: 확인. [[B]]: 뒤로.",
       "search_refresh": "검색 및 새로고침",
       "search_bar": "검색창",
-      "header_actions": "왼쪽 또는 오른쪽: 선택. A: 확인. 아래: 격자로 이동.",
-      "search_actions": "A: 검색. 아래: 격자로 이동.",
+      "header_actions": "왼쪽 또는 오른쪽: 선택. [[A]]: 확인. 아래: 격자로 이동.",
+      "search_actions": "[[A]]: 검색. 아래: 격자로 이동.",
       "no_theme": "테마 없음",
-      "grid_actions": "방향 버튼으로 이동합니다. A: 상세 정보 열기. B: 탭으로 돌아가기."
+      "grid_actions": "방향 버튼으로 이동합니다. [[A]]: 상세 정보 열기. [[B]]: 탭으로 돌아가기."
     },
     "search": {
       "button": "검색",
       "guide": "테마 검색",
       "no_results": "검색과 일치하는 테마가 없습니다.",
-      "no_results_hint": "X 버튼을 누르거나 검색을 사용하여 필터를 변경하거나 해제하세요."
+      "no_results_hint": "[[X]] 버튼을 누르거나 검색을 사용하여 필터를 변경하거나 해제하세요."
     },
     "installed": {
       "empty": "설치된 테마가 없습니다.",
@@ -1309,8 +1324,8 @@
       "manifest": "매니페스트",
       "manifest_missing": "제공되지 않음",
       "cover_missing": "이 테마에는 아직 스크린샷이 지정되지 않았습니다.",
-      "cover_present": "왼쪽/오른쪽으로 스크린샷을 둘러보고, A 버튼으로 전체 화면으로 봅니다.",
-      "cover_single": "A 버튼을 눌러 이 스크린샷을 전체 화면으로 봅니다.",
+      "cover_present": "왼쪽/오른쪽으로 스크린샷을 둘러보고, [[A]] 버튼으로 전체 화면으로 봅니다.",
+      "cover_single": "[[A]] 버튼을 눌러 이 스크린샷을 전체 화면으로 봅니다.",
       "cover_loading": "테마 스크린샷을 불러오는 중...",
       "cover_unavailable": "스크린샷을 불러올 수 없어 대체 이미지를 표시합니다.",
       "install": "설치",
@@ -1410,12 +1425,12 @@
   "text_entry": {
     "caps": "CAPS",
     "erase": "지우기",
-    "field_focus": "텍스트 입력란입니다. 왼쪽과 오른쪽: 커서 이동. L과 R: 선택. Y: 전체 선택. A: 키보드로 돌아가기.",
+    "field_focus": "텍스트 입력란입니다. 왼쪽과 오른쪽: 커서 이동. [[L]]과 [[R]]: 선택. [[Y]]: 전체 선택. [[A]]: 키보드로 돌아가기.",
     "full": "최대 길이에 도달했습니다",
     "layout_compact": "컴팩트 키보드",
     "layout_full": "전체 키보드",
     "letters": "ABC",
-    "opened": "화상 키보드입니다. 방향 버튼으로 키를 선택하고, A: 입력, X: 지우기, Plus: 확인, B: 취소.",
+    "opened": "화상 키보드입니다. 방향 버튼으로 키를 선택하고, [[A]]: 입력, [[X]]: 지우기, [[+|Plus]]: 확인, [[B]]: 취소.",
     "password_hidden": "비밀번호 숨김",
     "password_shown": "비밀번호 표시",
     "shift": "Shift",
@@ -1461,7 +1476,7 @@
   },
   "network": {
     "offline": "연결 없음",
-    "reconnect": "A로 다시 연결"
+    "reconnect": "[[A]]로 다시 연결"
   },
   "palette": {
     "mine": "내 색상",
@@ -1526,7 +1541,7 @@
     "finding": "게임 찾는 중",
     "asking": "이미지 요청 중",
     "loading": "불러오는 중",
-    "slow": "SteamGridDB 응답이 느립니다. 기다리거나 B로 나갈 수 있습니다.",
+    "slow": "SteamGridDB 응답이 느립니다. 기다리거나 [[B]]로 나갈 수 있습니다.",
     "retry": "다시 시도"
   },
   "groups": {
@@ -1544,7 +1559,7 @@
     "delete_desc": "앱은 HOME 메뉴에 그대로 남습니다.",
     "empty": "비어 있음: 앱 추가",
     "full": "최대 8개",
-    "show_in_desc": "선택을 해제하면 그 보기에서 사라집니다(그 보기에서 +로 되돌림). 그룹에서는 항상 보입니다."
+    "show_in_desc": "선택을 해제하면 그 보기에서 사라집니다(그 보기에서 [[+]]로 되돌림). 그룹에서는 항상 보입니다."
   },
   "autotheme": {
     "mode_desc2": "낮과 밤: 정해진 시간이나 위치에 따라 두 테마를 전환합니다. 순환: 여러 테마를 무작위로 또는 시간별로 바꿉니다. 테마는 화면이 꺼져 있을 때만 바뀝니다.",
@@ -1606,7 +1621,7 @@
     "hint_menu": "메뉴",
     "home": "HOME 메뉴",
     "move": "이 페이지 이동",
-    "moving": "페이지 이동 중. 왼쪽·오른쪽으로 옮기고 A: 완료, B: 취소.",
+    "moving": "페이지 이동 중. 왼쪽·오른쪽으로 옮기고 [[A]]: 완료, [[B]]: 취소.",
     "only_personal": "내 순서에서만",
     "order": "순서",
     "show_all_hidden": "모두 표시",
@@ -1773,13 +1788,13 @@
     "now_online": "본체에서 온라인",
     "now_playing": "온라인, 게임 중",
     "offline": "오프라인",
-    "ok_hint": "A  확인",
+    "ok_hint": "[[A]]  확인",
     "online": "온라인",
     "online_lower": "온라인",
     "play_activity": "플레이 활동",
     "play_history": "플레이 기록",
     "playing": "온라인 플레이 중",
-    "send_hint": "A  요청 보내기      B  취소",
+    "send_hint": "[[A]]  요청 보내기      [[B]]  취소",
     "send_to": "친구 요청을 보낼 상대:",
     "sending": "친구 요청을 보내는 중...",
     "sent": "친구 요청을 보냄:",
@@ -1792,7 +1807,7 @@
     "loading_history": "불러오는 중..."
   },
   "musicchip": {
-    "hint": "A: 음악 플레이어 열기.",
+    "hint": "[[A]]: 음악 플레이어 열기.",
     "open": "음악 제어"
   },
   "ytmusic": {
@@ -1830,7 +1845,7 @@
     "cards": "카트리지",
     "cards_desc": "카트리지나 카드로 보이는 게임입니다.",
     "boxes": "케이스",
-    "boxes_desc": "열리면 안의 카트리지나 디스크가 '카트리지' 또는 '디스크'에서 고른 대로 움직입니다. 내용물은 게임 옵션(+)의 Artwork에서 고릅니다.",
+    "boxes_desc": "열리면 안의 카트리지나 디스크가 '카트리지' 또는 '디스크'에서 고른 대로 움직입니다. 내용물은 게임 옵션([[+]])의 Artwork에서 고릅니다.",
     "discs": "디스크",
     "close": "화면이 닫히는 방식",
     "close_desc": "\"케이스 안으로\"와 \"구멍 속으로\"는 고유한 방식으로 끝납니다.",
@@ -1841,5 +1856,23 @@
     "inside_disc": "디스크",
     "inside_cartridge": "카트리지",
     "spin_click": "돌고 딸깍 끼워짐"
+  },
+  "looks": {
+    "section": "저장한 스타일",
+    "save": "현재 스타일 저장",
+    "save_desc": "보기와 배치, 커버, 색상, 폴더, 배경을 저장합니다.",
+    "full": "최대 8개입니다. 하나를 삭제하거나 같은 이름으로 저장해 교체하세요.",
+    "name": "스타일 이름",
+    "default": "스타일",
+    "use": "사용",
+    "unsaved": "지금의 HOME 메뉴 모습은 저장되지 않아 사라집니다.",
+    "replace": "이 스타일을 교체할까요?",
+    "delete": "이 스타일을 삭제할까요?"
+  },
+  "buttons": {
+    "circle": "동그라미",
+    "cross": "엑스",
+    "triangle": "세모",
+    "square": "네모"
   }
 }

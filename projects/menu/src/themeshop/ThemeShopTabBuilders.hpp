@@ -32,6 +32,9 @@ public:
 class CoversTab {
 public:
     static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
+    // The saved styles, in the tab of all of HOME: from which row, and as they are now.
+    static std::size_t addLooks(ThemeShopScreen::Tab& tab, ThemeShopScreen& screen);
+    static void syncLooks(ThemeShopScreen::Tab& tab, ThemeShopScreen& screen, std::size_t first);
 };
 
 class FoldersTab {
