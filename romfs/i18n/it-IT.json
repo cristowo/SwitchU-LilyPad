@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "Cambia vista: scaffale",
     "battery": "Batteria",
     "bar": "Barra superiore",
     "none": "non impostato",
     "panel": "Pannello laterale",
     "rotate": "Ruota lo schermo",
-    "view_cover": "Cambia vista: copertine",
-    "view_grid": "Cambia vista: griglia",
     "charging": "In carica",
     "settings": "Impostazioni",
     "wifi": "Wi-Fi"

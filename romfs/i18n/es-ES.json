@@ -30,14 +30,11 @@
     "hint": "A para abrir los ajustes rápidos."
   },
   "packedit": {
-    "view_cartridges": "Cambiar vista: estantería",
     "panel": "Panel lateral",
     "bar": "Barra superior",
     "settings": "Configuración",
     "battery": "Batería",
     "wifi": "Wi-Fi",
-    "view_cover": "Cambiar vista: portadas",
-    "view_grid": "Cambiar vista: cuadrícula",
     "rotate": "Girar pantalla",
     "charging": "Cargando",
     "none": "sin icono"

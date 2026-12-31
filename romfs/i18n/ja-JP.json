@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "表示切替：棚",
     "battery": "バッテリー",
     "bar": "上部バー",
     "none": "未設定",
     "panel": "サイドパネル",
     "rotate": "画面を回転",
-    "view_cover": "表示切替：カバー",
-    "view_grid": "表示切替：グリッド",
     "charging": "充電中",
     "settings": "設定",
     "wifi": "Wi-Fi"

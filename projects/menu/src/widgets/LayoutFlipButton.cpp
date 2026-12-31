@@ -162,18 +162,19 @@ void LayoutFlipButton::onRender(nxui::Renderer& ren) {
     const float edge = c.height * scale;
     const float cx = c.x + c.width * 0.5f;
     const float cy = c.y + c.height * 0.5f;
-    // Target mode: cover art when in grid (switch to cover), then the cartridge, then the grid.
-    // A pack's own pair wins over the Material glyphs.
+    // Each view has its own, whichever the others switched off are: the one that
+    // follows it with all three on. A pack's own win over the Material glyphs.
+    const HomeView icon = nextHomeView(m_view, 0, true);
     using switchu::icons::PackSlot;
     if (const auto* g = switchu::icons::packGlyph(
-            m_next == HomeView::Grid ? PackSlot::ViewGrid
-            : m_next == HomeView::Row ? PackSlot::ViewCover : PackSlot::ViewCartridges)) {
+            icon == HomeView::Grid ? PackSlot::ViewGrid
+            : icon == HomeView::Row ? PackSlot::ViewCover : PackSlot::ViewCartridges)) {
         switchu::icons::drawPackGlyph(ren, *g, {cx - edge * 0.5f, cy - edge * 0.5f, edge, edge},
                                       ink, true);
         return;
     }
-    const std::uint32_t cp = m_next == HomeView::Grid ? 0xE8F0  // view_module
-        : m_next == HomeView::Row ? 0xE3F4                       // image: cover / single-row
+    const std::uint32_t cp = icon == HomeView::Grid ? 0xE8F0  // view_module
+        : icon == HomeView::Row ? 0xE3F4                       // image
         : 0xE623;                                            // sd_card, as the cartridges' tabs
     if (switchu::material::drawCentered(ren, m_iconFont, cp,
                                         {cx, cy}, ink, edge))

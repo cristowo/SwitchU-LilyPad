@@ -1467,6 +1467,8 @@ void AudioManager::queueSfx(int id, std::string name) {
         std::lock_guard<std::mutex> lk(m_sfxQueueMutex);
         if (m_sfxQueue.size() >= 8) return; // a stalled callback: drop, do not pile up
         m_sfxQueue.push_back({id, std::move(name), std::chrono::steady_clock::now()});
+        m_lastSfx = id;
+        m_lastSfxAt = m_sfxQueue.back().queuedAt;
     }
     m_sfxQueueCv.notify_one();
 }
@@ -1481,6 +1483,11 @@ void AudioManager::setSfxLoading(bool loading) {
 
 void AudioManager::setLaunching(bool launching) {
     std::lock_guard<std::mutex> lk(m_sfxQueueMutex);
+    if (launching && !m_launching)
+        DebugLog::log("[audio] a game is starting: last sound %d, %d ms before, %d waiting", m_lastSfx,
+                      static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now() - m_lastSfxAt).count()),
+                      static_cast<int>(m_sfxQueue.size()));
     m_launching = launching;
 }
 

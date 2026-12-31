@@ -238,11 +238,11 @@ void TabbedOverlayScreen::setupActions() {
     addAction(static_cast<uint64_t>(nxui::Button::B), [this]() { onPressB(); });
     addAction(static_cast<uint64_t>(nxui::Button::A), [this]() { onPressA(); });
     addAction(static_cast<uint64_t>(nxui::Button::X), [this]() { onPressX(); });
-    if (m_mode == ScreenMode::GameOptions)
-        addAction(static_cast<uint64_t>(nxui::Button::Y), [this]() {
-            if (m_active && !m_animating && !m_palette.isOpen() && usesCustomContentLayout() && handleCustomPressY())
-                announceCurrentFocus();
-        });
+    addAction(static_cast<uint64_t>(nxui::Button::Y), [this]() {
+        if (!m_active || m_animating) return;
+        if (m_palette.isOpen()) paletteDid(m_palette.remove());
+        else if (usesCustomContentLayout() && handleCustomPressY()) announceCurrentFocus();
+    });
     addDirectionAction(nxui::FocusDirection::UP,    [this]() { onNavUp(); });
     addDirectionAction(nxui::FocusDirection::DOWN,  [this]() { onNavDown(); });
     addDirectionAction(nxui::FocusDirection::LEFT,  [this]() { onNavLeft(); });
@@ -372,7 +372,7 @@ void TabbedOverlayScreen::onPressA() {
 void TabbedOverlayScreen::onPressX() {
     if (!m_active || m_animating)
         return;
-    if (m_palette.isOpen() && paletteDid(m_palette.remove())) return;
+    if (m_palette.isOpen()) return;
     if (usesCustomContentLayout() && handleCustomPressX()) {
         announceCurrentFocus();
         return;

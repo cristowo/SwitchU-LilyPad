@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "Ansicht wechseln: Regal",
     "battery": "Batterie",
     "bar": "Obere Leiste",
     "none": "nicht festgelegt",
     "panel": "Seitenleiste",
     "rotate": "Bildschirm drehen",
-    "view_cover": "Ansicht wechseln: Cover",
-    "view_grid": "Ansicht wechseln: Raster",
     "charging": "Lädt",
     "settings": "Einstellungen",
     "wifi": "Wi-Fi"

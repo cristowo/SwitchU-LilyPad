@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "Weergave wisselen: plank",
     "battery": "Batterij",
     "bar": "Bovenbalk",
     "none": "niet ingesteld",
     "panel": "Zijpaneel",
     "rotate": "Scherm draaien",
-    "view_cover": "Weergave wisselen: covers",
-    "view_grid": "Weergave wisselen: raster",
     "charging": "Opladen",
     "settings": "Instellingen",
     "wifi": "Wi-Fi"

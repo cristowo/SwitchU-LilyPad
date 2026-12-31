@@ -36,10 +36,11 @@ ContextMenu::ContextMenu() {
               [this]() { cancel(); });
     addAction(static_cast<std::uint64_t>(nxui::Button::Minus),
               [this]() { if (m_palette.canApplyAll()) paletteDid(ColorPalette::Did::All); else followGrid(); });
+    // As everywhere: X looks for art, Y takes away.
     addAction(static_cast<std::uint64_t>(nxui::Button::X),
-              [this]() { if (m_palette.isOpen()) paletteDid(m_palette.remove()); });
-    addAction(static_cast<std::uint64_t>(nxui::Button::Y),
               [this]() { if (m_palette.canChangeArt()) paletteDid(ColorPalette::Did::Art); });
+    addAction(static_cast<std::uint64_t>(nxui::Button::Y),
+              [this]() { if (m_palette.isOpen()) paletteDid(m_palette.remove()); });
     addAction(static_cast<std::uint64_t>(nxui::Button::Plus),
               [this]() { if (m_palette.openBars()) paletteDid(ColorPalette::Did::Changed); });
 }

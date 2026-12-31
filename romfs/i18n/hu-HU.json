@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "Nézetváltás: polc",
     "battery": "Akkumulátor",
     "bar": "Felső sáv",
     "none": "nincs beállítva",
     "panel": "Oldalsó panel",
     "rotate": "Képernyő forgatása",
-    "view_cover": "Nézetváltás: borítók",
-    "view_grid": "Nézetváltás: rács",
     "charging": "Töltés",
     "settings": "Beállítások",
     "wifi": "Wi-Fi"

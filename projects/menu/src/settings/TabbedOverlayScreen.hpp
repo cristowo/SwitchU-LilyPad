@@ -335,6 +335,7 @@ public:
     bool dropdownOpen() const { return m_dropdownOpen || m_dropdownClosing; }
     void openPalette(ColorPalette::Request request);
     const ColorPalette& palette() const { return m_palette; }
+    bool hasSections() const { return shoulderCyclesTopTabs() && topRailSlotCount() > 1; } // L and R go through them
 
 protected:
     virtual void buildTabs() = 0;

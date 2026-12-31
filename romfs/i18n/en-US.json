@@ -4,14 +4,11 @@
     "read_failed": "The game card could not be read. Take it out and insert it again."
   },
   "packedit": {
-    "view_cartridges": "Change View: shelf",
     "panel": "Side panel",
     "bar": "Top bar",
     "settings": "Settings",
     "battery": "Battery",
     "wifi": "Wi-Fi",
-    "view_cover": "Change View: covers",
-    "view_grid": "Change View: grid",
     "rotate": "Rotate screen",
     "charging": "Charging",
     "none": "not set"

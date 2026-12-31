@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "切换视图：书架",
     "battery": "电池",
     "bar": "顶部栏",
     "none": "未设置",
     "panel": "侧边面板",
     "rotate": "旋转屏幕",
-    "view_cover": "切换视图：封面",
-    "view_grid": "切换视图：网格",
     "charging": "充电中",
     "settings": "设置",
     "wifi": "Wi-Fi"

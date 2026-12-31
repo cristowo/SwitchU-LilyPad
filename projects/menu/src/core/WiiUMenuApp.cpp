@@ -12391,7 +12391,9 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
         m_musicFadeActive = false;
         m_audio.setMusicFade(1.f);
     }
-    m_audio.setLaunching(m_launchAnim && m_launchAnim->isPlaying());
+    // From A on it (its picture is taken first) until HOME is gone.
+    m_audio.setLaunching((m_launchAnim && m_launchAnim->isPlaying())
+                         || (m_leaveCapturePending && m_leaveCaptureFocusTitleId != 0) || !app().isRunning());
     if (m_launchedTitleId != 0 && !(m_launchAnim && m_launchAnim->isPlaying())) hideLaunched(0); // it did not open
     // The leave frame (~900 KB) is written once the launch fade has paused the
     // music: the write stalled SDL_mixer's streamed SD reads inside the audio
@@ -13303,17 +13305,17 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         return hints;
     }
     const auto paletteHints = [&](const ColorPalette& palette) {
-        if (palette.onMine()) add(buttonGlyph(nxui::Button::X), i18n.tr("palette.remove", "Remove"));
+        if (palette.onMine()) add(buttonGlyph(nxui::Button::Y), i18n.tr("palette.remove", "Remove"));
         add(buttonGlyph(nxui::Button::A), palette.onSlider() ? i18n.tr("page_tools.done", "Done")
                                                              : i18n.tr("hint.select", "Select"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
     };
     if (m_contextMenu && m_contextMenu->isLook()) {
         const auto& palette = m_contextMenu->palette();
-        if (palette.onMine()) add(buttonGlyph(nxui::Button::X), i18n.tr("palette.remove", "Remove"));
+        if (palette.onMine()) add(buttonGlyph(nxui::Button::Y), i18n.tr("palette.remove", "Remove"));
         if (palette.canOpenBars()) add(buttonGlyph(nxui::Button::Plus), i18n.tr("palette.create", "Create a color"));
         if (palette.canApplyAll()) add(buttonGlyph(nxui::Button::Minus), i18n.tr(palette.request().look->applyAllKey, "Apply to all"));
-        if (palette.canChangeArt()) add(buttonGlyph(nxui::Button::Y), palette.artName());
+        if (palette.canChangeArt()) add(buttonGlyph(nxui::Button::X), palette.artName());
         add(buttonGlyph(nxui::Button::A), palette.onSlider() ? i18n.tr("page_tools.done", "Done")
                                                              : i18n.tr("palette.apply", "Apply"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("button.cancel", "Cancel"));
@@ -13356,6 +13358,8 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         } else {
             add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
             add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
+            add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
+                i18n.tr("hint.section", "Section"));
         }
         return hints;
     }
@@ -13432,22 +13436,15 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         return hints;
     }
 
-    if (m_gameOptions && m_gameOptions->isActive()) {
-        add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
-        return hints;
-    }
-
-    if ((m_folderOptions && m_folderOptions->isActive()) || (m_widgetEdit && m_widgetEdit->isActive())) {
-        add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
-        return hints;
-    }
-
-    if (m_settings && m_settings->isActive()) {
+    for (const TabbedOverlayScreen* screen : std::initializer_list<const TabbedOverlayScreen*>{
+             m_gameOptions.get(), m_folderOptions.get(), m_widgetEdit.get(), m_settings.get()}) {
+        if (!screen || !screen->isActive()) continue;
         add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        addVoiceControls();
+        if (screen->hasSections())
+            add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
+                i18n.tr("hint.section", "Section"));
+        if (screen == m_settings.get()) addVoiceControls();
         return hints;
     }
 
@@ -14764,6 +14761,7 @@ void WiiUMenuApp::showPackIconSlots(const std::string& selectFile) {
     const std::string battery = i18n.tr("packedit.battery", "Battery");
     const std::string customize = i18n.tr("sidebar.customize", "Customize");
     const std::string options = i18n.tr("hint.options", "Options");
+    const std::string view = i18n.tr("page_tools.view", "View") + ": "; // the one each is seen in
     struct Slot { std::string file, section, name; };
     const Slot slots[] = {
         {"album.png", panel, i18n.tr("sidebar.album", "Album")},
@@ -14776,9 +14774,9 @@ void WiiUMenuApp::showPackIconSlots(const std::string& selectFile) {
         {packSlotFile(PackSlot::Spotify), bar, i18n.tr("quicksettings.source_spotify", "Spotify")},
         {packSlotFile(PackSlot::YouTube), bar, i18n.tr("quicksettings.source_youtube", "YouTube")},
         {packSlotFile(PackSlot::Wifi), bar, i18n.tr("packedit.wifi", "Wi-Fi")},
-        {packSlotFile(PackSlot::ViewCover), bar, i18n.tr("packedit.view_cover", "Change View: covers")},
-        {packSlotFile(PackSlot::ViewGrid), bar, i18n.tr("packedit.view_grid", "Change View: grid")},
-        {packSlotFile(PackSlot::ViewCartridges), bar, i18n.tr("packedit.view_cartridges", "Change View: cartridges")},
+        {packSlotFile(PackSlot::ViewCover), bar, view + i18n.tr("page_tools.view_grid", "Grid")},
+        {packSlotFile(PackSlot::ViewGrid), bar, view + i18n.tr("game.view_cartridges", "Shelf")},
+        {packSlotFile(PackSlot::ViewCartridges), bar, view + i18n.tr("page_tools.view_row", "One row")},
         {switchu::icons::kScreenRotateFile, bar, i18n.tr("packedit.rotate", "Rotate screen")},
         {packSlotFile(PackSlot::Battery100), battery, "100%"},
         {packSlotFile(PackSlot::Battery75), battery, "75%"},

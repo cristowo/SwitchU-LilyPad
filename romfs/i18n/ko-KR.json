@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "보기 변경: 선반",
     "battery": "배터리",
     "bar": "위쪽 막대",
     "none": "설정 안 됨",
     "panel": "옆 패널",
     "rotate": "화면 회전",
-    "view_cover": "보기 변경: 커버",
-    "view_grid": "보기 변경: 격자",
     "charging": "충전 중",
     "settings": "설정",
     "wifi": "Wi-Fi"

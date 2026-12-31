@@ -232,6 +232,8 @@ private:
     bool m_sfxThreadStop = false;
     bool m_sfxLoading = false; // presses wait for their sound meanwhile
     bool m_launching = false;
+    int m_lastSfx = -1; // and when, for the log of a launch
+    std::chrono::steady_clock::time_point m_lastSfxAt{};
     std::unordered_map<int, Mix_Chunk*> m_sfx;
     std::unordered_map<std::string, Mix_Chunk*> m_namedSfx;
     std::unordered_map<std::string, float> m_namedSfxVolumeScales;

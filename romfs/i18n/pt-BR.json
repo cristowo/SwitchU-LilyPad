@@ -1,13 +1,10 @@
 {
   "packedit": {
-    "view_cartridges": "Mudar visualização: estante",
     "battery": "Bateria",
     "bar": "Barra superior",
     "none": "não definido",
     "panel": "Painel lateral",
     "rotate": "Girar a tela",
-    "view_cover": "Mudar visualização: capas",
-    "view_grid": "Mudar visualização: grade",
     "charging": "Carregando",
     "settings": "Configurações",
     "wifi": "Wi-Fi"

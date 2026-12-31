@@ -118,7 +118,6 @@ void ProfileCarouselScreen::setupActions() {
     addDirectionAction(nxui::FocusDirection::RIGHT, [this]() { move(1, 0); });
     addAction(static_cast<uint64_t>(nxui::Button::A), [this]() { activateSelected(); });
     addAction(static_cast<uint64_t>(nxui::Button::B), [this]() { hide(); });
-    addAction(static_cast<uint64_t>(nxui::Button::Plus), [this]() { hide(); });
 }
 
 void ProfileCarouselScreen::move(int dx, int dy) {
