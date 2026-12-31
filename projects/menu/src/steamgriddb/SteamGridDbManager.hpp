@@ -151,6 +151,8 @@ public:
     static bool hasFittedPoster(std::uint64_t titleId); // at the row's size, quick to read
     // Fill the hasPoster() answer cache for these titles (call off the UI thread).
     static void warmPosterPresence(const std::vector<std::uint64_t>& titleIds);
+    // What the first move to each game asks: its background and its logo.
+    static void warmBackgroundPresence(const std::vector<std::uint64_t>& titleIds);
     static bool hasGridWide(std::uint64_t titleId);
     static bool hasGridSquare(std::uint64_t titleId);
 

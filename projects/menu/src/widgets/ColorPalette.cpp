@@ -548,8 +548,11 @@ void ColorPalette::render(nxui::Renderer& ren, const nxui::Rect& room, const Sty
 
     // The thing itself and, under it, the name of what it has.
     ren.drawRoundedRect(m_preview, theme.panelBorder.withAlpha(0.16f * a), 18.f);
-    if (m_request.preview)
+    if (m_request.preview) {
+        ren.gpuMark(4);
         m_request.preview(ren, {m_preview.x + 16.f, m_preview.y + 16.f, m_preview.width - 32.f, m_preview.height - 62.f}, theme, a);
+        ren.gpuMark(5);
+    }
     drawFitted(ren, style.small, lookName(),
                {m_preview.x + 12.f, m_preview.bottom() - 42.f, m_preview.width - 24.f, 34.f}, 0.86f, primary, true);
 

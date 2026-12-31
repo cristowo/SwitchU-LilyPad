@@ -1957,6 +1957,7 @@
     "undo": "Desfazer",
     "wine": "Vinho",
     "menus": "Cor dos menus",
-    "menus_desc": "Janelas e quadros. É ajustada se o texto não puder ser lido."
+    "menus_desc": "Janelas e quadros. É ajustada se o texto não puder ser lido.",
+    "covered": "Não aparece com a intensidade da imagem a 100%."
   }
 }

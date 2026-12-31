@@ -12,7 +12,9 @@
 #include <cstring>
 #include <fstream>
 #include <filesystem>
+#include <mutex>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <system_error>
 #include <vector>
 
@@ -409,7 +411,7 @@ std::vector<IconPackInfo> discoverPacks(const std::string& assetsBase) {
     return packs;
 }
 
-std::vector<IconPackInfo> discoverThemePacks() {
+static std::vector<IconPackInfo> scanThemePacks() {
     std::vector<IconPackInfo> packs;
     std::error_code ec;
 
@@ -477,6 +479,22 @@ std::vector<IconPackInfo> discoverThemePacks() {
     return packs;
 }
 
+
+namespace {
+std::mutex g_themePacksMutex;
+std::optional<std::vector<IconPackInfo>> g_themePacks;
+} // namespace
+
+std::vector<IconPackInfo> discoverThemePacks() {
+    std::lock_guard<std::mutex> lk(g_themePacksMutex);
+    if (!g_themePacks) g_themePacks = scanThemePacks();
+    return *g_themePacks;
+}
+
+void forgetThemePacks() {
+    std::lock_guard<std::mutex> lk(g_themePacksMutex);
+    g_themePacks.reset();
+}
 
 std::string resolvePackIconsDirectory(const std::string& assetsBase, const std::string& packId) {
     const std::string id = packId.empty() ? kDefaultPackId : packId;

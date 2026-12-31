@@ -260,7 +260,8 @@ void ThemeEditorScreen::buildTabs() {
 }
 
 void ThemeEditorScreen::addColor(Tab& tab, int tabIndex, std::string label, std::string title, std::string description,
-                                 float ThemeColorSet::*h, float ThemeColorSet::*s, float ThemeColorSet::*l) {
+                                 float ThemeColorSet::*h, float ThemeColorSet::*s, float ThemeColorSet::*l,
+                                 std::function<std::string()> note) {
     const auto color = [this, h, s, l]() {
         const ThemeColorSet& c = m_draft.colors;
         return nxui::Color::fromHSL(c.*h, c.*s, c.*l, 1.f);
@@ -293,7 +294,8 @@ void ThemeEditorScreen::addColor(Tab& tab, int tabIndex, std::string label, std:
         };
         openPalette(std::move(ask));
     };
-    addRow(tab, tabIndex, std::move(it), [color](SettingItem& self) {
+    addRow(tab, tabIndex, std::move(it), [color, note = std::move(note)](SettingItem& self) {
+        if (note) self.description = note();
         self.buttonLabel = ColorPalette::nameOf({}, listed(color()));
     });
 }
@@ -344,8 +346,13 @@ ThemeEditorScreen::Tab ThemeEditorScreen::colorsTab() {
     const std::string background = tr("themeedit.background", "Background"), particles = tr("themeedit.particles", "Particles");
     const std::string top = tr("themeedit.top", "Top"), bottom = tr("themeedit.bottom", "Bottom"), color = tr("palette.color", "Color");
     settings::tabs::addSection(tab, background);
-    addColor(tab, 0, top, background + " · " + top, {}, &C::bgH, &C::bgS, &C::bgL);
-    addColor(tab, 0, bottom, background + " · " + bottom, {}, &C::bgAccH, &C::bgAccS, &C::bgAccL);
+    const auto covered = [this]() {
+        const ThemeBackgroundConfig& b = m_draft.background; // under a picture with no gap
+        return b.imagePath.empty() || !b.imageCover || b.imageOpacity < 0.995f ? std::string()
+            : tr("themeedit.covered", "Not seen with the picture's strength at 100%.");
+    };
+    addColor(tab, 0, top, background + " · " + top, {}, &C::bgH, &C::bgS, &C::bgL, covered);
+    addColor(tab, 0, bottom, background + " · " + bottom, {}, &C::bgAccH, &C::bgAccS, &C::bgAccL, covered);
     settings::tabs::addSection(tab, particles);
     addColor(tab, 0, color, particles, {}, &C::shapeH, &C::shapeS, &C::shapeL);
     return tab;

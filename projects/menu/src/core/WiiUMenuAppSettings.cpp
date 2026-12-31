@@ -21,6 +21,7 @@
 #endif
 
 #include <nxui/core/I18n.hpp>
+#include <nxui/core/ImageDecode.hpp>
 #include <nxui/core/SharedFonts.hpp>
 #include <switchu/control_cache.hpp>
 #include <switchu/music_timer.hpp>
@@ -115,6 +116,17 @@ bool writeIconPackManifest(const std::string& destDir,
 
 bool isAbsoluteThemePath(const std::string& path) {
     return (!path.empty() && path.front() == '/') || (path.find(":/") != std::string::npos);
+}
+
+std::string themeAssetPath(const ThemePreset& preset, const std::string& rawPath) {
+    if (rawPath.empty())
+        return {};
+    if (isAbsoluteThemePath(rawPath))
+        return rawPath;
+    if ((preset.source == ThemePresetSource::InstalledPackage || preset.source == ThemePresetSource::BuiltIn)
+        && !preset.installPath.empty())
+        return joinPath(preset.installPath, rawPath);
+    return joinPath(SD_ASSETS, rawPath);
 }
 
 std::string trimSlashes(std::string path) {
@@ -2212,6 +2224,7 @@ void WiiUMenuApp::addOverThemeShop(const std::shared_ptr<TabbedOverlayScreen>& s
                                    switchu::navigation::Route route, std::function<void()> onClosed) {
     m_overlayLayer->addChild(screen);
     raiseOverlays(); // what they ask is over them
+    m_themeShop->addOver(screen);
     screen->setFont(&m_fontNormal);
     screen->setSmallFont(&m_fontSmall);
     screen->setIconFont(&m_fontMaterial);
@@ -2899,7 +2912,7 @@ void WiiUMenuApp::createThemeShop() {
             return;
         }
 
-        activateThemePreset(preset, true);
+        applyThemeSoon(presetId, true);
     });
     m_themeShop->onThemeShopDelete([this](const std::string& presetId) {
         auto& i18n = nxui::I18n::instance();
@@ -3452,10 +3465,9 @@ void WiiUMenuApp::syncThemePackageTransfer() {
                 m_forceThemeResourceReload = !preset->fonts.regularPath.empty()
                     || !preset->fonts.smallPath.empty()
                     || !preset->background.imagePath.empty();
-                if (!preset->icons.basePath.empty())
-                    m_sidebar.invalidateAssetsCache();
+                m_sidebar.invalidateAssetsCache();
                 DebugLog::log("[theme-apply] auto-applying installed package: id=%s", themeId.c_str());
-                activateThemePreset(preset, true);
+                applyThemeSoon(preset->id, true);
                 successMessage = i18n.tr("themeshop.transfer.installed_applied", "Theme installed and applied.");
             } else {
                 DebugLog::log("[theme-apply] auto-apply failed, preset missing after install: id=%s", themeId.c_str());
@@ -3496,6 +3508,7 @@ namespace {
 // thread call either hits the cache or waits for the worker's in-flight leaf.
 struct PresetScan {
     std::string cover;
+    bool hasIcons = false; // its own, or a pack for it
     bool hasMusic = false;
     bool hasSounds = false;
     std::int64_t sortStamp = 0;
@@ -3509,25 +3522,55 @@ std::mutex g_scanMutex;
 std::unordered_map<std::string, PresetScan> g_presetScan;
 std::unordered_map<std::string, PackScan> g_packScan;
 std::optional<std::vector<switchu::icons::IconPackInfo>> g_sdPacks;
-std::optional<std::vector<switchu::icons::IconPackInfo>> g_themePacks;
 
 // Call whenever themes or icon packs may have changed on disk.
 void invalidateThemeShopScanCache() {
+    switchu::icons::forgetThemePacks();
     std::lock_guard<std::mutex> lk(g_scanMutex);
     g_presetScan.clear();
     g_packScan.clear();
     g_sdPacks.reset();
-    g_themePacks.reset();
 }
 
-PresetScan scanPreset(const ThemePreset& preset) {
-    if (preset.installPath.empty())
-        return {};
+// Only this one went, with no pack of the shared folder.
+void forgetThemeScan(const std::string& installPath) {
+    const std::string packId = switchu::icons::makeThemePackId(themeFolderFromInstallPath(installPath));
+    for (const auto& pack : switchu::icons::discoverThemePacks())
+        if (pack.id == packId) {
+            switchu::icons::forgetThemePacks();
+            break;
+        }
     std::lock_guard<std::mutex> lk(g_scanMutex);
-    auto it = g_presetScan.find(preset.installPath);
+    g_presetScan.erase(installPath);
+}
+
+bool themeHasIcons(const ThemePreset& preset) {
+    using namespace switchu::icons;
+    if (iconDirLooksUsable(themeAssetPath(preset, preset.icons.basePath)))
+        return true;
+    const auto packUsable = [](const std::string& id) {
+        return !id.empty() && iconDirLooksUsable(resolvePackIconsDirectory(SD_ASSETS, id));
+    };
+    const std::string folder = themeFolderFromPreset(preset);
+    const std::string companionId = resolvedThemeIconPackId(preset, folder);
+    return packUsable(companionId) || (folder != companionId && packUsable(folder));
+}
+
+PresetScan scanPreset(const ThemePreset& preset, bool again = false) {
+    const std::string& key = !preset.installPath.empty() ? preset.installPath
+        : preset.id.empty() ? preset.name : preset.id;
+    std::lock_guard<std::mutex> lk(g_scanMutex);
+    if (again)
+        g_presetScan.erase(key);
+    auto it = g_presetScan.find(key);
     if (it != g_presetScan.end())
         return it->second;
     PresetScan scan;
+    scan.hasIcons = themeHasIcons(preset);
+    if (preset.installPath.empty()) {
+        g_presetScan.emplace(key, scan);
+        return scan;
+    }
     scan.cover = installedThemePreviewPath(preset);
     const std::string soundBase = resolveThemeSoundBase(preset.installPath);
     const std::string root = soundBase.empty() ? preset.installPath : soundBase;
@@ -3535,7 +3578,7 @@ PresetScan scanPreset(const ThemePreset& preset) {
     scan.hasSounds = pathExists(root + "/sfx");
     // Sidecar from Theme Shop install, else theme.json / folder mtime.
     scan.sortStamp = themeshop::resolveSortStamp(preset.installPath, "theme.json");
-    g_presetScan.emplace(preset.installPath, scan);
+    g_presetScan.emplace(key, scan);
     return scan;
 }
 
@@ -3560,13 +3603,6 @@ std::vector<switchu::icons::IconPackInfo> cachedSdPacks() {
     return *g_sdPacks;
 }
 
-std::vector<switchu::icons::IconPackInfo> cachedThemePacks() {
-    std::lock_guard<std::mutex> lk(g_scanMutex);
-    if (!g_themePacks)
-        g_themePacks = switchu::icons::discoverThemePacks();
-    return *g_themePacks;
-}
-
 } // namespace
 
 void WiiUMenuApp::warmThemeShopScan() {
@@ -3579,7 +3615,7 @@ void WiiUMenuApp::warmThemeShopScan() {
             (void)scanPreset(preset);
         for (const auto& pack : cachedSdPacks())
             (void)scanPack(pack);
-        for (const auto& pack : cachedThemePacks())
+        for (const auto& pack : switchu::icons::discoverThemePacks())
             (void)scanPack(pack);
         DebugLog::log("[themeshop] scan cache warmed in %lldms",
                       static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -3613,22 +3649,7 @@ std::vector<ThemeShopScreen::ThemeShopEntry> WiiUMenuApp::buildThemeShopEntries(
         entry.coverPath = scan.cover;
         entry.active = (entry.id == activeId);
         entry.removable = (preset.source != ThemePresetSource::BuiltIn);
-        {
-            const std::string folder = themeFolderFromPreset(preset);
-            const std::string companionId = resolvedThemeIconPackId(preset, folder);
-            const std::string iconsDir = resolveThemeAssetPath(preset, preset.icons.basePath);
-            entry.hasIcons = switchu::icons::iconDirLooksUsable(iconsDir);
-            if (!entry.hasIcons && !companionId.empty()) {
-                const std::string packDir =
-                    switchu::icons::resolvePackIconsDirectory(SD_ASSETS, companionId);
-                entry.hasIcons = switchu::icons::iconDirLooksUsable(packDir);
-            }
-            if (!entry.hasIcons && !folder.empty() && folder != companionId) {
-                const std::string folderPackDir =
-                    switchu::icons::resolvePackIconsDirectory(SD_ASSETS, folder);
-                entry.hasIcons = switchu::icons::iconDirLooksUsable(folderPackDir);
-            }
-        }
+        entry.hasIcons = scan.hasIcons;
         if (!preset.installPath.empty()) {
             entry.hasMusic = scan.hasMusic;
             entry.hasSounds = scan.hasSounds;
@@ -3762,7 +3783,7 @@ std::vector<ThemeShopScreen::ThemeShopEntry> WiiUMenuApp::buildIconPackEntries()
     for (const auto& pack : cachedSdPacks())
         addPack(pack);
     // Theme icon folders are discovered from disk the same way as SD packs.
-    for (const auto& pack : cachedThemePacks())
+    for (const auto& pack : switchu::icons::discoverThemePacks())
         addPack(pack);
 
     // Online catalog: list every catalog pack (installed ones stay installed —
@@ -3843,7 +3864,19 @@ std::string WiiUMenuApp::resolveActiveIconGlyphPath(const char* fileName) const 
     return switchu::icons::resolveGlyphPath(SD_ASSETS, resolvedIconPackId(), fileName);
 }
 
+// What the bar's icons are made of.
+std::string WiiUMenuApp::sidebarIconsKey() const {
+    const std::string packId = resolvedIconPackId();
+    const switchu::icons::HslAdjust& hsl = m_sidebar.iconHslAdjust();
+    std::string key = packId + '|' + iconsDirectoryForPack(packId);
+    if (hsl.enabled)
+        for (const float value : {hsl.hue, hsl.sat, hsl.light, hsl.flatten ? 1.f : 0.f, hsl.grayscale ? 1.f : 0.f})
+            key += '|' + std::to_string(value);
+    return key;
+}
+
 void WiiUMenuApp::reloadSidebarIcons() {
+    m_sidebarIconsKey = sidebarIconsKey();
     const std::string packId = resolvedIconPackId();
     // Theme packs resolve to their on-disk icons dir; SD packs leave this empty
     // and SidebarManager loads from icons/<packId>/ via packId.
@@ -4008,6 +4041,43 @@ void WiiUMenuApp::applyActivePackHslToSidebar() {
         m_layoutFlip->setIconHslAdjust(hsl);
     if (m_orientationBtn)
         m_orientationBtn->setIconHslAdjust(hsl);
+}
+
+// With its background decoded first, off this thread: HOME stood still for it.
+void WiiUMenuApp::applyThemeSoon(const std::string& presetId, bool applyBundledSound) {
+    m_themeToApply = {presetId, applyBundledSound};
+}
+
+void WiiUMenuApp::pollThemeToApply() {
+    if (m_themeToApply.first.empty()) return;
+    if (m_bgPreloadFuture.valid()) {
+        if (m_bgPreloadFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        try { m_bgPreloadFuture.get(); } catch (...) {}
+    }
+    ThemePreset* preset = findPresetPtr(m_themeToApply.first);
+    if (preset) {
+        const std::string upright = m_homeLayout.isPortrait()
+            ? resolveThemeAssetPath(*preset, preset->background.imagePortraitPath) : std::string();
+        const std::string picture = pathExists(upright) ? upright
+            : resolveThemeAssetPath(*preset, preset->background.imagePath);
+        if (picture != m_loadedBackgroundImagePath && picture != m_bgPreloadPath && pathExists(picture)) {
+            m_bgPreloadPath = picture;
+            m_bgPreloadRgba.clear();
+            m_bgPreloadFuture = m_threadPool.submit([this, picture]() {
+                int w = 0, h = 0;
+                std::uint8_t* pixels = nxui::image::decodeFile(picture.c_str(), 1280, w, h); // as loadImage()
+                if (!pixels) return;
+                m_bgPreloadRgba.assign(pixels, pixels + static_cast<std::size_t>(w) * h * 4);
+                m_bgPreloadW = w;
+                m_bgPreloadH = h;
+                std::free(pixels);
+            }, true);
+            return;
+        }
+    }
+    const bool sound = m_themeToApply.second;
+    m_themeToApply = {};
+    activateThemePreset(preset, sound);
 }
 
 void WiiUMenuApp::activateThemePreset(ThemePreset* preset, bool applyBundledSound) {
@@ -4386,14 +4456,7 @@ void WiiUMenuApp::applyUiLanguage() {
 }
 
 std::string WiiUMenuApp::resolveThemeAssetPath(const ThemePreset& preset, const std::string& rawPath) const {
-    if (rawPath.empty())
-        return {};
-    if (isAbsoluteThemePath(rawPath))
-        return rawPath;
-    if ((preset.source == ThemePresetSource::InstalledPackage || preset.source == ThemePresetSource::BuiltIn)
-        && !preset.installPath.empty())
-        return joinPath(preset.installPath, rawPath);
-    return joinPath(SD_ASSETS, rawPath);
+    return themeAssetPath(preset, rawPath);
 }
 
 ThemePreset WiiUMenuApp::buildEffectiveThemePreset() {
@@ -4613,6 +4676,7 @@ void WiiUMenuApp::applyThemeResources(const ThemePreset& preset) {
                         gpu, ren, m_bgPreloadRgba.data(), m_bgPreloadW, m_bgPreloadH);
                 DebugLog::log("[theme-apply] background preloaded=%d", imageLoaded ? 1 : 0);
                 m_bgPreloadRgba = {};
+                m_bgPreloadPath.clear();
                 if (!imageLoaded)
                     imageLoaded = m_background->loadImage(gpu, ren, backgroundImagePath);
             }
@@ -4927,7 +4991,9 @@ void WiiUMenuApp::rebuildThemeFromColors() {
     DebugLog::log("[theme-apply] sidebar.reloadAssets start: pack=%s",
                   m_config.iconPack.empty() ? switchu::icons::kDefaultPackId
                                             : m_config.iconPack.c_str());
-    reloadSidebarIcons();
+    // (0.2 s: only when they are others)
+    if (m_forceThemeResourceReload || !m_sidebar.assetsLoaded() || m_sidebarIconsKey != sidebarIconsKey())
+        reloadSidebarIcons();
     DebugLog::log("[theme-apply] sidebar.reloadAssets done");
 
     DebugLog::log("[theme-apply] applyTheme start");
@@ -4964,6 +5030,7 @@ void WiiUMenuApp::deletePreset(const std::string& presetId) {
     std::string soundPreset = preset->soundPreset;
     ThemePresetSource source = preset->source;
     bool deletingActive = (activeId == idToDelete);
+    bool packGone = false;
 
     m_allPresets.erase(
         std::remove_if(m_allPresets.begin(), m_allPresets.end(),
@@ -5004,6 +5071,7 @@ void WiiUMenuApp::deletePreset(const std::string& presetId) {
                 switchu::icons::IconPackInstaller::destinationRootFor(folder);
             if (pathExists(orphan)) {
                 switchu::icons::IconPackInstaller::remove(folder);
+                packGone = true;
                 DebugLog::log("[icon-pack] removed theme orphan pack=%s", folder.c_str());
             }
         }
@@ -5045,7 +5113,8 @@ void WiiUMenuApp::deletePreset(const std::string& presetId) {
     }
     emptyTrash();
 
-    invalidateThemeShopScanCache();
+    if (packGone) invalidateThemeShopScanCache();
+    else forgetThemeScan(installPath);
     refreshThemeShopState();
     // Removing from the product sheet used to leave detail open on the next
     // theme (selection falls through after the list rebuild). Return to shelf.
@@ -5425,7 +5494,7 @@ void WiiUMenuApp::openThemeEditor(const std::string& presetId) {
             m_dialog->show(theme->name, tr("themeedit.apply_desc", "It is saved with your themes. Apply it now?"),
                 {{tr("themeedit.not_now", "Not now"), {}, true},
                  {tr("themeshop.installed.apply", "Apply Theme"),
-                  [this, made]() { activateThemePreset(findPresetPtr(made), true); }, true}}, 1, {});
+                  [this, made]() { applyThemeSoon(made, true); }, true}}, 1, {});
             focusManager().setFocus(m_dialog.get());
             m_audio.playSfx(Sfx::ModalShow);
         });
@@ -5542,7 +5611,10 @@ void WiiUMenuApp::saveOwnTheme(const ThemePreset& theme) {
     m_ownThemeSaveFuture = m_threadPool.submit([job = m_ownThemeSave]() {
         const auto start = std::chrono::steady_clock::now();
         job->second = switchu::own_theme::save(job->first, kShopThemesDir);
-        if (job->second) switchu::commitSdCard("own theme");
+        if (job->second) {
+            switchu::commitSdCard("own theme");
+            (void)scanPreset(job->first, true); // here, not when the lists ask
+        }
         DebugLog::log("[theme-editor] save %s: %s in %lld ms", job->second ? "ok" : "FAILED", safeLogPath(job->first.installPath),
                       static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
                           std::chrono::steady_clock::now() - start).count()));
@@ -5564,9 +5636,8 @@ void WiiUMenuApp::pollOwnThemeSave() {
     const bool sounds = known != m_allPresets.end() && known->soundPreset != job->first.soundPreset;
     if (known != m_allPresets.end()) *known = std::move(job->first);
     else m_allPresets.push_back(std::move(job->first));
-    invalidateThemeShopScanCache();
     if (m_activePresetName == id) {
-        activateThemePreset(findPresetPtr(id), sounds);
+        applyThemeSoon(id, sounds);
         if (m_themeShop)
             m_themeShop->requestToast(nxui::I18n::instance().tr("themeedit.saved", "Theme saved"));
     } else {

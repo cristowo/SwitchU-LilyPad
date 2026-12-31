@@ -1073,6 +1073,7 @@ private:
     // syncSidebar=false: config/shop only (Activate rematches before one sidebar bake).
     void rematchIconPackTintsToTheme(bool syncSidebar = true);
     void reloadSidebarIcons();
+    std::string sidebarIconsKey() const;
     std::string resolveActiveIconGlyphPath(const char* fileName) const;
     void startThemePackageTransfer(const ThemeCatalogClient::Entry& entry, bool installMode);
     void syncThemePackageTransfer();
@@ -1084,6 +1085,8 @@ private:
     // directory so they behave exactly like a downloaded pack.
     void extractThemeIconPack(const std::string& packId, const std::string& themeRoot);
     void activateThemePreset(ThemePreset* preset, bool applyBundledSound);
+    void applyThemeSoon(const std::string& presetId, bool applyBundledSound);
+    void pollThemeToApply();
     void applyAutoThemeConfig();
     void evaluateAutoTheme(bool force);
     void maybeFetchGeoLocation();
@@ -2071,6 +2074,8 @@ private:
     std::uint64_t m_profTextMicros = 0;
     std::string m_bgMemoPath;
     std::string m_bgPreloadPath;
+    std::pair<std::string, bool> m_themeToApply; // which, and with its sounds
+    std::string m_sidebarIconsKey; // of the ones it has
     std::vector<std::uint8_t> m_bgPreloadRgba;
     int m_bgPreloadW = 0;
     int m_bgPreloadH = 0;

@@ -1957,6 +1957,7 @@
     "undo": "Annulla",
     "wine": "Vino",
     "menus": "Colore dei menu",
-    "menus_desc": "Finestre e riquadri. Si adatta se il testo non si leggesse."
+    "menus_desc": "Finestre e riquadri. Si adatta se il testo non si leggesse.",
+    "covered": "Non si vede con l'intensità dell'immagine al 100%."
   }
 }

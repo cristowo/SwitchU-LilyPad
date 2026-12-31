@@ -851,16 +851,20 @@ bool SteamGridDbManager::hasFittedPoster(std::uint64_t titleId) {
                             [](std::uint64_t id) { return posterPath(id) + ".fit320x480.rgba-cache"; });
 }
 
+void SteamGridDbManager::warmBackgroundPresence(const std::vector<std::uint64_t>& titleIds) {
+    for (const std::uint64_t id : titleIds) {
+        (void)changesBackground(id);
+        (void)hasLogoFile(id);
+    }
+}
+
 void SteamGridDbManager::warmPosterPresence(const std::vector<std::uint64_t>& titleIds) {
     for (const std::uint64_t id : titleIds) {
         if (hasPoster(id)) (void)hasFittedPoster(id);
         (void)hasIcon(id);
         (void)hasGridWide(id);
         (void)hasGridSquare(id);
-        // What the first focus on each game asks: the background, the logo.
         (void)hasArtwork(id);
-        (void)hasHeroFile(id);
-        (void)hasLogoFile(id);
         (void)backgroundAllowed(id);
     }
 }

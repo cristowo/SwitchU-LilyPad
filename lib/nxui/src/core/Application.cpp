@@ -444,6 +444,7 @@ void Application::run() {
                     timing.gpuMs = m_gpu.gpuMs();
                     timing.gpuWindowMs = m_gpu.partMs(0);
                     timing.gpuLookMs = m_gpu.partMs(1);
+                    timing.gpuSampleMs = m_gpu.partMs(2);
                     m_frameObserver(timing);
                 }
 

@@ -86,7 +86,7 @@ public:
     float gpuMs() const { return m_gpuMs; }
 
     /// The same for a part of it: from mark 2n to mark 2n + 1. 0 = not drawn.
-    static constexpr int kTimedParts = 2;
+    static constexpr int kTimedParts = 3;
     float partMs(int part) const { return m_partMs[part]; }
 
     /// Rebuild the deko3d swapchain after a console sleep. The vi layer's

@@ -93,7 +93,8 @@ std::vector<std::string> resolveGlyphPaths(const std::string& assetsBase,
 std::vector<IconPackInfo> discoverPacks(const std::string& assetsBase);
 
 // Same shape as discoverPacks, but scans installed theme folders for icons.
-std::vector<IconPackInfo> discoverThemePacks();
+std::vector<IconPackInfo> discoverThemePacks(); // looked for once
+void forgetThemePacks(); // themes came, went or changed: look again
 
 // Absolute icons directory for any pack id (SD pack or theme:*). Empty if missing.
 std::string resolvePackIconsDirectory(const std::string& assetsBase, const std::string& packId);

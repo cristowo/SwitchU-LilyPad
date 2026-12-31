@@ -1957,6 +1957,7 @@
     "undo": "Visszavonás",
     "wine": "Bor",
     "menus": "Menük színe",
-    "menus_desc": "Ablakok és keretek. Igazodik, ha a szöveg nem lenne olvasható."
+    "menus_desc": "Ablakok és keretek. Igazodik, ha a szöveg nem lenne olvasható.",
+    "covered": "100%-os képerősségnél nem látszik."
   }
 }

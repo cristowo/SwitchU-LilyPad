@@ -1648,6 +1648,7 @@ bool WiiUMenuApp::onCreate() {
         try { m_bgPreloadFuture.get(); } catch (...) {}
     }
     m_bgPreloadRgba = {};
+    m_bgPreloadPath.clear();
 
 #ifdef SWITCHU_MENU
     // ParentalAuthenticate cancel / soft failures must never alarm on boot.
@@ -10917,7 +10918,7 @@ void WiiUMenuApp::installFrameLog() {
     constexpr float kSummarySeconds = 10.f;
     app().setFrameObserver([this, frames = 0u, slow = 0u, worst = 0.f, sinceSummary = 0.f,
                             gpuSum = 0.f, gpuWorst = 0.f, gpuOver = 0u, vertices = 0u,
-                            window = 0.f, look = 0.f, // the most each took
+                            window = 0.f, look = 0.f, sample = 0.f, // the most each took
                             sinceLine = kMinSecondsBetweenLines](
                                const nxui::FrameTiming& t) mutable {
         const float seconds = t.totalMs / 1000.f;
@@ -10930,6 +10931,7 @@ void WiiUMenuApp::installFrameLog() {
         if (t.gpuMs > kSlowFrameMs) ++gpuOver;
         window = std::max(window, t.gpuWindowMs);
         look = std::max(look, t.gpuLookMs);
+        sample = std::max(sample, t.gpuSampleMs);
         const float workMs = t.totalMs - t.acquireMs;
         if (workMs > kSlowFrameMs) {
             ++slow;
@@ -10948,10 +10950,10 @@ void WiiUMenuApp::installFrameLog() {
             }
         }
         if (sinceSummary >= kSummarySeconds) {
-            DebugLog::log("[frame] summary frames=%u slow=%u worst=%.1fms | gpu avg=%.1fms worst=%.1fms over=%u | vertices=%u | window=%.1fms look=%.1fms last='%s'",
+            DebugLog::log("[frame] summary frames=%u slow=%u worst=%.1fms | gpu avg=%.1fms worst=%.1fms over=%u | vertices=%u | window=%.1fms look=%.1fms sample=%.1fms last='%s'",
                           frames, slow, worst, gpuSum / static_cast<float>(frames), gpuWorst, gpuOver, vertices,
-                          window, look, TabbedOverlayScreen::s_shownTab.c_str());
-            window = look = 0.f;
+                          window, look, sample, TabbedOverlayScreen::s_shownTab.c_str());
+            window = look = sample = 0.f;
             frames = gpuOver = vertices = 0;
             gpuSum = gpuWorst = 0.f;
             slow = 0;
@@ -12495,13 +12497,17 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     if (!m_posterPresenceWarmStarted && m_deferredInitialAssetFrames == 0
         && !leaveSplashActive() && m_model.count() > 0) {
         m_posterPresenceWarmStarted = true;
-        std::vector<std::uint64_t> ids;
+        std::vector<std::uint64_t> ids; // the nearest to the focused one first
         ids.reserve(static_cast<std::size_t>(m_model.count()));
-        for (int i = 0; i < m_model.count(); ++i) {
-            const auto id = m_model.at(i).titleId;
-            if (id != 0)
-                ids.push_back(id);
-        }
+        const int focused = std::max(0, m_grid ? m_grid->focusedGlobalIndex() : 0);
+        for (int away = 0; away < std::max(focused + 1, m_model.count()); ++away)
+            for (const int i : {focused + away, focused - away}) {
+                if (i < 0 || i >= m_model.count() || (away == 0 && !ids.empty())) continue;
+                if (const auto id = m_model.at(i).titleId; id != 0)
+                    ids.push_back(id);
+            }
+        // Moving to a game asks for these: before the covers still waiting.
+        (void)m_threadPool.submit([ids]() { SteamGridDbManager::warmBackgroundPresence(ids); }, true);
         (void)m_threadPool.submit([ids = std::move(ids)]() {
             SteamGridDbManager::warmPosterPresence(ids);
         });
@@ -12997,6 +13003,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     }
 
     pollOwnThemeSave();
+    pollThemeToApply();
     bool dialogActiveNow = (m_dialog && m_dialog->isActive());
     const bool textEntryActive = m_textEntry && m_textEntry->isActive();
     if (!debugTouchBlocked && !textEntryActive &&

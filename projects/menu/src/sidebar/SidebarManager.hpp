@@ -37,6 +37,7 @@ public:
                       const std::string& customIconsBase = std::string(),
                       const std::string& iconPackId = std::string());
     void invalidateAssetsCache();
+    bool assetsLoaded() const { return m_assetsLoaded; }
 
     void update(float dt, nxui::Widget* focusedWidget);
 

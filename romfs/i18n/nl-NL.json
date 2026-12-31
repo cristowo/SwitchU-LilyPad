@@ -1957,6 +1957,7 @@
     "undo": "Ongedaan maken",
     "wine": "Wijn",
     "menus": "Menukleur",
-    "menus_desc": "Vensters en vakken. Wordt aangepast als de tekst onleesbaar zou zijn."
+    "menus_desc": "Vensters en vakken. Wordt aangepast als de tekst onleesbaar zou zijn.",
+    "covered": "Niet te zien met de afbeelding op 100% sterkte."
   }
 }

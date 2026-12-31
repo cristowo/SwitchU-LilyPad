@@ -78,7 +78,8 @@ private:
     // Adds a row; `sync` writes in it what the theme has now.
     void addRow(Tab& tab, int tabIndex, SettingItem item, std::function<void(SettingItem&)> sync);
     void addColor(Tab& tab, int tabIndex, std::string label, std::string title, std::string description,
-                  float ThemeColorSet::*h, float ThemeColorSet::*s, float ThemeColorSet::*l);
+                  float ThemeColorSet::*h, float ThemeColorSet::*s, float ThemeColorSet::*l,
+                  std::function<std::string()> note = {}); // a description that comes and goes
     void addSlider(Tab& tab, int tabIndex, std::string label, int steps, std::function<float()> get,
                    std::function<void(float)> set, std::function<std::string()> text, std::function<bool()> shown);
     void syncRows();

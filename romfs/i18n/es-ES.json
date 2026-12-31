@@ -1957,6 +1957,7 @@
     "undo": "Deshacer",
     "wine": "Vino",
     "menus": "Color de los menús",
-    "menus_desc": "Ventanas y recuadros. Se ajusta si el texto no se leería."
+    "menus_desc": "Ventanas y recuadros. Se ajusta si el texto no se leería.",
+    "covered": "No se ve con la intensidad de la imagen al 100 %."
   }
 }

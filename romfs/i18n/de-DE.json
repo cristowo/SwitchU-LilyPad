@@ -1957,6 +1957,7 @@
     "undo": "Rückgängig",
     "wine": "Wein",
     "menus": "Menüfarbe",
-    "menus_desc": "Fenster und Kästen. Wird angepasst, wenn der Text nicht lesbar wäre."
+    "menus_desc": "Fenster und Kästen. Wird angepasst, wenn der Text nicht lesbar wäre.",
+    "covered": "Bei Bildstärke 100 % nicht zu sehen."
   }
 }

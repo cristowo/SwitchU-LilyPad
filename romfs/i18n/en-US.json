@@ -1796,6 +1796,7 @@
     "undo": "Undo",
     "wine": "Wine",
     "menus": "Menu color",
-    "menus_desc": "Windows and boxes. It is adjusted if the text couldn't be read."
+    "menus_desc": "Windows and boxes. It is adjusted if the text couldn't be read.",
+    "covered": "Not seen with the picture's strength at 100%."
   }
 }

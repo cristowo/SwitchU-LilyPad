@@ -1110,6 +1110,14 @@ void TabbedOverlayScreen::onRender(nxui::Renderer& ren) {
     if (m_tabBar) m_tabBar->setRect(tabsRect(p));
     if (m_tabContent) m_tabContent->setRect(contentRect(p));
 
+    // Another window all over this one hides what is in it.
+    const bool covered = std::any_of(m_over.begin(), m_over.end(), [&](const auto& over) {
+        const auto screen = over.lock();
+        if (!screen || !screen->isFullyVisible()) return false;
+        const nxui::Rect r = screen->panelRect();
+        return r.x <= p.x && r.y <= p.y && r.right() >= p.right() && r.bottom() >= p.bottom();
+    });
+
     ren.gpuMark(0);
     if (m_tabIndex >= 0 && m_tabIndex < static_cast<int>(m_tabs.size()))
         s_shownTab = m_tabs[m_tabIndex].name;
@@ -1128,6 +1136,7 @@ void TabbedOverlayScreen::onRender(nxui::Renderer& ren) {
         ren.drawRoundedRectOutline(p, border.withAlpha(0.42f * opacity),
                                    kPanelRadius, 1.15f);
     }
+    if (covered) return;
 
     onContentRender(ren);
 

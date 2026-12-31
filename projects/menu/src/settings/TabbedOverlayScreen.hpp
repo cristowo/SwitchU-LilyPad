@@ -110,6 +110,8 @@ public:
     nxui::Rect footerRect() const;
     float overlayInnerPad() const { return kInnerPad; }
     bool isFullyVisible() const { return m_active && !m_animating; }
+    // One that opens over this: while it covers it whole, what is in this is not drawn.
+    void addOver(const std::shared_ptr<TabbedOverlayScreen>& screen) { m_over.push_back(screen); }
 
     void rebuildCurrentTab();
     void refreshCurrentTabWidgets(); // place: keeps the other tabs loaded and the in-flight loaders untouched.
@@ -598,6 +600,7 @@ protected:
     const nxui::Theme* m_theme    = nullptr;
 
     SelectionCursor m_focusCursor;
+    std::vector<std::weak_ptr<TabbedOverlayScreen>> m_over;
     nxui::AnimatedFloat m_tabReveal;
     nxui::AnimatedFloat m_dropdownAnim;
     nxui::AnimatedFloat m_trackToastAnim;

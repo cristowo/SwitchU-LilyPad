@@ -1957,6 +1957,7 @@
     "undo": "Annuler",
     "wine": "Vin",
     "menus": "Couleur des menus",
-    "menus_desc": "Fenêtres et cadres. Ajustée si le texte devenait illisible."
+    "menus_desc": "Fenêtres et cadres. Ajustée si le texte devenait illisible.",
+    "covered": "Invisible avec l'intensité de l'image à 100 %."
   }
 }
