@@ -5,6 +5,7 @@
 #include "DebugLog.hpp"
 #include "HomeOrder.hpp"
 #include "widgets/GlossyIcon.hpp"
+#include "widgets/MaterialIcon.hpp"
 #include <nxui/core/I18n.hpp>
 #include <algorithm>
 
@@ -262,86 +263,181 @@ void WiiUMenuApp::showMenuBesideGrid(std::string title, std::vector<ContextMenu:
     focusManager().setFocus(m_contextMenu.get());
 }
 
-// + > Groups: each one, to change it, and a new one.
-void WiiUMenuApp::showGroupsMenu(int selected) {
-    std::vector<ContextMenu::Item> items;
-    const int count = static_cast<int>(m_config.groups.size());
-    for (int i = 0; i < count; ++i) {
-        const auto& group = m_config.groups[static_cast<std::size_t>(i)];
-        const auto shown = std::count_if(group.titles.begin(), group.titles.end(),
-            [this](auto id) { return groupShows(id) || isWidgetTitleId(id); });
-        items.push_back({group.name, [this, i]() { showGroupMenu(i); }, true, shown == 0 ? tr("groups.empty", "Empty: add apps") : std::to_string(shown), 0xE892}); // label
-    }
-    items.push_back({tr("groups.new", "New group"), [this]() { createGroup(); },
-                     count < static_cast<int>(AppConfig::kMaxGroups),
-                     count < static_cast<int>(AppConfig::kMaxGroups) ? std::string() : tr("groups.full", "8 at most"),
-                     0xE145, count > 0}); // add
-    showMenuBesideGrid(tr("groups.title", "Groups"), std::move(items), selected,
-                       [this]() { showPageMenu(m_pageMenuRow); });
-}
-
-void WiiUMenuApp::showGroupMenu(int group, int selected) {
-    const int count = static_cast<int>(m_config.groups.size());
-    if (group < 0 || group >= count) return;
-    const std::string name = groupName(group);
-    const auto move = [this, group](int by) {
-        std::swap(m_config.groups[static_cast<std::size_t>(group)], m_config.groups[static_cast<std::size_t>(group + by)]);
-        if (m_group == group) m_group += by;
-        else if (m_group == group + by) m_group = group;
-        syncPageIndicator();
-        queueConfigSave();
-        showGroupsMenu(group + by); // where its new place is seen
-    };
-    std::vector<ContextMenu::Item> items;
-    items.push_back({tr("groups.apps", "Choose apps"), [this, group]() { showGroupApps(group); }, true, {}, 0xE5C3}); // apps
-    items.push_back({tr("groups.rename", "Rename"), [this, group, name]() {
-        m_contextMenu->hide();
-        requestTextEntry(tr("groups.rename", "Rename"), tr("groups.name", "Name of the group"), name, kMaxGroupName, false,
-            [this, group](const std::string& typed) {
-                if (const std::string text = trimmed(typed);
-                    !text.empty() && group < static_cast<int>(m_config.groups.size())) {
-                    m_config.groups[static_cast<std::size_t>(group)].name = freeGroupName(text, group);
-                    queueConfigSave();
-                    syncPageIndicator();
-                }
-                showGroupsMenu(group);
+// + > Groups, or > Hidden: the library, on that group or on the hidden ones.
+void WiiUMenuApp::openLibrary(int group) {
+    using Entry = LibraryScreen::Entry;
+    m_contextMenu->hide();
+    if (!m_library) {
+        m_library = std::make_shared<LibraryScreen>();
+        m_overlayLayer->addChild(m_library);
+        raiseOverlays(); // "delete it?"
+        m_library->setFont(&m_fontNormal);
+        m_library->setSmallFont(&m_fontSmall);
+        m_library->setIconFont(&m_fontMaterial);
+        m_library->onNavigateSfx([this]() { m_audio.playSfx(Sfx::Navigate); });
+        m_library->onActivateSfx([this]() { m_audio.playSfx(Sfx::Activate); });
+        m_library->onCloseSfx([this]() { m_audio.playSfx(Sfx::ModalHide); });
+        m_library->onToggleSfx([this](bool on) { m_audio.playSfx(on ? Sfx::ThemeToggle : Sfx::ToggleOff); });
+        m_library->onAccessibilityAnnouncement([this](const std::string& text) { m_accessibility.announce(text); });
+        m_library->onAccessibilityStructuredAnnouncement(
+            [this](const std::string& context, const std::string& position, const std::string& summary,
+                   bool forceRepeat, bool forceContext) {
+                m_accessibility.announceStructuredFocus(context, position, summary, forceRepeat, forceContext);
             });
-    }, true, {}, 0xE3C9}); // edit
-    items.push_back({tr("groups.up", "Move up"), [move]() { move(-1); }, group > 0, {}, 0xE5D8}); // arrow_upward
-    items.push_back({tr("groups.down", "Move down"), [move]() { move(1); }, group + 1 < count, {}, 0xE5DB});
-    items.push_back({tr("groups.delete", "Delete group"), [this, group]() { askDeleteGroup(group); },
-                     true, {}, 0xE872, true, true}); // delete
-    showMenuBesideGrid(name, std::move(items), selected, [this, group]() { showGroupsMenu(group); });
+        m_library->onClosed([this]() {
+            m_navigator.routeDidClose(switchu::navigation::Route::Library);
+            settleHiddenViews();
+            if (m_navigator.route() != switchu::navigation::Route::Home) return; // another screen took over
+            paceShelfAfterOverlayClose();
+            if (auto* focused = m_grid->focusManager().current()) focusManager().setFocus(focused);
+        });
+    }
+    m_library->setTheme(&m_theme);
+    m_library->setCanvasSize(m_homeLayout.logicalW(), m_homeLayout.logicalH());
+    m_library->setInstantCursorMotion(m_config.cursorMotionMode == 1);
+    m_library->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
+    m_library->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints, m_config.accessibilitySpeakPosition);
+
+    std::vector<Entry> entries;
+    for (const auto& app : m_allApps) // in a folder, it is the folder that is or isn't there
+        entries.push_back({app.titleId, app.title, Entry::Kind::App,
+                           m_folderStore.folderForTitle(app.titleId) == 0 ? kEveryHomeView : 0u});
+    for (const auto& folder : m_folderStore.all())
+        entries.push_back({folderTitleId(folder.id), folder.name, Entry::Kind::Folder, 0u});
+    for (const auto& widget : m_widgetStore.all())
+        entries.push_back({widgetTitleId(widget.id), widgetTitle(widget), Entry::Kind::Widget,
+                           switchu::widgets::supportedSizes(widget.type, AppLayoutMode::DynamicLine).empty()
+                               ? kEveryHomeView & ~homeViewBit(HomeView::Row) : kEveryHomeView});
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        return foldText(a.name) < foldText(b.name);
+    });
+    const unsigned off = hiddenHomeViews(m_config.hiddenViews) & ~homeViewBit(homeView());
+    std::vector<HomeView> views;
+    for (const HomeView view : {HomeView::Grid, HomeView::Row, HomeView::Cartridges})
+        if (!(off & homeViewBit(view))) views.push_back(view);
+
+    LibraryScreen::Host host;
+    host.groups = [this]() {
+        std::vector<LibraryScreen::Group> groups;
+        for (const auto& group : m_config.groups) groups.push_back({group.name, group.icon});
+        return groups;
+    };
+    host.count = [this](int at) {
+        const auto& titles = m_config.groups[static_cast<std::size_t>(at)].titles;
+        return static_cast<int>(std::count_if(titles.begin(), titles.end(),
+            [this](auto id) { return groupShows(id) || (isWidgetTitleId(id) && m_widgetStore.find(widgetIdFromTitleId(id))); }));
+    };
+    host.inGroup = [this](std::uint64_t id, int at) {
+        return at < static_cast<int>(m_config.groups.size()) && m_config.groups[static_cast<std::size_t>(at)].has(id);
+    };
+    host.setInGroup = [this](std::uint64_t id, int at, bool in) { setInGroup(id, at, in); };
+    // Applied as it closes, all at once.
+    const auto hiddenFrom = [this](std::uint64_t id) {
+        if (const auto chosen = m_pendingHiddenViews.find(id); chosen != m_pendingHiddenViews.end()) return chosen->second;
+        const auto now = m_config.hiddenApps.find(id);
+        return now == m_config.hiddenApps.end() ? 0u : now->second;
+    };
+    host.hidden = [hiddenFrom](std::uint64_t id, HomeView view) { return (hiddenFrom(id) & homeViewBit(view)) != 0; };
+    host.setHidden = [this, hiddenFrom](std::uint64_t id, HomeView view, bool hide) {
+        const unsigned now = hiddenFrom(id);
+        m_pendingHiddenViews[id] = hide ? now | homeViewBit(view) : now & ~homeViewBit(view);
+    };
+    host.create = [this]() { createGroup(); };
+    host.rename = [this](int at) { renameGroup(at); };
+    host.remove = [this](int at) { askDeleteGroup(at); };
+    host.move = [this](int at, int by) { return moveGroup(at, by); };
+    host.setIcon = [this](int at, std::uint32_t icon) {
+        m_config.groups[static_cast<std::size_t>(at)].icon = icon;
+        queueConfigSave();
+    };
+    host.draw = [this](nxui::Renderer& ren, const nxui::Rect& area, const Entry& entry, float opacity) {
+        drawLibraryEntry(ren, area, entry.id, opacity);
+    };
+    m_library->prepare(std::move(host), std::move(entries), std::move(views), homeView(), group);
+    m_audio.playSfx(Sfx::ModalShow);
+    m_navigator.navigate(switchu::navigation::Route::Library);
+    m_library->show();
+    focusManager().setFocus(m_library.get());
 }
 
-// Everything HOME can show, ticked if it is in the group.
-void WiiUMenuApp::showGroupApps(int group, int selected) {
-    if (group < 0 || group >= static_cast<int>(m_config.groups.size())) return;
-    std::vector<ContextMenu::Item> items;
-    const auto addSorted = [&](std::vector<std::pair<std::string, std::uint64_t>> some) {
-        std::sort(some.begin(), some.end(), [](const auto& a, const auto& b) {
-            return std::lexicographical_compare(a.first.begin(), a.first.end(), b.first.begin(), b.first.end(),
-                [](unsigned char x, unsigned char y) { return std::tolower(x) < std::tolower(y); });
+void WiiUMenuApp::drawLibraryEntry(nxui::Renderer& ren, const nxui::Rect& area, std::uint64_t id, float opacity) {
+    if (isFolderTitleId(id)) {
+        const std::uint32_t folderId = folderIdFromTitleId(id);
+        if (const auto* folder = m_folderStore.find(folderId))
+            drawFolderFace(ren, area, folderId, folderStyle(folderId), folder->colorIndex, false, 0.f, opacity);
+        return;
+    }
+    std::uint32_t glyph = 0xE5C3; // apps: its icon isn't read yet
+    if (const auto* widget = isWidgetTitleId(id) ? m_widgetStore.find(widgetIdFromTitleId(id)) : nullptr) {
+        glyph = WidgetEditScreen::typeGlyph(widget->type);
+    } else if (nxui::Texture* icon = folderPeekTexture(id, false)) {
+        m_libraryIcons.insert(id);
+        ren.drawTextureRounded(icon, area, 12.f, nxui::Color::white().withAlpha(opacity));
+        return;
+    }
+    ren.drawRoundedRect(area, m_theme.textPrimary.withAlpha(0.08f * opacity), 12.f);
+    switchu::material::drawCentered(ren, &m_fontMaterial, glyph, area.center(),
+                                    m_theme.textSecondary.withAlpha(opacity), area.height * 0.45f);
+}
+
+bool WiiUMenuApp::moveGroup(int group, int by) {
+    const int to = group + by, count = static_cast<int>(m_config.groups.size());
+    if (group < 0 || group >= count || to < 0 || to >= count) return false;
+    std::swap(m_config.groups[static_cast<std::size_t>(group)], m_config.groups[static_cast<std::size_t>(to)]);
+    if (m_group == group) m_group = to;
+    else if (m_group == to) m_group = group;
+    syncPageIndicator();
+    queueConfigSave();
+    return true;
+}
+
+void WiiUMenuApp::renameGroup(int group) {
+    requestTextEntry(tr("groups.rename", "Rename"), tr("groups.name", "Name of the group"), groupName(group), kMaxGroupName, false,
+        [this, group](const std::string& typed) {
+            const std::string text = trimmed(typed);
+            if (text.empty() || group >= static_cast<int>(m_config.groups.size())) return;
+            m_config.groups[static_cast<std::size_t>(group)].name = freeGroupName(text, group);
+            queueConfigSave();
+            syncPageIndicator();
+            m_library->refreshTranslations();
         });
-        bool first = !items.empty();
-        for (auto& [name, id] : some) {
-            const bool in = m_config.groups[static_cast<std::size_t>(group)].has(id);
-            items.push_back({std::move(name), [this, group, id, in, row = static_cast<int>(items.size())]() {
-                setInGroup(id, group, !in);
-                showGroupApps(group, row);
-            }, true, {}, in ? 0xE834u : 0xE835u, std::exchange(first, false)}); // check_box, _outline_blank
-        }
+}
+
+// + > Find a game: by a part of its name, to go to it on HOME.
+void WiiUMenuApp::searchGame() {
+    m_contextMenu->hide();
+    const auto go = [this](std::uint64_t id) {
+        if (findTitleIndex(id) < 0 && shownGroup()) setGroup(-1); // not in this group
+        focusTitle(id);
     };
-    std::vector<std::pair<std::string, std::uint64_t>> apps, folders, widgets;
-    for (const auto& app : m_allApps) apps.emplace_back(app.title, app.titleId);
-    for (const auto& folder : m_folderStore.all()) folders.emplace_back(folder.name, folderTitleId(folder.id));
-    for (const auto& widget : m_widgetStore.all()) widgets.emplace_back(widgetTitle(widget), widgetTitleId(widget.id));
-    addSorted(std::move(apps));
-    addSorted(std::move(folders));
-    addSorted(std::move(widgets));
-    if (items.empty()) return;
-    showMenuBesideGrid(tr("groups.apps", "Choose apps"), std::move(items), selected,
-                       [this, group]() { showGroupMenu(group); });
+    requestTextEntry(tr("page_tools.search", "Find a game"), tr("page_tools.search_name", "Its name, or a part of it"), {}, 40, false,
+        [this, go](const std::string& typed) {
+            const std::string wanted = foldText(trimmed(typed));
+            if (wanted.empty()) return;
+            std::vector<ContextMenu::Item> found;
+            std::uint64_t only = 0;
+            for (const auto& app : m_allApps) {
+                if (foldText(app.title).find(wanted) == std::string::npos) continue;
+                if (m_folderStore.folderForTitle(app.titleId) == 0 && isHiddenApp(app.titleId)) continue;
+                only = app.titleId;
+                found.push_back({app.title, [this, go, id = app.titleId]() {
+                    m_contextMenu->hide();
+                    go(id);
+                }});
+            }
+            if (found.size() == 1) return go(only);
+            if (found.empty()) {
+                m_dialog->show(tr("page_tools.search", "Find a game"),
+                               tr("page_tools.search_none", "This view has no game with that name."),
+                               {{tr("button.ok", "OK"), {}, true}});
+                m_dialogReturnFocus = focusManager().current();
+                focusManager().setFocus(m_dialog.get());
+                m_audio.playSfx(Sfx::ModalShow);
+                return;
+            }
+            std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return titleLess(a.label, b.label); });
+            showMenuBesideGrid(trimmed(typed), std::move(found), 0, {});
+        });
 }
 
 // Two with the same name could not be told apart: the second is "Name 2".
@@ -358,7 +454,6 @@ std::string WiiUMenuApp::freeGroupName(const std::string& text, int own) const {
 }
 
 void WiiUMenuApp::createGroup() {
-    m_contextMenu->hide();
     requestTextEntry(tr("groups.new", "New group"), tr("groups.name", "Name of the group"), {}, kMaxGroupName, false,
         [this](const std::string& typed) {
             const std::string text = trimmed(typed);
@@ -366,12 +461,12 @@ void WiiUMenuApp::createGroup() {
             m_config.groups.push_back({freeGroupName(text, -1), {}});
             queueConfigSave();
             syncPageIndicator();
-            showGroupApps(static_cast<int>(m_config.groups.size()) - 1);
+            m_library->showGroup(static_cast<int>(m_config.groups.size()) - 1, true); // what goes in it, next
         });
 }
 
 void WiiUMenuApp::askDeleteGroup(int group) {
-    m_contextMenu->hide();
+    m_dialogReturnFocus = m_library.get();
     m_dialog->show(tr("groups.delete", "Delete group"),
         groupName(group) + "\n" + tr("groups.delete_desc", "Its apps stay on HOME."),
         {{tr("button.cancel", "Cancel"), {}, true},
@@ -379,9 +474,12 @@ void WiiUMenuApp::askDeleteGroup(int group) {
               if (group >= static_cast<int>(m_config.groups.size())) return;
               m_config.groups.erase(m_config.groups.begin() + group);
               queueConfigSave();
-              if (m_group == group) setGroup(-1);
-              else if (m_group > group) --m_group;
+              if (m_group == group) {
+                  m_group = -1; // on to All, as the window closes
+                  m_groupsDirty = true;
+              } else if (m_group > group) --m_group;
               syncPageIndicator();
+              m_library->showGroup(std::min(group, static_cast<int>(m_config.groups.size()) - 1), false);
               m_audio.playSfx(Sfx::ConfirmPositive);
           }, true}}, 0, {});
     focusManager().setFocus(m_dialog.get());

@@ -75,10 +75,8 @@ public:
     // Changes whenever tracks() gains, loses or reorders entries.
     std::uint32_t playlistRevision() const { return m_playlistRevision.load(); }
     std::string currentDisplayTitle() const;
-    std::vector<std::string> playlistFilenames() const;
     std::vector<std::string> playlistOrderKeys() const;
     bool hasAlbumFolders() const;
-    const std::vector<uint8_t>* trackCoverArt(int index) const;
     const std::vector<uint8_t>* folderCoverArt(const std::string& albumFolder) const;
 
     void play();

@@ -749,14 +749,6 @@ void AudioManager::applyPlaylistOrder(const std::vector<std::string>& orderedKey
     rebuildShuffleOrder(true);
 }
 
-std::vector<std::string> AudioManager::playlistFilenames() const {
-    std::vector<std::string> names;
-    names.reserve(m_trackInfos.size());
-    for (const auto& t : m_trackInfos)
-        names.push_back(t.filename);
-    return names;
-}
-
 std::vector<std::string> AudioManager::playlistOrderKeys() const {
     std::vector<std::string> keys;
     keys.reserve(m_trackInfos.size());
@@ -771,13 +763,6 @@ bool AudioManager::hasAlbumFolders() const {
             return true;
     }
     return false;
-}
-
-const std::vector<uint8_t>* AudioManager::trackCoverArt(int index) const {
-    if (index < 0 || index >= static_cast<int>(m_trackInfos.size()))
-        return nullptr;
-    const auto& art = m_trackInfos[static_cast<size_t>(index)].coverArt;
-    return art.empty() ? nullptr : &art;
 }
 
 const std::vector<uint8_t>* AudioManager::folderCoverArt(const std::string& albumFolder) const {

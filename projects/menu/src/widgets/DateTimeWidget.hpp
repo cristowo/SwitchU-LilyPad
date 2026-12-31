@@ -17,6 +17,7 @@ public:
     void setSecondaryTextColor(const nxui::Color& c) { m_secondaryColor = c; }
     void setClockService(switchu::services::ClockService* service) { m_clockService = service; }
     void setUse12HourClock(bool enabled);
+    const std::string& timeText() const { return m_timeStr; }
     /// Beside the time, on its line: where the Change View button draws its icon.
     const nxui::Rect& iconRect() const { return m_iconRect; }
     void setIconShown(bool shown) { m_iconShown = shown; } // without it, the time is in the middle

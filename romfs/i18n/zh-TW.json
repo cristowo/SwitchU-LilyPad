@@ -255,10 +255,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "最近",
     "cancel": "取消",
-    "fullscreen": "全螢幕",
-    "artwork": "圖片",
     "place": "放置",
-    "skip": "跳過",
     "shell_shape": "形狀",
     "hold_look": "長按：外觀",
     "clear": "清除",
@@ -1445,20 +1442,7 @@
   },
   "quicksettings": {
     "source_spotify": "Spotify",
-    "title": "快速設定",
-    "battery": "電池",
-    "charging": "充電中",
-    "discharging": "放電中",
-    "hardware_temp": "溫度",
-    "temp_optimal": "良好",
-    "temp_warm": "偏熱",
-    "brightness": "☀ 亮度",
-    "bgm_volume": "♫ 音樂（BGM）",
-    "sfx_volume": "♪ 音效",
     "wifi": "Wi-Fi",
-    "off": "關閉",
-    "sleep": "睡眠",
-    "reboot": "重新啟動",
     "hint_shortcut": "快速設定",
     "music_empty": "尚未載入音樂",
     "music_idle": "未播放",
@@ -1471,7 +1455,8 @@
     "source_local": "歌曲",
     "source_youtube": "YouTube",
     "source_youtube_full": "YouTube Music",
-    "frame_tap_engaged": "Frame Tap 已啟用"
+    "frame_tap_engaged": "Frame Tap 已啟用",
+    "bluetooth_audio": "藍牙音訊"
   },
   "network": {
     "offline": "無連線",
@@ -1548,13 +1533,11 @@
     "all": "全部",
     "new": "新增群組",
     "name": "群組名稱",
-    "apps": "選擇應用程式",
     "rename": "重新命名",
     "up": "上移",
     "down": "下移",
     "delete": "刪除群組",
     "delete_desc": "其中的應用程式仍保留在 HOME 選單。",
-    "empty": "空：加入應用程式",
     "full": "最多 8 個",
     "show_in_desc": "取消勾選後會從該檢視中消失（在該檢視按 [[+]] 可恢復）。在所屬群組中一律顯示。"
   },
@@ -1625,7 +1608,10 @@
     "undo_fill": "復原大小調整",
     "view": "檢視",
     "view_row": "單列",
-    "title": "頁"
+    "title": "頁",
+    "search": "尋找遊戲",
+    "search_name": "名稱或其中一部分",
+    "search_none": "此檢視中沒有該名稱的遊戲。"
   },
   "gift": {
     "open": "打開禮物",
@@ -1871,5 +1857,21 @@
     "cross": "叉",
     "triangle": "三角",
     "square": "方塊"
+  },
+  "library": {
+    "title": "整理 HOME",
+    "new_desc": "取個名稱，再勾選要放入的內容。在 HOME 上用 L 和 R 切換群組。",
+    "create": "建立",
+    "group_desc": "勾選要在此群組中顯示的內容。",
+    "options": "名稱和圖示",
+    "icon": "圖示",
+    "move": "移動群組",
+    "apps": "遊戲和應用程式",
+    "folders": "資料夾",
+    "widgets": "小工具",
+    "hidden": "已隱藏",
+    "view_desc": "HOME 的每種檢視各自隱藏。",
+    "hide_desc": "勾選的內容不會在此檢視的 HOME 上顯示，在其群組中一律顯示。",
+    "show": "顯示"
   }
 }

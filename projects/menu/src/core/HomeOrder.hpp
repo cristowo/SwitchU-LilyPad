@@ -18,6 +18,24 @@ inline bool titleLess(const std::string& left, const std::string& right) {
         [](unsigned char a, unsigned char b) { return std::tolower(a) < std::tolower(b); });
 }
 
+// For looking a name up: lower case and without the accents of the Latin languages.
+inline std::string foldText(const std::string& text) {
+    // U+00C0 to U+00DF and, but for the last, U+00E0 to U+00FF (0xC3, and 0x80 on).
+    constexpr char kBase[] = "aaaaaaaceeeeiiiidnoooooxouuuuyps";
+    std::string out;
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const auto c = static_cast<unsigned char>(text[i]);
+        const auto next = i + 1 < text.size() ? static_cast<unsigned char>(text[i + 1]) : 0;
+        if (c == 0xC3 && next >= 0x80 && next <= 0xBF) {
+            out += next == 0xBF ? 'y' : kBase[(next - 0x80) % 32];
+            ++i;
+        } else {
+            out += c < 0x80 ? static_cast<char>(std::tolower(c)) : text[i];
+        }
+    }
+    return out;
+}
+
 // The one-row view has no cells to stay in: the folders take their place among
 // the games too, and the widgets go last. openedAt(entry): higher is later, 0 never.
 template <typename Entry, typename OpenedAt>

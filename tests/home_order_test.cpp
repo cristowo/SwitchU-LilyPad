@@ -26,6 +26,8 @@ int main() {
     // The never opened ones keep my order, behind the opened ones.
     assert(sorted(2) == "Aventuras,zelda,Mario,mario 2,Abzu,clock,");
     assert(!titleLess("Abzu", "abzu") && !titleLess("abzu", "Abzu"));
+    assert(foldText("Pokémon ÉPICO Ñandú") == "pokemon epico nandu");
+    assert(foldText("ßÿ×") == "syx" && foldText("ゼルダ") == "ゼルダ" && foldText("a\xC3") == "a\xC3");
 
     // The row's own order: starts as the grid's, then goes its own way.
     using Ids = std::vector<std::uint64_t>;

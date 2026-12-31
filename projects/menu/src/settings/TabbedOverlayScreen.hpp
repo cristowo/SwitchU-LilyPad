@@ -276,6 +276,11 @@ public:
         // picture of each (the covers of the row view).
         std::function<void(nxui::Renderer&, const nxui::Rect&, int index, bool on,
                            const nxui::Theme&, float opacity)> drawCard;
+        // Tiles instead, any number of them: this keeps the ticks (onChange turns that of
+        // actionButtonFocus), drawCard draws each picture, checkGlyphs are the badges of
+        // those that are on and options, if any, their names.
+        std::function<bool(int index)> checkOn;
+        bool checked(int index) const { return checkOn ? checkOn(index) : (intVal >> index) & 1; }
         int checkColumns = 0; // of a line of them (0: all in one); extraHeight has room for the lines
         bool isChecks() const { return type == ItemType::Toggle && !checkGlyphs.empty(); }
         int checkCount() const { return static_cast<int>(checkGlyphs.size()); }
@@ -388,6 +393,7 @@ protected:
     }
     // Title of the group that this slot begins (side rail only); empty, none.
     virtual std::string railGroupTitle(int slot) const { (void)slot; return {}; }
+    virtual std::string railSlotNote(int slot) const { (void)slot; return {}; } // at its right end: a count
     float railGroupHeight(int slot) const { return railGroupTitle(slot).empty() ? 0.f : kRailGroupHeight; }
     virtual std::string topRailSlotTitle(int slot) const {
         if (slot < 0 || slot >= (int)m_tabs.size())

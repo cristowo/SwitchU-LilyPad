@@ -18,29 +18,18 @@
 #include <vector>
 #include <functional>
 #include <cstdint>
-#include <unordered_set>
-#include <unordered_map>
 
 namespace nxui {
 class Renderer;
-class ThreadPool;
 }
 
 class QuickSettingsOverlay : public nxui::Widget {
 public:
-    enum class ItemIndex {
-        MusicSource = 0, // Songs / Spotify / YouTube selector in the title row
-        BatterySaver,
-        MusicTransport,
-        MusicProgress,
-        BgmVolume,
-        SfxVolume,
-        Brightness,
-        AirplaneMode,
-        Wifi,
-        PowerActions,
-        Count
-    };
+    // The panel's focus: its rows, and one of the columns of each.
+    enum Row { RowSong, RowTransport, RowMusic, RowSounds, RowBrightness, RowTiles, RowPower = RowTiles + 3, RowCount };
+    static constexpr int kTileColumns = 3;
+    // On or off up to the saver; from the album on they open something.
+    enum class Tile { Wifi, Bluetooth, Airplane, Vibration, BatterySaver, Album, Controllers, BluetoothAudio, Settings, Count };
 
     enum class MusicControl {
         Prev = 0,
@@ -73,9 +62,7 @@ public:
         int currentIndex = 0;
         bool hasAlbumFolders = false;
         std::vector<std::string> playlistTitles;
-        std::vector<std::string> playlistFilenames;
         std::vector<std::string> playlistOrderKeys;
-        std::vector<std::string> playlistAlbumFolders; // parallel to titles
         bool spotify = false;        // a streaming source: its pages, not our playlist
         int source = 0;              // 0 songs, 1 Spotify, 2 YouTube Music (the player: its tab)
         int playingSource = 0;       // the one whose song plays (its colour on the record)
@@ -109,11 +96,11 @@ public:
     };
 
     struct Callbacks {
-        std::function<void(float)> onBrightnessChanged;
         std::function<void(float)> onBgmVolumeChanged;
         std::function<void(float)> onSfxVolumeChanged;
-        std::function<void(bool)>  onAirplaneModeToggled;
-        std::function<void(bool)>  onWifiToggled;
+        std::function<void(bool)>  onVibrationToggled;
+        std::function<void()>      onAlbum, onControllers, onBluetoothAudio, onSettings; // the panel closes
+        std::function<std::string()> clock; // the time, as HOME writes it
         std::function<void(bool)>  onBatterySaverToggled;
         std::function<void()>      onSleepRequested;
         std::function<void()>      onHekateRequested;
@@ -148,11 +135,6 @@ public:
         std::function<bool()> isCovered;
         std::function<const float*()> onMusicBars;
         std::function<bool()> isTurntable3d; // the player's record on its turntable
-        std::function<const std::vector<uint8_t>*(int)> onMusicQueryTrackCover;
-        std::function<const std::vector<uint8_t>*(const std::string&)> onMusicQueryFolderCover;
-        /// Draw the live HOME theme background (WaraWara / image) into the
-        /// fullscreen cover player letterbox. Alpha is the overlay fade.
-        std::function<void(nxui::Renderer&, float)> onRenderMenuBackground;
     };
 
     QuickSettingsOverlay();
@@ -168,7 +150,6 @@ public:
     void setCanvasSize(float width, float height);
     void setInstantCursorMotion(bool instant) { m_cursor.setInstantMotion(instant); }
     void setInput(nxui::Input* input) { m_input = input; }
-    void setThreadPool(nxui::ThreadPool* pool) { m_threadPool = pool; }
     void setCallbacks(const Callbacks& cb) { m_callbacks = cb; }
     // Resolve music transport glyphs from the active icon pack (fallback default).
     /// For a worker, once HOME is up: the icons the first frame draws.
@@ -190,23 +171,18 @@ public:
     void hide();
     bool isActive() const { return m_active || m_animating; }
     bool isFullyVisible() const { return m_active && !m_animating; }
-    bool isPlaylistOpen() const { return m_playlistOpen; }
-    bool isPlaylistReorderMode() const { return m_playlistReorderMode; }
-    bool isCoverFullscreen() const { return m_coverFullscreen; }
-    bool hasAlbumFolders() const { return m_music.hasAlbumFolders; }
 
     void setBatteryStatus(int percent, bool charging);
     void onBatterySampled(std::function<void(int, bool)> cb) {
         m_batterySampledCb = std::move(cb);
     }
-    void setBatterySaver(bool enabled);
+    void setBatterySaver(bool enabled) { m_batterySaver = enabled; }
     bool batterySaver() const { return m_batterySaver; }
     // When Frame Tap's viewer holds lite, lock the Battery Saver row ON and
     // relabel it — preference underneath is unchanged.
-    void setFrameTapLiteEngaged(bool engaged);
+    void setFrameTapLiteEngaged(bool engaged) { m_frameTapLiteEngaged = engaged; }
     bool frameTapLiteEngaged() const { return m_frameTapLiteEngaged; }
-    void setInitialValues(float brightness, float bgmVolume, float sfxVolume,
-                          bool airplaneMode, bool wifiEnabled);
+    void setInitialValues(float brightness, float bgmVolume, float sfxVolume);
     void refreshMusicState();
 
     void handleTouch(nxui::Input& input);
@@ -291,89 +267,33 @@ private:
     enum class PlayerDrag { None, List, Seek, Volume } m_playerDrag = PlayerDrag::None;
     float m_playerDragScroll = 0.f;
     void refreshHardwareStatus();
-    bool airplaneLocked() const;
-    void adjustSlider(ItemIndex item, float delta, bool playSfx = true);
-    void toggleItem(ItemIndex item);
+    static int columns(int row);
+    nxui::Rect itemRect(int row, int col) const;
+    nxui::Rect sliderTrack(int row) const;
+    void moveSelection(int dx, int dy);
+    void activateSelection();
+    float* sliderValue(int row); // null: that row is not one
+    void setSlider(int row, float value);
+    void activateTile(Tile tile);
+    bool tileOn(Tile tile) const;
+    bool tileLocked(Tile tile) const;
     void triggerPowerAction(PowerAction action);
     void updateCursorTarget(bool instant = false);
     void activateMusicControl();
     void setMusicSource(int source);
-    nxui::Rect computeSourceRect(int segment) const; // -1 whole, else the source
-    void openPlaylist();
-    void closePlaylist();
-    void cycleMusicControl(int delta);
-    void resetNowPlayingMarquee();
-    void updateNowPlayingMarquee(float dt);
-    void activateNowPlaying();
-    void beginPlaylistReorder();
-    void confirmPlaylistReorder();
-    void cancelPlaylistReorder();
-    void movePlaylistReorder(int delta);
-    void ensurePlaylistFocusVisible();
-    void centerPlaylistFocus();
-    void syncPlaylistToPlayingTrack(bool center);
-    void resetPlaylistMarquee();
-    void updatePlaylistMarquee(float dt);
-    void rebuildPlaylistRows();
-    void syncFolderExpandToPlaying();
-    void togglePlaylistFolder(const std::string& folder);
-    void activatePlaylistRow();
     bool playlistReorderAllowed() const;
-    int playlistVisibleCount() const;
-    int playlistRowForTrack(int trackIndex) const;
-    const nxui::Texture* playlistThumbTexture(nxui::Renderer& ren, const std::string& key,
-                                              const std::vector<uint8_t>* bytes);
-    void pollPlaylistThumbJob();
     void refreshCoverTexture(nxui::Renderer& ren);
-    void seekFromProgressX(float x);
     void seekFromProgressX(float x, const nxui::Rect& track);
     void commitSeek(); // the song to m_music.positionSeconds; the bar holds there till it reports it
-    void togglePlaylistArtVisible();
-    void openCoverFullscreen();
-    void closeCoverFullscreen();
-    void cycleCoverFsControl(int delta);
-    void activateCoverFsControl();
-    void toggleCoverFsPlaylist();
-    bool hasPlaylistCover() const;
-    bool playlistArtFocusable() const;
-    nxui::Rect computeProgressTrackRect() const;
-    nxui::Rect computeCoverFsCardRect() const;
-    nxui::Rect computeCoverFsControlRect(MusicControl control) const;
-    nxui::Rect computeCoverFsProgressTrackRect() const;
-    nxui::Rect computeCoverFsPlaylistRect() const;
-    nxui::Rect computeCoverFsPlaylistListRect() const;
-    nxui::Rect activePlaylistListRect() const;
-    nxui::Rect computePlaylistArtRect() const;
-    nxui::Rect computePlaylistEyeRect() const;
-    float playlistHeaderHeight() const;
-    float playlistArtHeight() const;
     nxui::Rect computePanelRect() const;
-    nxui::Rect computePlaylistRect() const;
-    nxui::Rect computeItemRect(ItemIndex item) const;
-    nxui::Rect computePowerButtonRect(PowerAction action) const;
-    int powerButtonSlotCount() const;
-    int powerButtonSlotIndex(PowerAction action) const;
-    PowerAction powerButtonAtSlot(int slot) const;
-    nxui::Rect computeSliderTrackRect(ItemIndex item) const;
-    nxui::Rect computeMusicControlRect(MusicControl control) const;
-    nxui::Rect computeMusicCardRect() const;
-    nxui::Rect computeNowPlayingRect() const;
-    nxui::Rect computePlaylistRowRect(int index) const;
-    nxui::Rect computePlaylistHandleRect(int index) const;
-    nxui::Rect computePlaylistListRect() const;
-    int playlistIndexAtPoint(float x, float y) const;
-    float playlistMaxScroll() const;
     void syncMusicFromCallbacks();
     void loadIcon(nxui::Renderer& ren, nxui::Texture& tex, const char* file);
     void ensureModeIcons(nxui::Renderer& ren);
     void ensureMusicControlIcons(nxui::Renderer& ren);
-    void ensureToggleIcons(nxui::Renderer& ren);
     const nxui::Texture* musicControlIcon(MusicControl control, bool playing) const;
     void drawMusicControlIcon(nxui::Renderer& ren, MusicControl control,
                               const MusicUiState& music, const nxui::Rect& btn,
                               const nxui::Color& color);
-    bool drawToggleGlyph(nxui::Renderer& ren, ItemIndex idx, nxui::Vec2 center,
-                         const nxui::Color& color, float edge) const;
 
     nxui::Font*        m_font = nullptr;
     nxui::Font*        m_smallFont = nullptr;
@@ -389,12 +309,11 @@ private:
     float m_canvasW = 1280.f;
     float m_canvasH = 720.f;
 
-    ItemIndex   m_selectedItem = ItemIndex::MusicTransport;
-    MusicControl m_selectedMusicControl = MusicControl::PlayPause;
-    bool  m_nowPlayingFocused = false; // focus on the now-playing strip (above transport)
-    float m_nowPlayingMarqueeOffset = 0.f;
-    float m_nowPlayingMarqueeHold = 0.f;
-    PowerAction m_selectedPower = PowerAction::Sleep;
+    int   m_row = RowTransport, m_col = 1;
+    float m_aim = 0.5f;         // where across the row (0..1): kept from row to row
+    float m_marqueeTime = 0.f;  // how long the cursor has been where it is
+    int   m_dragRow = -1;       // the slider under the finger
+    MusicControl m_selectedMusicControl = MusicControl::PlayPause; // what activateMusicControl does
 
     SelectionCursor m_cursor;
 
@@ -403,73 +322,18 @@ private:
     float m_sfxVolume = 0.5f;
     bool  m_airplaneMode = false;
     bool  m_wifiEnabled = true;
+    bool  m_bluetoothEnabled = true;
+    bool  m_vibration = true;
     bool  m_batterySaver = false;
     bool  m_frameTapLiteEngaged = false;
 
     MusicUiState m_music;
-
-    enum class PlaylistRowKind { Folder, Track };
-    struct PlaylistRow {
-        PlaylistRowKind kind = PlaylistRowKind::Track;
-        int trackIndex = -1;       // Track rows only
-        int trackCount = 0;        // Folder rows: tracks in album
-        std::string folder;        // album key (empty for root tracks)
-        std::string label;
-        bool indented = false;
-    };
-
-    struct PlaylistThumb {
-        std::string key;
-        nxui::Texture tex;
-        uint32_t lastUse = 0;
-    };
-
-    bool  m_playlistOpen = false;
-    bool  m_playlistFocusParked = false; // playlist stays open; focus is in QS panel
-    bool  m_playlistEyeFocused = false;  // controller focus on cover eye toggle
-    bool  m_playlistArtFocused = false;  // controller focus on cover art
-    bool  m_playlistCenterPending = false;
-    float m_playlistAnim = 0.f;
-    int   m_playlistFocus = 0; // index into m_playlistRows
-    float m_playlistScrollY = 0.f;
-    int   m_playlistTouchIndex = -1;
-    float m_playlistTouchStartY = 0.f;
-    float m_playlistTouchStartScroll = 0.f;
-    int   m_playlistDragIndex = -1;
-    float m_playlistDragOffsetY = 0.f;
-    bool  m_playlistDragging = false;
-    bool  m_playlistScrolling = false;
-    bool  m_playlistTouchOnHandle = false;
-    bool  m_playlistReorderMode = false;
-    int   m_playlistReorderOrigin = -1;
-    int   m_playlistReorderCurrent = -1;
-    int   m_playlistMarqueeIndex = -1;
-    float m_playlistMarqueeOffset = 0.f;
-    float m_playlistMarqueeHold = 0.f;
-    std::vector<PlaylistRow> m_playlistRows;
-    std::unordered_set<std::string> m_playlistExpanded;
-    std::unordered_set<std::string> m_playlistUserExpanded;
-    int   m_playlistExpandPlayingIndex = -2; // -2 = never synced
-    std::vector<PlaylistThumb> m_playlistThumbs;
-    uint32_t m_playlistThumbClock = 0;
-    struct PlaylistThumbJob;
-    std::shared_ptr<PlaylistThumbJob> m_playlistThumbJob; // one decode at a time
-    nxui::ThreadPool* m_threadPool = nullptr;
-    nxui::Renderer* m_lastRenderer = nullptr;
 
     nxui::Texture m_coverTex;
     std::vector<uint8_t> m_coverBytes;
     int   m_coverTrackIndex = -1;
     std::string m_coverKey;
     bool  m_coverLoadAttempted = false;
-    bool  m_playlistArtVisible = true;
-    bool  m_coverFullscreen = false;
-    bool  m_coverFullscreenPending = false;
-    bool  m_coverFsPlaylistOpen = false;
-    bool  m_coverFsPlaylistFocused = false;
-    float m_coverFsPlaylistAnim = 0.f;
-    bool  m_coverFsBlurCached = false; // offscreen slot 2 holds cover blur while valid
-    bool  m_draggingProgress = false;
     float m_seekTarget = -1.f;   // a seek sent, shown till the song reports it (or a moment passes)
     std::chrono::steady_clock::time_point m_seekSentAt{};
 
@@ -481,33 +345,25 @@ private:
     nxui::Texture m_iconRepeat;
     nxui::Texture m_iconShuffle;
     nxui::Texture m_iconPlaylist;
-    nxui::Texture m_iconLeaf;
-    nxui::Texture m_iconAirplane;
     struct IconsAhead {
         struct Icon {
             std::unique_ptr<std::uint8_t, void (*)(void*)> pixels{nullptr, std::free};
             int w = 0, h = 0;
         };
-        std::array<Icon, 4> icons;
+        std::array<Icon, 2> icons;
         std::atomic<bool> done{false};
     };
     std::shared_ptr<IconsAhead> m_iconsAhead;
     bool  m_modeIconsLoadAttempted = false;
     bool  m_musicIconsLoadAttempted = false;
-    bool  m_toggleIconsLoadAttempted = false;
     std::function<std::string(const char*)> m_iconGlyphResolve;
 
     int   m_batteryPercent = -1;
     bool  m_batteryCharging = false;
     std::function<void(int, bool)> m_batterySampledCb;
-    float m_socTemp = -1.f;
-    float m_pcbTemp = -1.f;
-    bool  m_hasSocTemp = false;
-    bool  m_hasPcbTemp = false;
+    float m_temperature = 0.f; // the hotter sensor; 0: not known
     float m_statusPollTimer = 0.f;
 
-    bool      m_draggingSlider = false;
-    ItemIndex m_draggedSlider = ItemIndex::Brightness;
     // After we write brightness, ignore hardware polls briefly so we don't fight ourselves.
     float     m_brightnessEditCooldown = 0.f;
 };

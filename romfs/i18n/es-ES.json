@@ -59,7 +59,10 @@
     "view_row": "Una fila",
     "order": "Orden",
     "covers": "Carátulas",
-    "only_personal": "Solo en Mi orden"
+    "only_personal": "Solo en Mi orden",
+    "search": "Buscar un juego",
+    "search_name": "Su nombre, o una parte",
+    "search_none": "En esta vista no hay ningún juego con ese nombre."
   },
   "common": {
     "auto": "Auto",
@@ -971,8 +974,6 @@
     "switch_layout": "Cambiar vista",
     "search": "Buscar",
     "cancel": "Cancelar",
-    "fullscreen": "Pantalla completa",
-    "artwork": "Arte",
     "place": "Colocar",
     "back": "Atrás",
     "close": "Cerrar",
@@ -982,7 +983,6 @@
     "open": "Abrir",
     "resume": "Reanudar",
     "select": "Seleccionar",
-    "skip": "Saltar",
     "shell_shape": "Forma",
     "hold_look": "Mantén: aspecto",
     "hold_quicksettings": "Mantén: ajustes rápidos",
@@ -1163,20 +1163,7 @@
     "source_youtube_full": "YouTube Music",
     "source_youtube": "YouTube",
     "hekate": "Hekate",
-    "title": "Ajustes rápidos",
-    "battery": "BATERÍA",
-    "charging": "Cargando",
-    "discharging": "Descargando",
-    "hardware_temp": "TÉRMICA",
-    "temp_optimal": "Óptimo",
-    "temp_warm": "Templado",
-    "brightness": "☀ Brillo de la pantalla",
-    "bgm_volume": "♫ Volumen de la música",
-    "sfx_volume": "♪ Efectos de sonido",
     "wifi": "Wi-Fi",
-    "off": "NO",
-    "sleep": "Suspender",
-    "reboot": "Reiniciar",
     "hint_shortcut": "Ajustes rápidos",
     "music_empty": "No hay música cargada",
     "play_pause": "Reproducir/Pausa",
@@ -1184,7 +1171,8 @@
     "music_idle": "Sin reproducir",
     "playlist_empty": "Sin pistas",
     "source_local": "Canciones",
-    "source_spotify": "Spotify"
+    "source_spotify": "Spotify",
+    "bluetooth_audio": "Audio Bluetooth"
   },
   "profilelock": {
     "pill_locked": "Jugando como",
@@ -1818,13 +1806,11 @@
     "all": "Todo",
     "new": "Nuevo grupo",
     "name": "Nombre del grupo",
-    "apps": "Elegir apps",
     "rename": "Cambiar nombre",
     "up": "Subir",
     "down": "Bajar",
     "delete": "Borrar grupo",
     "delete_desc": "Sus apps siguen en el menú HOME.",
-    "empty": "Vacío: agrega apps",
     "full": "Máximo 8",
     "show_in_desc": "Sin marcar, sale de esa vista (vuelve con [[+]] en ella). En sus grupos se ve siempre."
   },
@@ -1871,5 +1857,21 @@
     "cross": "Equis",
     "triangle": "Triángulo",
     "square": "Cuadrado"
+  },
+  "library": {
+    "title": "Organizar HOME",
+    "new_desc": "Ponle un nombre y marca lo que va dentro. En HOME, L y R pasan de un grupo a otro.",
+    "create": "Crear",
+    "group_desc": "Marca lo que quieres ver en este grupo.",
+    "options": "Nombre e icono",
+    "icon": "Icono",
+    "move": "Mover grupo",
+    "apps": "Juegos y apps",
+    "folders": "Carpetas",
+    "widgets": "Widgets",
+    "hidden": "Ocultas",
+    "view_desc": "Cada vista de HOME oculta las suyas.",
+    "hide_desc": "Lo que marques no sale en HOME en esta vista. En sus grupos sale siempre.",
+    "show": "Mostrar"
   }
 }

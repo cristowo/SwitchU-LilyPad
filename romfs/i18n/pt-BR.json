@@ -992,10 +992,7 @@
     "open": "Abrir",
     "select": "Selecionar",
     "options": "Opções",
-    "skip": "Pular",
     "switch_layout": "Mudar visualização",
-    "artwork": "Imagem",
-    "fullscreen": "Tela cheia",
     "place": "Colocar",
     "launch": "Iniciar",
     "resume": "Continuar",
@@ -1184,20 +1181,7 @@
     "chip_full": "Completo"
   },
   "quicksettings": {
-    "title": "Configurações Rápidas",
-    "battery": "BATERIA",
-    "charging": "Carregando",
-    "discharging": "Descarregando",
-    "hardware_temp": "TEMPERATURA",
-    "temp_optimal": "Ideal",
-    "temp_warm": "Morno",
-    "brightness": "☀ Brilho da tela",
-    "bgm_volume": "♫ Volume da música",
-    "sfx_volume": "♪ Efeitos sonoros",
     "wifi": "Wi-Fi",
-    "off": "DES",
-    "sleep": "Suspender",
-    "reboot": "Reiniciar",
     "hint_shortcut": "Config. Rápidas",
     "source_local": "Músicas",
     "source_spotify": "Spotify",
@@ -1211,7 +1195,8 @@
     "airplane_mode_short": "Avião",
     "playlist_empty": "Sem faixas",
     "frame_tap_engaged": "Frame Tap ativo",
-    "battery_saver": "Economia de bateria"
+    "battery_saver": "Economia de bateria",
+    "bluetooth_audio": "Áudio Bluetooth"
   },
   "lockscreen": {
     "hint": "Pressione o mesmo botão três vezes.",
@@ -1582,13 +1567,11 @@
     "all": "Tudo",
     "new": "Novo grupo",
     "name": "Nome do grupo",
-    "apps": "Escolher apps",
     "rename": "Renomear",
     "up": "Mover para cima",
     "down": "Mover para baixo",
     "delete": "Excluir grupo",
     "delete_desc": "Os apps continuam no menu HOME.",
-    "empty": "Vazio: adicione apps",
     "full": "Máximo de 8",
     "show_in_desc": "Desmarcado, sai dessa vista (volta com [[+]] nela). Nos seus grupos aparece sempre."
   },
@@ -1659,7 +1642,10 @@
     "undo_fill": "Desfazer o redimensionamento",
     "view": "Visualização",
     "view_row": "Uma fileira",
-    "title": "Página"
+    "title": "Página",
+    "search": "Procurar um jogo",
+    "search_name": "O nome, ou parte dele",
+    "search_none": "Nesta visualização não há jogo com esse nome."
   },
   "gift": {
     "open": "Abrir presente",
@@ -1871,5 +1857,21 @@
     "cross": "Xis",
     "triangle": "Triângulo",
     "square": "Quadrado"
+  },
+  "library": {
+    "title": "Organizar o HOME",
+    "new_desc": "Dê um nome e marque o que vai nele. No HOME, L e R passam de um grupo a outro.",
+    "create": "Criar",
+    "group_desc": "Marque o que você quer ver neste grupo.",
+    "options": "Nome e ícone",
+    "icon": "Ícone",
+    "move": "Mover grupo",
+    "apps": "Jogos e apps",
+    "folders": "Pastas",
+    "widgets": "Widgets",
+    "hidden": "Ocultos",
+    "view_desc": "Cada visualização do HOME oculta os seus.",
+    "hide_desc": "O que você marcar não aparece no HOME nesta visualização. Nos seus grupos, sempre.",
+    "show": "Mostrar"
   }
 }

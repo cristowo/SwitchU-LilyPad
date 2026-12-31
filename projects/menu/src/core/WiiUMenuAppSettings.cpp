@@ -1,5 +1,6 @@
 #include <switchu/sd_commit.hpp>
 #include "WiiUMenuApp.hpp"
+#include "core/Radios.hpp"
 #include "settings/ShellRows.hpp"
 #include "widgets/ThemeTone.hpp"
 #include "core/Discard.hpp"
@@ -856,7 +857,6 @@ void WiiUMenuApp::createQuickSettings() {
     m_quickSettings->setCanvasSize(m_homeLayout.logicalW(), m_homeLayout.logicalH());
     m_quickSettings->setInstantCursorMotion(m_config.cursorMotionMode == 1);
     m_quickSettings->setInput(&app().input());
-    m_quickSettings->setThreadPool(&m_threadPool);
 
     QuickSettingsOverlay::Callbacks callbacks;
     callbacks.onBgmVolumeChanged = [this](float value) { setMusicVolume(value); };
@@ -979,14 +979,11 @@ void WiiUMenuApp::createQuickSettings() {
         }
         m_quickSettingsPlaylistRevision = revision;
         state.hasAlbumFolders = m_audio.hasAlbumFolders();
-        state.playlistFilenames = m_audio.playlistFilenames();
         state.playlistOrderKeys = m_audio.playlistOrderKeys();
         state.playlistTitles.reserve(m_audio.tracks().size());
-        state.playlistAlbumFolders.reserve(m_audio.tracks().size());
         state.rows.reserve(m_audio.tracks().size());
         for (const auto& track : m_audio.tracks()) {
             state.playlistTitles.push_back(track.displayTitle());
-            state.playlistAlbumFolders.push_back(track.albumFolder);
             state.rows.push_back(track.title.empty()
                 ? QuickSettingsOverlay::MusicUiState::Row{track.displayTitle()}
                 : QuickSettingsOverlay::MusicUiState::Row{track.title, track.artist});
@@ -1021,15 +1018,31 @@ void WiiUMenuApp::createQuickSettings() {
         }
         return m_audio.currentCoverArt();
     };
-    callbacks.onMusicQueryTrackCover = [this](int index) -> const std::vector<uint8_t>* {
-        return remoteSource() ? nullptr : m_audio.trackCoverArt(index);
+    callbacks.clock = [this]() { return m_clock ? m_clock->timeText() : std::string{}; };
+    callbacks.onVibrationToggled = [this](bool on) {
+        // Back to how strong it was, not to the most.
+        if (!on) {
+            m_config.vibrationVolume = switchu::radios::vibration();
+            queueConfigSave();
+        }
+        switchu::radios::setVibration(on ? m_config.vibrationVolume : 0.f);
     };
-    callbacks.onMusicQueryFolderCover = [this](const std::string& folder) -> const std::vector<uint8_t>* {
-        return remoteSource() ? nullptr : m_audio.folderCoverArt(folder);
+    callbacks.onAlbum = [this]() {
+        closeQuickSettings(false);
+        leaveToNative([this]() { m_launcher.launchAlbum(); });
     };
-    callbacks.onRenderMenuBackground = [this](nxui::Renderer& ren, float alpha) {
-        if (m_background)
-            m_background->renderLetterboxOverlay(ren, alpha);
+    callbacks.onControllers = [this]() {
+        closeQuickSettings(false);
+        leaveToNative([this]() { m_launcher.launchControllerPairing(); });
+    };
+    callbacks.onBluetoothAudio = [this]() {
+        closeQuickSettings(false);
+        if (m_settings) m_settings->selectTab(SettingsScreen::TabGlyph::Bluetooth);
+        openSettings();
+    };
+    callbacks.onSettings = [this]() {
+        closeQuickSettings(false);
+        openSettings();
     };
     callbacks.onSleepRequested = [this]() {
         if (!m_dialog) return;
@@ -1127,15 +1140,7 @@ void WiiUMenuApp::createQuickSettings() {
 
     if (m_overlayLayer) {
         m_overlayLayer->addChild(m_quickSettings);
-        // Confirmation dialogs and transition overlays must remain above the
-        // drawer even though it is created lazily.
-        for (const auto& overlay : {std::static_pointer_cast<nxui::Widget>(m_dialog),
-                                   std::static_pointer_cast<nxui::Widget>(m_progressDialog),
-                                   std::static_pointer_cast<nxui::Widget>(m_launchAnim)}) {
-            if (!overlay) continue;
-            m_overlayLayer->removeChild(overlay.get());
-            m_overlayLayer->addChild(overlay);
-        }
+        raiseOverlays();
     }
 }
 
@@ -1154,7 +1159,7 @@ void WiiUMenuApp::openQuickSettings(bool player) {
     brightness = std::clamp(brightness, 0.05f, 1.0f);
 #endif
     m_quickSettings->setInitialValues(brightness, m_config.musicVolume,
-                                      m_config.sfxVolume, false, true);
+                                      m_config.sfxVolume);
     m_quickSettings->setBatteryStatus(m_consoleBatteryPercent,
                                       m_consoleBatteryCharging);
     m_quickSettings->setBatterySaver(m_config.batterySaver);
@@ -1169,7 +1174,7 @@ void WiiUMenuApp::openQuickSettings(bool player) {
     m_audio.playSfx(Sfx::ModalShow);
 }
 
-void WiiUMenuApp::closeQuickSettings() {
+void WiiUMenuApp::closeQuickSettings(bool sfx) {
     if (!m_quickSettings || !m_quickSettings->isActive()) return;
     m_quickSettings->hide();
     persistMusicPlaybackState(false);
@@ -1182,7 +1187,7 @@ void WiiUMenuApp::closeQuickSettings() {
         focusManager().setFocus(target);
     }
     m_dialogReturnFocus = nullptr;
-    m_audio.playSfx(Sfx::ModalHide);
+    if (sfx) m_audio.playSfx(Sfx::ModalHide);
 }
 
 SteamGridDbManager::ScrapeKinds WiiUMenuApp::steamGridDbScanKinds() const {
@@ -1337,6 +1342,16 @@ void WiiUMenuApp::confirmSteamGridDbClearAll() {
               m_steamGridDbClear = std::async(std::launch::async, &SteamGridDbManager::clearAllArtwork);
           }, true}}, 0, {});
     focusManager().setFocus(m_dialog.get());
+}
+
+// What opens over any window draws after it, also after one that is made when first asked for.
+void WiiUMenuApp::raiseOverlays() {
+    for (const std::shared_ptr<nxui::Widget> over :
+         std::initializer_list<std::shared_ptr<nxui::Widget>>{m_contextMenu, m_dialog, m_progressDialog, m_launchAnim})
+        if (over) {
+            m_overlayLayer->removeChild(over.get());
+            m_overlayLayer->addChild(over);
+        }
 }
 
 void WiiUMenuApp::raiseProgressDialogAboveOverlays() {
@@ -4927,6 +4942,8 @@ void WiiUMenuApp::applyTheme() {
         m_folderOptions->setTheme(&m_theme);
     if (m_widgetEdit)
         m_widgetEdit->setTheme(&m_theme);
+    if (m_library)
+        m_library->setTheme(&m_theme);
     if (m_controllerTest)
         m_controllerTest->setTheme(&m_theme);
     if (m_quickSettings)

@@ -255,10 +255,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "최근",
     "cancel": "취소",
-    "fullscreen": "전체 화면",
-    "artwork": "아트",
     "place": "배치",
-    "skip": "건너뛰기",
     "shell_shape": "모양",
     "hold_look": "길게: 모양",
     "clear": "지우기",
@@ -1445,20 +1442,7 @@
   },
   "quicksettings": {
     "source_spotify": "Spotify",
-    "title": "빠른 설정",
-    "battery": "배터리",
-    "charging": "충전 중",
-    "discharging": "방전 중",
-    "hardware_temp": "온도",
-    "temp_optimal": "적정",
-    "temp_warm": "따뜻함",
-    "brightness": "☀ 밝기",
-    "bgm_volume": "♫ 음악(BGM)",
-    "sfx_volume": "♪ 효과음",
     "wifi": "Wi-Fi",
-    "sleep": "절전",
-    "reboot": "다시 시작",
-    "off": "끄기",
     "hint_shortcut": "빠른 설정",
     "music_empty": "불러온 음악 없음",
     "music_idle": "재생 중 아님",
@@ -1471,7 +1455,8 @@
     "source_local": "곡",
     "source_youtube": "YouTube",
     "source_youtube_full": "YouTube Music",
-    "frame_tap_engaged": "Frame Tap 사용 중"
+    "frame_tap_engaged": "Frame Tap 사용 중",
+    "bluetooth_audio": "블루투스 오디오"
   },
   "network": {
     "offline": "연결 없음",
@@ -1548,13 +1533,11 @@
     "all": "전체",
     "new": "새 그룹",
     "name": "그룹 이름",
-    "apps": "앱 선택",
     "rename": "이름 변경",
     "up": "위로",
     "down": "아래로",
     "delete": "그룹 삭제",
     "delete_desc": "앱은 HOME 메뉴에 그대로 남습니다.",
-    "empty": "비어 있음: 앱 추가",
     "full": "최대 8개",
     "show_in_desc": "선택을 해제하면 그 보기에서 사라집니다(그 보기에서 [[+]]로 되돌림). 그룹에서는 항상 보입니다."
   },
@@ -1625,7 +1608,10 @@
     "undo_fill": "크기 변경 되돌리기",
     "view": "보기",
     "view_row": "한 줄",
-    "title": "페이지"
+    "title": "페이지",
+    "search": "게임 찾기",
+    "search_name": "이름 또는 일부",
+    "search_none": "이 보기에는 그 이름의 게임이 없습니다."
   },
   "gift": {
     "open": "선물 열기",
@@ -1871,5 +1857,21 @@
     "cross": "엑스",
     "triangle": "세모",
     "square": "네모"
+  },
+  "library": {
+    "title": "HOME 정리",
+    "new_desc": "이름을 정하고 넣을 항목을 선택하세요. HOME에서 L과 R로 그룹을 바꿉니다.",
+    "create": "만들기",
+    "group_desc": "이 그룹에 표시할 항목을 선택하세요.",
+    "options": "이름과 아이콘",
+    "icon": "아이콘",
+    "move": "그룹 이동",
+    "apps": "게임과 앱",
+    "folders": "폴더",
+    "widgets": "위젯",
+    "hidden": "숨김",
+    "view_desc": "HOME 보기마다 따로 숨깁니다.",
+    "hide_desc": "선택한 항목은 이 보기의 HOME에 나오지 않습니다. 그룹에는 항상 나옵니다.",
+    "show": "표시"
   }
 }

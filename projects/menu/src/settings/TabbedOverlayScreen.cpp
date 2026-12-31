@@ -77,6 +77,7 @@ public:
     void setIconOnly(bool iconOnly) { m_iconOnly = iconOnly; }
     void setGlyph(TabbedOverlayScreen::TabGlyph glyph) { m_glyph = glyph; }
     void setIconFont(nxui::Font* font) { m_iconFont = font; }
+    void setNote(std::string note, nxui::Font* font) { m_note = std::move(note); m_noteFont = font; }
 
     void sync(const std::string& text,
               nxui::Font* font,
@@ -131,7 +132,8 @@ public:
             // Landscape: icon column + label. Portrait text rail keeps old pad.
             // Landscape: room for a larger Material icon + gap before the label.
             const float padLeft = m_topRail ? 10.f : (sideIcon ? 58.f : 22.f);
-            const float padRight = m_topRail ? 10.f : 16.f;
+            const float padRight = m_topRail ? 10.f : m_note.empty() || !m_noteFont ? 16.f
+                : 26.f + m_noteFont->measure(m_note).x * kNoteScale;
             const float padTotal = padLeft + padRight;
             float textScale = selected ? 0.91f : 0.87f;
             if (font && rect().width > padTotal + 4.f) {
@@ -195,6 +197,11 @@ protected:
 
         if (opacity() <= 0.01f)
             return;
+        if (!m_topRail && !m_note.empty() && m_noteFont) {
+            const nxui::Vec2 size = m_noteFont->measure(m_note);
+            ren.drawText(m_note, {r.right() - 14.f - size.x * kNoteScale, r.center().y - size.y * kNoteScale * 0.5f},
+                         m_noteFont, m_iconColor.withAlpha(m_iconColor.a * 0.8f * opacity()), kNoteScale);
+        }
 
         if (m_topRail) {
             if (!m_selected)
@@ -242,7 +249,10 @@ protected:
     }
 
 private:
+    static constexpr float kNoteScale = 0.78f;
     std::shared_ptr<nxui::Label> m_label;
+    std::string m_note;
+    nxui::Font* m_noteFont = nullptr;
     bool m_selected = false;
     bool m_focused = false;
     bool m_topRail = false;
@@ -1223,6 +1233,7 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
             tab->setTopRail(false);
             tab->setIconOnly(false);
             tab->setIconFont(m_iconFont);
+            tab->setNote(railSlotNote(i), m_smallFont);
             tab->setGlyph(topRailSlotGlyph(i));
             tab->setOpacity(rowOpacity);
             tab->sync(topRailSlotTitle(i),
@@ -1454,6 +1465,7 @@ void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& pan
     ctx.smallFont = m_smallFont;
     ctx.iconFont = m_iconFont;
     ctx.theme = m_theme;
+    ctx.view = cr;
     ctx.time = m_uiTime;
     const nxui::Color div = m_theme->panelBorder.withAlpha(
         (m_theme->mode == nxui::ThemeMode::Dark ? 0.16f : 0.12f));

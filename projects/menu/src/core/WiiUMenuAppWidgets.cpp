@@ -414,13 +414,7 @@ void WiiUMenuApp::createWidgetEditScreen() {
     m_widgetEdit = std::make_shared<WidgetEditScreen>();
     if (m_overlayLayer) {
         m_overlayLayer->addChild(m_widgetEdit);
-        // What may open over it draws after it.
-        for (const std::shared_ptr<nxui::Widget> over :
-             std::initializer_list<std::shared_ptr<nxui::Widget>>{m_contextMenu, m_dialog, m_progressDialog, m_launchAnim})
-            if (over) {
-                m_overlayLayer->removeChild(over.get());
-                m_overlayLayer->addChild(over);
-            }
+        raiseOverlays();
     }
     m_widgetEdit->setFont(&m_fontNormal);
     m_widgetEdit->setSmallFont(&m_fontSmall);

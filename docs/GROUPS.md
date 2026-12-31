@@ -19,6 +19,18 @@ A group is **a way of looking at HOME**: it shows only what you put in it. It mo
 | No groups | Until you make one HOME does not change: no name at the bottom, no new rows in the options. |
 | Whose they are | The console's, not each user's. |
 
+## Making them and putting them in order
+
+Press **+** on HOME and choose **Groups** (or **Hidden**): **Organize HOME** opens.
+
+| Rule | |
+| --- | --- |
+| On the left | Your groups, with how many things each one shows; *New group*; and *Hidden*. **L** and **R** go from one to another. |
+| What goes in it | Tick or untick each picture with **A**. |
+| Name, icon and delete | **X**, or the *Name and icon* button. |
+| Changing the order | **Y**, then up or down; **A** to leave it there. It is the order of the bar and of L and R. |
+| Hidden | What you tick is not on HOME in that view. It is applied when the window closes. |
+
 ## Changing group
 
 | Rule | |

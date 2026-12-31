@@ -200,7 +200,6 @@ bool QuickSettingsOverlay::playerRightStick() const {
 }
 
 void QuickSettingsOverlay::playerPlayPause() {
-    m_nowPlayingFocused = false;
     m_selectedMusicControl = MusicControl::PlayPause;
     activateMusicControl();
 }
@@ -571,7 +570,6 @@ void QuickSettingsOverlay::playerTouch(nxui::Input& input) {
         // The buttons, the time and the volume are for the finger only.
         for (int col = 0; col < 5; ++col)
             if (playerButtonRect(col).contains(x, y)) {
-                m_nowPlayingFocused = false;
                 m_selectedMusicControl = kButtons[col];
                 activateMusicControl();
                 return;

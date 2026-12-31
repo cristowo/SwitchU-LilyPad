@@ -992,10 +992,7 @@
     "open": "Openen",
     "select": "Selecteren",
     "options": "Opties",
-    "skip": "Overslaan",
     "switch_layout": "Weergave wisselen",
-    "artwork": "Beeld",
-    "fullscreen": "Volledig scherm",
     "place": "Plaatsen",
     "launch": "Starten",
     "resume": "Hervatten",
@@ -1184,20 +1181,7 @@
     "chip_full": "Volledig"
   },
   "quicksettings": {
-    "title": "Snelle instellingen",
-    "battery": "BATTERIJ",
-    "charging": "Opladen",
-    "discharging": "Ontladen",
-    "hardware_temp": "TEMPERATUUR",
-    "temp_optimal": "Optimaal",
-    "temp_warm": "Warm",
-    "brightness": "☀ Helderheid",
-    "bgm_volume": "♫ Muziekvolume",
-    "sfx_volume": "♪ Geluidseffecten",
     "wifi": "Wi-Fi",
-    "off": "UIT",
-    "sleep": "Slaapstand",
-    "reboot": "Opnieuw opstarten",
     "hint_shortcut": "Snelle instellingen",
     "source_local": "Nummers",
     "source_spotify": "Spotify",
@@ -1211,7 +1195,8 @@
     "airplane_mode_short": "Vliegtuig",
     "playlist_empty": "Geen nummers",
     "frame_tap_engaged": "Frame Tap actief",
-    "battery_saver": "Batterijbesparing"
+    "battery_saver": "Batterijbesparing",
+    "bluetooth_audio": "Bluetooth-audio"
   },
   "lockscreen": {
     "hint": "Druk drie keer op dezelfde knop.",
@@ -1582,13 +1567,11 @@
     "all": "Alles",
     "new": "Nieuwe groep",
     "name": "Naam van de groep",
-    "apps": "Apps kiezen",
     "rename": "Naam wijzigen",
     "up": "Omhoog",
     "down": "Omlaag",
     "delete": "Groep verwijderen",
     "delete_desc": "De apps blijven in het HOME-menu.",
-    "empty": "Leeg: voeg apps toe",
     "full": "Maximaal 8",
     "show_in_desc": "Zonder vinkje verdwijnt het uit die weergave ([[+]] daar haalt het terug). In zijn groepen is het altijd te zien."
   },
@@ -1659,7 +1642,10 @@
     "undo_fill": "Aanpassing ongedaan maken",
     "view": "Weergave",
     "view_row": "Eén rij",
-    "title": "Pagina"
+    "title": "Pagina",
+    "search": "Game zoeken",
+    "search_name": "De naam, of een deel ervan",
+    "search_none": "Deze weergave heeft geen game met die naam."
   },
   "gift": {
     "open": "Cadeau openen",
@@ -1871,5 +1857,21 @@
     "cross": "Kruisje",
     "triangle": "Driehoek",
     "square": "Vierkant"
+  },
+  "library": {
+    "title": "HOME indelen",
+    "new_desc": "Geef hem een naam en vink aan wat erin komt. Op HOME wissel je met L en R van groep.",
+    "create": "Maken",
+    "group_desc": "Vink aan wat je in deze groep wilt zien.",
+    "options": "Naam en pictogram",
+    "icon": "Pictogram",
+    "move": "Groep verplaatsen",
+    "apps": "Games en apps",
+    "folders": "Mappen",
+    "widgets": "Widgets",
+    "hidden": "Verborgen",
+    "view_desc": "Elke HOME-weergave verbergt zijn eigen.",
+    "hide_desc": "Wat je aanvinkt staat in deze weergave niet op HOME. In zijn groepen altijd wel.",
+    "show": "Tonen"
   }
 }

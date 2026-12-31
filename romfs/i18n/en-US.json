@@ -33,7 +33,10 @@
     "view_row": "One row",
     "order": "Order",
     "covers": "Covers",
-    "only_personal": "Only in My order"
+    "only_personal": "Only in My order",
+    "search": "Find a game",
+    "search_name": "Its name, or a part of it",
+    "search_none": "This view has no game with that name."
   },
   "common": {
     "auto": "Auto",
@@ -208,10 +211,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "Recent",
     "cancel": "Cancel",
-    "fullscreen": "Fullscreen",
-    "artwork": "Art",
     "place": "Place",
-    "skip": "Skip",
     "clear": "Clear",
     "style": "Style",
     "size": "Size",
@@ -1327,20 +1327,7 @@
     "source_youtube_full": "YouTube Music",
     "source_youtube": "YouTube",
     "hekate": "Hekate",
-    "title": "Quick Settings",
-    "battery": "BATTERY",
-    "charging": "Charging",
-    "discharging": "Discharging",
-    "hardware_temp": "THERMALS",
-    "temp_optimal": "Optimal",
-    "temp_warm": "Warm",
-    "brightness": "☀ Brightness",
-    "bgm_volume": "♫ Music (BGM)",
-    "sfx_volume": "♪ Sound Effects",
     "wifi": "Wi-Fi",
-    "off": "Off",
-    "sleep": "Sleep",
-    "reboot": "Reset",
     "hint_shortcut": "Quick Settings",
     "music_empty": "No music loaded",
     "music_idle": "Not playing",
@@ -1348,7 +1335,8 @@
     "playlist": "Playlist",
     "battery_saver": "Battery Saver",
     "source_local": "Songs",
-    "source_spotify": "Spotify"
+    "source_spotify": "Spotify",
+    "bluetooth_audio": "Bluetooth audio"
   },
   "lockscreen": {
     "hint": "Press the same button three times.",
@@ -1657,13 +1645,11 @@
     "all": "All",
     "new": "New group",
     "name": "Name of the group",
-    "apps": "Choose apps",
     "rename": "Rename",
     "up": "Move up",
     "down": "Move down",
     "delete": "Delete group",
     "delete_desc": "Its apps stay on HOME.",
-    "empty": "Empty: add apps",
     "full": "8 at most",
     "show_in_desc": "Unticked, it leaves that view ([[+]] there brings it back). In its groups it is always seen."
   },
@@ -1710,5 +1696,21 @@
     "cross": "Cross",
     "triangle": "Triangle",
     "square": "Square"
+  },
+  "library": {
+    "title": "Organize HOME",
+    "new_desc": "Give it a name and tick what goes in it. L and R go from one group to another on HOME.",
+    "create": "Create",
+    "group_desc": "Tick what you want to see in this group.",
+    "options": "Name and icon",
+    "icon": "Icon",
+    "move": "Move group",
+    "apps": "Games and apps",
+    "folders": "Folders",
+    "widgets": "Widgets",
+    "hidden": "Hidden",
+    "view_desc": "Each view of HOME hides its own.",
+    "hide_desc": "What you tick is not on HOME in this view. In its groups it always is.",
+    "show": "Show"
   }
 }

@@ -91,4 +91,19 @@ inline Result setBluetooth(bool on) {
     return R_FAILED(rc) ? rc : savedRc;
 }
 
+// 0 (off) to 1.
+inline float vibration() {
+    float volume = 1.f;
+    setsysGetVibrationMasterVolume(&volume);
+    return volume;
+}
+
+// hid:sys 510 for now, set:sys for good: like the radios, one alone is only what is saved.
+inline Result setVibration(float volume) {
+    const Result rc = serviceDispatchIn(hidsysGetServiceSession(), 510, volume);
+    const Result savedRc = setsysSetVibrationMasterVolume(volume);
+    DebugLog::log("[radio] vibration=%.2f live=0x%X saved=0x%X", static_cast<double>(volume), rc, savedRc);
+    return savedRc;
+}
+
 } // namespace switchu::radios

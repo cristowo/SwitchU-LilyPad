@@ -1406,6 +1406,7 @@ bool WiiUMenuApp::isCurrentFocusableWidget(nxui::Widget* w) const {
     if (m_textEntry && m_textEntry.get() == w) return w->isFocusable();
     if (m_quickSettings && m_quickSettings.get() == w) return w->isFocusable();
     if (m_widgetEdit && m_widgetEdit.get() == w) return w->isFocusable();
+    if (m_library && m_library.get() == w) return w->isFocusable();
     if (m_gameOptions && m_gameOptions.get() == w) return w->isFocusable();
     if (m_folderOptions && m_folderOptions.get() == w) return w->isFocusable();
     if (m_themeShop && m_themeShop.get() == w) return w->isFocusable();
@@ -1523,6 +1524,8 @@ void WiiUMenuApp::closeActiveOverlays(bool closeFolders) {
         m_folderOptions->hide();
     if (m_widgetEdit && m_widgetEdit->isActive())
         m_widgetEdit->hide();
+    if (m_library && m_library->isActive())
+        m_library->hide();
     if (m_controllerTest && m_controllerTest->isActive())
         m_controllerTest->hide();
     if (m_profileCarousel && m_profileCarousel->isActive())
@@ -1615,6 +1618,8 @@ nxui::Widget* WiiUMenuApp::focusRoot() {
             return m_folderOptions ? m_folderOptions.get() : &rootBox();
         case switchu::navigation::Route::WidgetEdit:
             return m_widgetEdit ? m_widgetEdit.get() : &rootBox();
+        case switchu::navigation::Route::Library:
+            return m_library ? m_library.get() : &rootBox();
         case switchu::navigation::Route::ControllerTest:
             return m_controllerTest ? m_controllerTest.get() : &rootBox();
         case switchu::navigation::Route::ProfileSelect:
@@ -1647,6 +1652,8 @@ void WiiUMenuApp::toggleAccessibilitySpeech() {
         m_folderOptions->setAccessibilityVoiceEnabled(enabled);
     if (m_widgetEdit)
         m_widgetEdit->setAccessibilityVoiceEnabled(enabled);
+    if (m_library)
+        m_library->setAccessibilityVoiceEnabled(enabled);
 
     if (enabled) {
         m_audio.playSfx(Sfx::ThemeToggle);

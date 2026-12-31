@@ -87,10 +87,6 @@ public:
     void setLiteSuppressed(bool suppressed);
     bool liteSuppressed() const { return m_liteSuppressed; }
 
-    /// Shapes (+ optional theme image) without the opaque gradient fill —
-    /// for compositing over blurred letterbox regions.
-    void renderLetterboxOverlay(nxui::Renderer& ren, float opacityMul = 1.f);
-
     /// Only the shapes, for drawing them over something else (the lock screen).
     void renderShapes(nxui::Renderer& ren, float opacityMul);
     /// Full wallpaper stack (gradient + image + shapes) shifted by dy —

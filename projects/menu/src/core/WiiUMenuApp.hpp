@@ -41,6 +41,7 @@
 #include "settings/HeroCustomizeScreen.hpp"
 #include "settings/FolderOptionsScreen.hpp"
 #include "settings/WidgetEditScreen.hpp"
+#include "settings/LibraryScreen.hpp"
 #include "settings/AutoThemeScreen.hpp"
 #include "settings/AchievementsScreen.hpp"
 #include "widgets/SocialScreen.hpp"
@@ -220,9 +221,14 @@ private:
     void pruneGroups();
     void settleGroups();
     bool placeInGroup(int target);         // the tile in hand
-    void showGroupsMenu(int selected = 0);
-    void showGroupMenu(int group, int selected = 0);
-    void showGroupApps(int group, int selected = 0);
+    // What HOME shows, put in order: its groups and what is hidden from it.
+    std::shared_ptr<LibraryScreen> m_library;
+    std::unordered_set<std::uint64_t> m_libraryIcons; // it drew in the last frame: they are kept
+    void openLibrary(int group); // or LibraryScreen::kHidden
+    void drawLibraryEntry(nxui::Renderer& ren, const nxui::Rect& area, std::uint64_t id, float opacity);
+    bool moveGroup(int group, int by);
+    void renameGroup(int group);
+    void searchGame();
     void showMenuBesideGrid(std::string title, std::vector<ContextMenu::Item> items, int selected,
                             std::function<void()> onCancel);
     void createGroup();
@@ -1029,7 +1035,7 @@ private:
     // Last frame of the suspended title (AM capture): lock backdrop and the
     // first frame of the game -> HOME transition, so neither starts with a jump.
     bool loadGameFrame(nxui::Renderer& ren);
-    void closeQuickSettings();
+    void closeQuickSettings(bool sfx = true); // false: what opens next has its own
     void createThemeShop();
     void createGameOptions();
     void createFolderOptions();
@@ -1162,7 +1168,6 @@ private:
     void finalizeRefresh();
     void handleSystemAction(SysAction a);
     void showGameContextMenu(GlossyIcon* icon);
-    void showHiddenAppsMenu();
     // Play medals (core/PlayMedals.hpp): each profile's, counted off the UI
     // thread when the profile view asks (null until then, tried again if the
     // console didn't answer). Counted again, the old ones stay until it's done.
@@ -1418,6 +1423,7 @@ private:
         std::uint64_t revision = 0;
     };
 
+    void raiseOverlays();
     void raiseProgressDialogAboveOverlays();
     void cancelSteamGridDbApply();
 

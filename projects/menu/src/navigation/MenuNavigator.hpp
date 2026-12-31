@@ -17,6 +17,7 @@ enum class Route : std::uint8_t {
     Social,
     IconPicker,
     WidgetEdit,
+    Library,
 };
 
 // Authoritative owner of primary-screen input. Visual exit animations may

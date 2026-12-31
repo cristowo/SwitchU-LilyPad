@@ -258,11 +258,8 @@
     "close": "Bezárás",
     "resume": "Folytatás",
     "launch": "Indítás",
-    "fullscreen": "Teljes képernyő",
-    "artwork": "Kép",
     "place": "Elhelyezés",
     "move": "Mozgatás",
-    "skip": "Kihagyás",
     "shell_shape": "Forma",
     "hold_look": "Tartva: megjelenés",
     "clear": "Törlés",
@@ -1445,20 +1442,7 @@
   },
   "quicksettings": {
     "source_spotify": "Spotify",
-    "title": "Gyorsbeállítások",
-    "battery": "AKKUMULÁTOR",
-    "charging": "Töltés",
-    "discharging": "Merülés",
-    "hardware_temp": "HŐMÉRSÉKLET",
-    "temp_optimal": "Optimális",
-    "temp_warm": "Meleg",
-    "brightness": "☀ Fényerő",
-    "bgm_volume": "♫ Háttérzene",
-    "sfx_volume": "♪ Hangeffektek",
     "wifi": "Wi-Fi",
-    "off": "Kikapcsolás",
-    "sleep": "Alvó mód",
-    "reboot": "Újraindítás",
     "hint_shortcut": "Gyorsbeállítások",
     "music_empty": "Nincs betöltött zene",
     "music_idle": "Nincs lejátszás",
@@ -1471,7 +1455,8 @@
     "source_local": "Dalok",
     "source_youtube": "YouTube",
     "source_youtube_full": "YouTube Music",
-    "frame_tap_engaged": "Frame Tap aktív"
+    "frame_tap_engaged": "Frame Tap aktív",
+    "bluetooth_audio": "Bluetooth hang"
   },
   "autotheme": {
     "day_starts": "Nappal kezdete",
@@ -1591,13 +1576,11 @@
     "all": "Mind",
     "new": "Új csoport",
     "name": "A csoport neve",
-    "apps": "Appok kiválasztása",
     "rename": "Átnevezés",
     "up": "Feljebb",
     "down": "Lejjebb",
     "delete": "Csoport törlése",
     "delete_desc": "Az appok a HOME menüben maradnak.",
-    "empty": "Üres: adj hozzá appot",
     "full": "Legfeljebb 8",
     "show_in_desc": "Jelölés nélkül kikerül abból a nézetből (ott a [[+]] visszahozza). A csoportjaiban mindig látszik."
   },
@@ -1625,7 +1608,10 @@
     "undo_fill": "Átméretezés visszavonása",
     "view": "Nézet",
     "view_row": "Egy sor",
-    "title": "Oldal"
+    "title": "Oldal",
+    "search": "Játék keresése",
+    "search_name": "A neve vagy egy része",
+    "search_none": "Ebben a nézetben nincs ilyen nevű játék."
   },
   "gift": {
     "open": "Ajándék kibontása",
@@ -1871,5 +1857,21 @@
     "cross": "Kereszt",
     "triangle": "Háromszög",
     "square": "Négyzet"
+  },
+  "library": {
+    "title": "HOME rendezése",
+    "new_desc": "Adj neki nevet, és pipáld ki, mi legyen benne. A HOME-on az L és az R vált a csoportok között.",
+    "create": "Létrehozás",
+    "group_desc": "Pipáld ki, mit szeretnél látni ebben a csoportban.",
+    "options": "Név és ikon",
+    "icon": "Ikon",
+    "move": "Csoport áthelyezése",
+    "apps": "Játékok és appok",
+    "folders": "Mappák",
+    "widgets": "Widgetek",
+    "hidden": "Rejtettek",
+    "view_desc": "Minden HOME-nézet a sajátjait rejti el.",
+    "hide_desc": "Amit kipipálsz, nem látszik a HOME-on ebben a nézetben. A csoportjaiban mindig.",
+    "show": "Megjelenítés"
   }
 }

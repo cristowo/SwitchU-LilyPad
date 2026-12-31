@@ -255,10 +255,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "最近",
     "cancel": "キャンセル",
-    "fullscreen": "全画面",
-    "artwork": "アート",
     "place": "配置",
-    "skip": "スキップ",
     "shell_shape": "形",
     "hold_look": "長押し：見た目",
     "clear": "クリア",
@@ -1445,20 +1442,7 @@
   },
   "quicksettings": {
     "source_spotify": "Spotify",
-    "title": "クイック設定",
-    "battery": "バッテリー",
-    "charging": "充電中",
-    "discharging": "放電中",
-    "hardware_temp": "温度",
-    "temp_optimal": "良好",
-    "temp_warm": "やや高温",
-    "brightness": "☀ 明るさ",
-    "bgm_volume": "♫ ミュージック（BGM）",
-    "sfx_volume": "♪ 効果音",
     "wifi": "Wi-Fi",
-    "sleep": "スリープ",
-    "reboot": "再起動",
-    "off": "オフ",
     "hint_shortcut": "クイック設定",
     "music_empty": "音楽が読み込まれていません",
     "music_idle": "再生していません",
@@ -1471,7 +1455,8 @@
     "source_local": "曲",
     "source_youtube": "YouTube",
     "source_youtube_full": "YouTube Music",
-    "frame_tap_engaged": "フレームタップ接続中"
+    "frame_tap_engaged": "フレームタップ接続中",
+    "bluetooth_audio": "Bluetooth音声"
   },
   "network": {
     "offline": "接続なし",
@@ -1548,13 +1533,11 @@
     "all": "すべて",
     "new": "新しいグループ",
     "name": "グループの名前",
-    "apps": "アプリを選ぶ",
     "rename": "名前を変更",
     "up": "上へ",
     "down": "下へ",
     "delete": "グループを削除",
     "delete_desc": "アプリはHOMEメニューに残ります。",
-    "empty": "空：アプリを追加",
     "full": "最大8個",
     "show_in_desc": "チェックを外すとその表示から消えます（そこで[[+|＋]]を押すと戻せます）。グループでは常に表示されます。"
   },
@@ -1625,7 +1608,10 @@
     "undo_fill": "サイズ変更を元に戻す",
     "view": "表示",
     "view_row": "1列",
-    "title": "ページ"
+    "title": "ページ",
+    "search": "ゲームを探す",
+    "search_name": "名前またはその一部",
+    "search_none": "この表示にその名前のゲームはありません。"
   },
   "gift": {
     "open": "ギフトを開ける",
@@ -1871,5 +1857,21 @@
     "cross": "バツ",
     "triangle": "さんかく",
     "square": "しかく"
+  },
+  "library": {
+    "title": "HOMEの整理",
+    "new_desc": "名前を付けて、入れるものにチェックを付けます。HOMEではLとRでグループを切り替えます。",
+    "create": "作成",
+    "group_desc": "このグループに表示するものにチェックを付けます。",
+    "options": "名前とアイコン",
+    "icon": "アイコン",
+    "move": "グループを移動",
+    "apps": "ゲームとアプリ",
+    "folders": "フォルダー",
+    "widgets": "ウィジェット",
+    "hidden": "非表示",
+    "view_desc": "非表示はHOMEの表示ごとに別々です。",
+    "hide_desc": "チェックしたものは、この表示のHOMEに出ません。グループには常に出ます。",
+    "show": "表示"
   }
 }

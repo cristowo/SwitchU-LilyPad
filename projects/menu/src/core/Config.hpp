@@ -91,6 +91,7 @@ struct AppConfig : HomeLook {
     // 0 = songs on the SD card, 1 = Spotify through Switify.
     int   musicSource  = 0;
     float sfxVolume    = 0.7f;
+    float vibrationVolume = 1.f; // the one before it was turned off (quick settings)
     int   musicTrackIndex = 0;
     // Stable id ("track.mp3" or "Album/track.mp3"). Preferred over musicTrackIndex
     // when users add/remove/reorder files between boots.
@@ -136,11 +137,13 @@ struct AppConfig : HomeLook {
     // Software kept off HOME: the views it is hidden from (homeViewBit).
     std::map<std::uint64_t, unsigned> hiddenApps;
     unsigned hiddenViews = 0; // of HOME's views, those switched off (homeViewBit)
+    static constexpr std::uint32_t kGroupIcon = 0xE892; // label
     // HOME's groups, in the order R goes through them: what each shows, in its
     // own order (a game, or the pseudo id of a folder or a widget).
     struct Group {
         std::string name;
         std::vector<std::uint64_t> titles;
+        std::uint32_t icon = kGroupIcon; // Material Icons
         bool has(std::uint64_t id) const { return std::find(titles.begin(), titles.end(), id) != titles.end(); }
     };
     static constexpr std::size_t kMaxGroups = 8;

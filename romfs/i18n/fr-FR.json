@@ -187,7 +187,6 @@
     "sort_custom": "Mon ordre",
     "sort_alpha": "A-Z",
     "sort_recent": "Récents",
-    "skip": "Passer",
     "shell_shape": "Forme",
     "hold_look": "Maintenir : apparence",
     "clear": "Effacer",
@@ -209,8 +208,6 @@
     "switch_orientation": "Changer l'orientation",
     "symbols": "Symboles",
     "type": "Saisir",
-    "artwork": "Image",
-    "fullscreen": "Plein écran",
     "place": "Placer",
     "launch": "Lancer",
     "resume": "Reprendre",
@@ -1377,20 +1374,7 @@
     "chip_full": "Complet"
   },
   "quicksettings": {
-    "title": "Paramètres rapides",
-    "battery": "BATTERIE",
-    "charging": "En charge",
-    "discharging": "Sur batterie",
-    "hardware_temp": "TEMPÉRATURE",
-    "temp_optimal": "Optimal",
-    "temp_warm": "Chaud",
-    "brightness": "☀ Luminosité",
-    "bgm_volume": "♫ Volume de la musique",
-    "sfx_volume": "♪ Effets sonores",
     "wifi": "Wi-Fi",
-    "off": "NON",
-    "sleep": "Veille",
-    "reboot": "Redémarrer",
     "hint_shortcut": "Paramètres rapides",
     "music_idle": "Aucune lecture",
     "source_local": "Morceaux",
@@ -1404,7 +1388,8 @@
     "airplane_mode_short": "Avion",
     "playlist_empty": "Aucun titre",
     "frame_tap_engaged": "Frame Tap actif",
-    "battery_saver": "Économie de batterie"
+    "battery_saver": "Économie de batterie",
+    "bluetooth_audio": "Audio Bluetooth"
   },
   "lockscreen": {
     "hint": "Appuyez trois fois sur le même bouton.",
@@ -1608,13 +1593,11 @@
     "all": "Tout",
     "new": "Nouveau groupe",
     "name": "Nom du groupe",
-    "apps": "Choisir les applis",
     "rename": "Renommer",
     "up": "Monter",
     "down": "Descendre",
     "delete": "Supprimer le groupe",
     "delete_desc": "Ses applis restent dans le menu HOME.",
-    "empty": "Vide : ajouter des applis",
     "full": "8 maximum",
     "show_in_desc": "Décochée, elle quitte cette vue ([[+]] dans celle-ci la ramène). Dans ses groupes, elle est toujours visible."
   },
@@ -1685,7 +1668,10 @@
     "undo_fill": "Annuler le redimensionnement",
     "view": "Vue",
     "view_row": "Une rangée",
-    "title": "Page"
+    "title": "Page",
+    "search": "Chercher un jeu",
+    "search_name": "Son nom, ou une partie",
+    "search_none": "Aucun jeu de ce nom dans cette vue."
   },
   "gift": {
     "open": "Ouvrir le cadeau",
@@ -1871,5 +1857,21 @@
     "cross": "Croix",
     "triangle": "Triangle",
     "square": "Carré"
+  },
+  "library": {
+    "title": "Organiser HOME",
+    "new_desc": "Donnez-lui un nom et cochez son contenu. Sur HOME, L et R passent d'un groupe à l'autre.",
+    "create": "Créer",
+    "group_desc": "Cochez ce que vous voulez voir dans ce groupe.",
+    "options": "Nom et icône",
+    "icon": "Icône",
+    "move": "Déplacer le groupe",
+    "apps": "Jeux et applis",
+    "folders": "Dossiers",
+    "widgets": "Widgets",
+    "hidden": "Masqués",
+    "view_desc": "Chaque vue de HOME masque les siens.",
+    "hide_desc": "Ce que vous cochez n'apparaît pas sur HOME dans cette vue. Dans ses groupes, toujours.",
+    "show": "Afficher"
   }
 }

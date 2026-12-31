@@ -241,6 +241,7 @@ bool AppConfig::load() {
     readJsonOpt(j, "musicSource", musicSource);
     musicSource = std::clamp(musicSource, 0, 2);
     readJsonOpt(j, "sfxVolume", sfxVolume);
+    readJsonOpt(j, "vibrationVolume", vibrationVolume);
     readJsonOpt(j, "musicTrackIndex", musicTrackIndex);
     readJsonOpt(j, "musicTrackKey", musicTrackKey);
     readJsonOpt(j, "musicPositionSeconds", musicPositionSeconds);
@@ -320,6 +321,9 @@ bool AppConfig::load() {
             if (!item.is_object() || !item.contains("name") || !item["name"].is_string()) continue;
             Group group{item["name"].get<std::string>(), {}};
             if (group.name.empty()) continue;
+            if (const auto icon = item.find("icon"); icon != item.end() && icon->is_number_unsigned()
+                && icon->get<std::uint64_t>() >= 0xE000 && icon->get<std::uint64_t>() <= 0xF8FF)
+                group.icon = icon->get<std::uint32_t>();
             if (const auto ids = item.find("titles"); ids != item.end() && ids->is_array())
                 for (const auto& id : *ids)
                     if (id.is_string())
@@ -560,6 +564,7 @@ bool AppConfig::load() {
     if (musicVolume > 1.f) musicVolume = 1.f;
     if (sfxVolume   < 0.f) sfxVolume   = 0.f;
     if (sfxVolume   > 1.f) sfxVolume   = 1.f;
+    if (!(vibrationVolume > 0.f && vibrationVolume <= 1.f)) vibrationVolume = 1.f; // on again must be felt
     if (actionHintStyle != "panel" && actionHintStyle != "capsules")
         actionHintStyle = "capsules";
     cursorMotionMode = std::clamp(cursorMotionMode, 0, 1);
@@ -660,6 +665,7 @@ bool AppConfig::save() const {
     j["musicVolume"] = musicVolume;
     j["musicSource"] = musicSource;
     j["sfxVolume"] = sfxVolume;
+    j["vibrationVolume"] = vibrationVolume;
     j["musicTrackIndex"] = musicTrackIndex;
     j["musicTrackKey"] = musicTrackKey;
     j["musicPositionSeconds"] = musicPositionSeconds;
@@ -703,7 +709,7 @@ bool AppConfig::save() const {
             std::snprintf(hex, sizeof(hex), "%016llX", static_cast<unsigned long long>(id));
             titles.push_back(hex);
         }
-        j["groups"].push_back({{"name", group.name}, {"titles", std::move(titles)}});
+        j["groups"].push_back({{"name", group.name}, {"icon", group.icon}, {"titles", std::move(titles)}});
     }
     j["tutorialCompleted"] = tutorialCompleted;
     j["clockUse12Hour"] = clockUse12Hour;

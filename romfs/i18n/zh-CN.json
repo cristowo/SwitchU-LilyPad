@@ -255,10 +255,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "最近",
     "cancel": "取消",
-    "fullscreen": "全屏",
-    "artwork": "图片",
     "place": "放置",
-    "skip": "跳过",
     "shell_shape": "形状",
     "hold_look": "长按：外观",
     "clear": "清除",
@@ -1445,20 +1442,7 @@
   },
   "quicksettings": {
     "source_spotify": "Spotify",
-    "title": "快捷设置",
-    "battery": "电池",
-    "charging": "充电中",
-    "discharging": "放电中",
-    "hardware_temp": "温度",
-    "temp_optimal": "良好",
-    "temp_warm": "偏热",
-    "brightness": "☀ 亮度",
-    "bgm_volume": "♫ 音乐 (BGM)",
-    "sfx_volume": "♪ 音效",
     "wifi": "Wi-Fi",
-    "off": "关闭",
-    "sleep": "休眠",
-    "reboot": "重启",
     "hint_shortcut": "快捷设置",
     "music_empty": "未加载音乐",
     "music_idle": "未在播放",
@@ -1471,7 +1455,8 @@
     "source_local": "歌曲",
     "source_youtube": "YouTube",
     "source_youtube_full": "YouTube Music",
-    "frame_tap_engaged": "Frame Tap 已启用"
+    "frame_tap_engaged": "Frame Tap 已启用",
+    "bluetooth_audio": "蓝牙音频"
   },
   "network": {
     "offline": "无连接",
@@ -1548,13 +1533,11 @@
     "all": "全部",
     "new": "新建分组",
     "name": "分组名称",
-    "apps": "选择应用",
     "rename": "重命名",
     "up": "上移",
     "down": "下移",
     "delete": "删除分组",
     "delete_desc": "其中的应用仍保留在 HOME 菜单。",
-    "empty": "空：添加应用",
     "full": "最多 8 个",
     "show_in_desc": "取消勾选后会从该视图中消失（在该视图按 [[+]] 可恢复）。在所属分组中始终显示。"
   },
@@ -1625,7 +1608,10 @@
     "undo_fill": "撤销大小调整",
     "view": "视图",
     "view_row": "单行",
-    "title": "页"
+    "title": "页",
+    "search": "查找游戏",
+    "search_name": "名称或其中一部分",
+    "search_none": "此视图中没有该名称的游戏。"
   },
   "gift": {
     "open": "打开礼物",
@@ -1871,5 +1857,21 @@
     "cross": "叉",
     "triangle": "三角",
     "square": "方块"
+  },
+  "library": {
+    "title": "整理 HOME",
+    "new_desc": "取个名字，再勾选要放入的内容。在 HOME 上用 L 和 R 切换分组。",
+    "create": "创建",
+    "group_desc": "勾选要在此分组中显示的内容。",
+    "options": "名称和图标",
+    "icon": "图标",
+    "move": "移动分组",
+    "apps": "游戏和应用",
+    "folders": "文件夹",
+    "widgets": "小组件",
+    "hidden": "已隐藏",
+    "view_desc": "HOME 的每种视图各自隐藏。",
+    "hide_desc": "勾选的内容不会在此视图的 HOME 上显示，在其分组中始终显示。",
+    "show": "显示"
   }
 }

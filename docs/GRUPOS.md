@@ -19,6 +19,18 @@ Un grupo es **una forma de mirar HOME**: enseña solo lo que tú pones en él. N
 | Sin grupos | Si no has creado ninguno, HOME no cambia: ni nombre abajo, ni filas nuevas en las opciones. |
 | De quién son | De la consola, no de cada usuario. |
 
+## Crearlos y ordenarlos
+
+Pulsa **+** en HOME y elige **Grupos** (o **Ocultas**): se abre **Organizar HOME**.
+
+| Regla | |
+| --- | --- |
+| A la izquierda | Tus grupos, con cuántas cosas enseña cada uno; *Nuevo grupo*; y *Ocultas*. **L** y **R** pasan de uno a otro. |
+| Lo que va dentro | Marca o desmarca cada carátula con **A**. |
+| Nombre, icono y borrar | **X**, o el botón *Nombre e icono*. |
+| Cambiar el orden | **Y** y luego arriba o abajo; **A** para dejarlo. Es el orden de la barra y de L y R. |
+| Ocultas | Lo que marques no sale en HOME en esa vista. Se aplica al cerrar la ventana. |
+
 ## Cambiar de grupo
 
 | Regla | |
@@ -78,7 +90,7 @@ Un grupo es **una forma de mirar HOME**: enseña solo lo que tú pones en él. N
 
 ## Para quien toque el código
 
-- El código está en [WiiUMenuAppGroups.cpp](../projects/menu/src/core/WiiUMenuAppGroups.cpp). Se guarda en `config/SwitchU/settings.json`, en `groups`: nombre e identificadores, en su orden.
+- El código está en [WiiUMenuAppGroups.cpp](../projects/menu/src/core/WiiUMenuAppGroups.cpp). Se guarda en `config/SwitchU/settings.json`, en `groups`: nombre, icono e identificadores, en su orden. La ventana está en [LibraryScreen.cpp](../projects/menu/src/settings/LibraryScreen.cpp).
 - `buildRootFolderModel()` es el único sitio que decide qué se ve. Mientras hay un grupo en pantalla, **`m_model` no es el orden de HOME**: nada debe escribir `m_layoutSlots` a partir de él.
 - Lo que se borra para siempre llama a `leaveGroups()`. Lo que se crea desde HOME llama a `joinShownGroup()`.
 - Los números de carpetas y widgets se reutilizan: `pruneGroups()` quita al arrancar los que ya no existen, para que uno nuevo no aparezca en un grupo donde nadie lo puso.

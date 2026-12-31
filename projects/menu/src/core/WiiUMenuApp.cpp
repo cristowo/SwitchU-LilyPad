@@ -911,6 +911,7 @@ bool WiiUMenuApp::settingsLikeWindowActive() const {
         || (m_gameOptions && m_gameOptions->isActive())
         || (m_folderOptions && m_folderOptions->isActive())
         || (m_widgetEdit && m_widgetEdit->isActive())
+        || (m_library && m_library->isActive())
         || (m_profileCarousel && m_profileCarousel->isActive())
         || (m_steamGridDbPicker && m_steamGridDbPicker->isActive())
         || (m_controllerTest && m_controllerTest->isActive())
@@ -929,6 +930,8 @@ const TabbedOverlayScreen* WiiUMenuApp::activeTabbedWindow() const {
         return m_folderOptions.get();
     if (m_widgetEdit && m_widgetEdit->isActive())
         return m_widgetEdit.get();
+    if (m_library && m_library->isActive())
+        return m_library.get();
     return nullptr;
 }
 
@@ -2642,6 +2645,7 @@ void WiiUMenuApp::reflowHomeShell() {
     if (m_gameOptions) m_gameOptions->setCanvasSize(canvasW, canvasH);
     if (m_folderOptions) m_folderOptions->setCanvasSize(canvasW, canvasH);
     if (m_widgetEdit) m_widgetEdit->setCanvasSize(canvasW, canvasH);
+    if (m_library) m_library->setCanvasSize(canvasW, canvasH);
     if (m_settings) m_settings->setCanvasSize(canvasW, canvasH);
     if (m_themeShop) m_themeShop->setCanvasSize(canvasW, canvasH);
     if (m_steamGridDbPicker) m_steamGridDbPicker->setCanvasSize(canvasW, canvasH);
@@ -5660,6 +5664,7 @@ bool WiiUMenuApp::canChangeView() const {
         || (m_gameOptions && m_gameOptions->isActive())
         || (m_folderOptions && m_folderOptions->isActive())
         || (m_widgetEdit && m_widgetEdit->isActive())
+        || (m_library && m_library->isActive())
         || (m_controllerTest && m_controllerTest->isActive())
         || (m_profileCarousel && m_profileCarousel->isActive())
         || (m_userSelect && m_userSelect->isActive()));
@@ -8369,6 +8374,7 @@ void WiiUMenuApp::warmFolderCompositesEarly() {
 }
 
 void WiiUMenuApp::trimFolderArtCachesDrip() {
+    const auto inLibrary = std::exchange(m_libraryIcons, {});
     if (m_frameTapLightActive || leaveSplashActive())
         return;
     if (m_grid && m_grid->isLayoutMorphing())
@@ -8399,7 +8405,7 @@ void WiiUMenuApp::trimFolderArtCachesDrip() {
             });
         };
         for (auto it = m_folderPeekCache.begin(); it != m_folderPeekCache.end(); ++it) {
-            if (shown(it->second.get()))
+            if (inLibrary.count(it->first) || shown(it->second.get()))
                 continue; // a folder still draws it: its games are not HOME tiles
             int idx = -1;
             if (m_grid) {
@@ -13024,6 +13030,9 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
         && !(m_progressDialog && m_progressDialog->isActive()))
         m_widgetEdit->handleTouch(app().input());
 
+    if (!debugTouchBlocked && !textEntryActive && !dialogActiveNow && m_library && m_library->isActive())
+        m_library->handleTouch(app().input());
+
     if (!debugTouchBlocked && !textEntryActive &&
         m_controllerTest && m_controllerTest->isActive())
         m_controllerTest->handleTouch(app().input());
@@ -13085,6 +13094,8 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
                 focusManager().setFocus(m_folderOptions.get());
             } else if (m_widgetEdit && m_widgetEdit->isActive()) {
                 focusManager().setFocus(m_widgetEdit.get());
+            } else if (m_library && m_library->isActive()) {
+                focusManager().setFocus(m_library.get());
             } else if (m_settings && m_settings->isActive()) {
                 focusManager().setFocus(m_settings.get());
             } else {
@@ -13248,36 +13259,7 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         return hints;
 
     if (m_quickSettings && m_quickSettings->isActive()) {
-        // The player draws its buttons beside its controls.
-        if (m_quickSettings->isPlayerMode())
-            return hints;
-        // The music's buttons everywhere: L previous, R next, ZR play/pause.
-        if (m_quickSettings->isCoverFullscreen()) {
-            add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
-            add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
-                i18n.tr("hint.skip", "Skip"));
-            add(buttonGlyph(nxui::Button::ZR), i18n.tr("quicksettings.play_pause", "Play/Pause"));
-            add(buttonGlyph(nxui::Button::Plus),
-                i18n.tr("quicksettings.playlist", "Playlist"));
-            add(glyphPair(buttonGlyph(nxui::Button::B), buttonGlyph(nxui::Button::Minus)),
-                i18n.tr("hint.close", "Close"));
-            return hints;
-        }
-        if (m_quickSettings->isPlaylistReorderMode()) {
-            add(dpadGlyph(), i18n.tr("hint.move", "Move"));
-            add(buttonGlyph(nxui::Button::A), i18n.tr("hint.place", "Place"));
-            add(buttonGlyph(nxui::Button::B), i18n.tr("hint.cancel", "Cancel"));
-        } else if (m_quickSettings->isPlaylistOpen()) {
-            add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
-            if (!m_quickSettings->hasAlbumFolders())
-                add(buttonGlyph(nxui::Button::Y), i18n.tr("hint.move", "Move"));
-            add(buttonGlyph(nxui::Button::X), i18n.tr("hint.artwork", "Art"));
-            add(buttonGlyph(nxui::Button::Plus), i18n.tr("quicksettings.playlist", "Playlist"));
-            if (m_quickSettings->isCoverFullscreen() == false)
-                add(buttonGlyph(nxui::Button::Minus), i18n.tr("hint.fullscreen", "Fullscreen"));
-            add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        }
-        // The panel: its music buttons carry their glyphs, as in the player.
+        // The panel and the player draw their buttons beside their controls.
         return hints;
     }
 
@@ -13443,6 +13425,22 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
                                                     : i18n.tr("profile.play_as", "Play as"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
         addVoiceControls();
+        return hints;
+    }
+
+    if (m_library && m_library->isActive()) {
+        if (m_library->moving()) {
+            add(dpadGlyph(), i18n.tr("hint.move", "Move"));
+            add(buttonGlyph(nxui::Button::A), i18n.tr("page_tools.done", "Done"));
+            return hints;
+        }
+        add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
+        add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
+        if (m_library->onGroup()) {
+            add(buttonGlyph(nxui::Button::X), i18n.tr("hint.options", "Options"));
+            if (m_config.groups.size() > 1) add(buttonGlyph(nxui::Button::Y), i18n.tr("library.move", "Move group"));
+        }
+        add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)), i18n.tr("hint.section", "Section"));
         return hints;
     }
 
@@ -13669,12 +13667,9 @@ void WiiUMenuApp::renderActionHintBar(nxui::Renderer& ren) {
     if (count <= 0)
         return;
 
-    // QS (no playlist sheet) and settings-like windows: one right-aligned row
+    // QS and settings-like windows: one right-aligned row
     // so a second column cannot climb into the panel chrome.
-    const bool qsForceOneRow = m_quickSettings && m_quickSettings->isActive()
-        && !m_quickSettings->isCoverFullscreen()
-        && !m_quickSettings->isPlaylistOpen();
-    const bool forceOneRow = qsForceOneRow || settingsLikeWindowActive();
+    const bool forceOneRow = (m_quickSettings && m_quickSettings->isActive()) || settingsLikeWindowActive();
     const float canvasW = m_homeLayout.logicalW();
     const float canvasH = m_homeLayout.logicalH();
     const bool portrait = m_homeLayout.isPortrait();
@@ -14390,10 +14385,10 @@ void WiiUMenuApp::showPageMenu(int selected) {
             });
     }
     add(0xE892, i18n.tr("groups.title", "Groups"), groupName(m_group), // label
-        [this, row = static_cast<int>(items.size())]() {
-            m_pageMenuRow = row;
-            showGroupsMenu();
+        [this]() {
+            openLibrary(std::max(0, m_group));
         });
+    add(0xE8B6, i18n.tr("page_tools.search", "Find a game"), {}, [this]() { searchGame(); }); // search
     add(0xE2CC, i18n.tr("folder.create", "Create folder"), {}, [this, slot]() { // create_new_folder
         m_contextMenu->hide();
         createFolder(slot);
@@ -14426,10 +14421,7 @@ void WiiUMenuApp::showPageMenu(int selected) {
     if (hidden)
         add(0xE8F5, i18n.tr("page_tools.hidden", "Hidden from this view"), // visibility_off
             std::to_string(hiddenHere),
-            [this, row = static_cast<int>(items.size())]() {
-                m_pageMenuRow = row;
-                showHiddenAppsMenu();
-            }, true);
+            [this]() { openLibrary(LibraryScreen::kHidden); }, true);
     add(0xE429, i18n.tr("sidebar.customize", "Customize"), {}, [this, grid]() { // tune
         m_contextMenu->hide();
         openThemeShop(ThemeShopBack::Tile, grid ? ThemeShopScreen::kHomeTab : ThemeShopScreen::kCoversTab);
@@ -14461,41 +14453,6 @@ void WiiUMenuApp::showPageMenuChoice(std::string title, const std::vector<std::s
                         std::move(title), std::move(items), now,
                         [this]() { showPageMenu(m_pageMenuRow); });
     m_contextMenu->onStop(show);
-}
-
-// + > Hidden from this view: each one, A brings it back; or all at once.
-void WiiUMenuApp::showHiddenAppsMenu() {
-    const auto hiddenHere = hiddenAppsHere();
-    if (!m_contextMenu || !m_grid || hiddenHere.empty()) return;
-    auto& i18n = nxui::I18n::instance();
-    const auto unhide = [this](const std::vector<std::uint64_t>& titleIds) {
-        std::map<std::uint64_t, unsigned> views; // each stays hidden from the others it is
-        for (const std::uint64_t titleId : titleIds)
-            views[titleId] = m_config.hiddenApps[titleId] & ~homeViewBit(homeView());
-        m_audio.playSfx(Sfx::ConfirmPositive);
-        setHiddenViews(views);
-        // The menu closing hands focus back: to the rebuilt tile, not a freed one.
-        m_contextMenuReturnFocus = m_grid->focusManager().current();
-        m_contextMenu->hide();
-    };
-    std::vector<ContextMenu::Item> items;
-    for (const std::uint64_t titleId : hiddenHere) {
-        std::string name;
-        if (const auto* widget = m_widgetStore.find(switchu::widgets::widgetIdFromTitleId(titleId)))
-            name = widgetTitle(*widget);
-        else if (const auto custom = m_customNames.find(titleId); custom != m_customNames.end())
-            name = custom->second;
-        else if (switchu::control_cache::Meta meta{}; switchu::control_cache::readMeta(titleId, meta))
-            name = meta.name;
-        else
-            continue; // uninstalled since
-        items.push_back({name, [unhide, titleId]() { unhide({titleId}); }, true, {}, 0xE8F4}); // visibility
-    }
-    if (items.size() > 1)
-        items.push_back({i18n.tr("page_tools.show_all_hidden", "Show them all"),
-            [unhide, hiddenHere]() { unhide(hiddenHere); }, true, {}, 0xE8F4, true});
-    showMenuBesideGrid(i18n.tr("page_tools.hidden", "Hidden from this view"), std::move(items), 0,
-                       [this]() { showPageMenu(m_pageMenuRow); });
 }
 
 WiiUMenuApp::PlayStats WiiUMenuApp::playStatsFor(AccountUid uid) {

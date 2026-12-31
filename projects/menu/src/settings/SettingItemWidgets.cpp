@@ -2,6 +2,7 @@
 #include "widgets/ActionButton.hpp"
 #include "widgets/LoadingCube.hpp"
 #include "widgets/MaterialIcon.hpp"
+#include "widgets/ProfileDrawing.hpp"
 
 #include <nxui/core/Renderer.hpp>
 #include <nxui/core/Font.hpp>
@@ -513,6 +514,31 @@ void drawToggle(nxui::Renderer& ren, const Item& item, const nxui::Rect& rr,
               nxui::Color::white(), contentOp);
 }
 
+// One of SettingItem::checkOn's: its picture, its name under it and, on, its badge.
+void drawTile(nxui::Renderer& ren, const Item& item, const nxui::Rect& chip, int index,
+              const SettingWidgetContext& ctx, float op) {
+    const nxui::Theme& theme = *ctx.theme;
+    const bool on = item.checked(index), named = static_cast<std::size_t>(index) < item.options.size();
+    drawGlass(ren, chip, 12.f, nxui::Color(1.f, 1.f, 1.f, on ? 0.14f : 0.05f), op);
+    if (on) ren.drawRoundedRectOutline(chip, theme.cursorNormal.withAlpha(0.8f * op), 12.f, 2.f);
+    constexpr float kPad = 8.f, kName = 26.f, kBadge = 24.f;
+    const float side = std::min(chip.width - kPad * 2.f, chip.height - (named ? kPad + kName : kPad * 2.f));
+    const nxui::Rect picture{chip.center().x - side * 0.5f, chip.y + kPad, side, side};
+    item.drawCard(ren, picture, index, on, theme, op);
+    if (!named) return;
+    if (on) {
+        const nxui::Vec2 at{chip.right() - 6.f - kBadge * 0.5f, chip.y + 6.f + kBadge * 0.5f};
+        ren.drawCircle(at, kBadge * 0.5f + 2.f, theme.panelBase.withAlpha(op));
+        ren.drawCircle(at, kBadge * 0.5f, theme.cursorNormal.withAlpha(op));
+        switchu::material::drawCentered(ren, ctx.iconFont, item.checkGlyphs[static_cast<std::size_t>(index)], at,
+                                        switchu::ui::inkOn(theme.cursorNormal, op), 17.f);
+    }
+    const nxui::Rect name{chip.x + 6.f, chip.bottom() - kName - 2.f, chip.width - 12.f, kName};
+    drawLine(ren, ctx.smallFont,
+             fitTextToWidth(ctx.smallFont, item.options[static_cast<std::size_t>(index)], 0.66f, name.width),
+             0.66f, name, HA::Center, on ? theme.textPrimary : theme.textSecondary, op);
+}
+
 // One chip per box: [check] icon label. The focused one is item.primaryHit,
 // where the overlay puts its cursor.
 void drawChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr,
@@ -521,7 +547,7 @@ void drawChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr,
     if (!theme)
         return;
     const int n = static_cast<int>(item.checkGlyphs.size());
-    const bool cards = static_cast<bool>(item.drawCard);
+    const bool tiles = static_cast<bool>(item.checkOn), cards = tiles || item.drawCard;
     constexpr float kGap = 8.f, kBox = 22.f, kLineH = 46.f;
     const int columns = item.columnsOfChecks(), lines = item.linesOfChecks();
     const float lineStep = (rr.height + (cards ? 0.f : kGap)) / static_cast<float>(lines);
@@ -529,7 +555,7 @@ void drawChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr,
     const float w = (rr.width - kGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
     item.checkHits.resize(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) {
-        const int line = i / columns, ofLine = std::min(columns, n - line * columns); // a short one, centred
+        const int line = i / columns, ofLine = tiles ? columns : std::min(columns, n - line * columns); // a short one, centred
         const float left = static_cast<float>(columns - ofLine) * 0.5f + static_cast<float>(i % columns);
         const nxui::Rect chip = {rr.x + left * (w + kGap),
                                  rr.y + (static_cast<float>(line) + 0.5f) * lineStep - kH * 0.5f
@@ -537,7 +563,11 @@ void drawChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr,
         item.checkHits[static_cast<std::size_t>(i)] = chip;
         if (item.contentFocused && item.actionButtonFocus == i)
             item.primaryHit = chip;
-        const bool on = (item.intVal >> i) & 1;
+        if (tiles) {
+            if (chip.bottom() >= ctx.view.y && chip.y <= ctx.view.bottom()) drawTile(ren, item, chip, i, ctx, op);
+            continue;
+        }
+        const bool on = item.checked(i);
         drawGlass(ren, chip, 12.f, nxui::Color(1.f, 1.f, 1.f, on ? 0.14f : 0.05f), op);
         // The box and its label: the whole chip, or the foot of a card.
         const nxui::Rect foot = {chip.x, chip.bottom() - kLineH, w, kLineH};
