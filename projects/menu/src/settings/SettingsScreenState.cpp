@@ -33,6 +33,7 @@ struct TabDef {
 
 // The rail, top to bottom.
 constexpr TabDef kTabs[] = {
+    {Glyph::Search, "hint.search", "Search", nullptr}, // m_searchTab
     {Glyph::Internet, "settings.tabs.internet", "Internet", settings::tabs::InternetTab::build},
     {Glyph::Bluetooth, "settings.tabs.bluetooth", "Bluetooth", settings::tabs::BluetoothTab::build},
     {Glyph::Controllers, "settings.tabs.controllers", "Controllers", settings::tabs::ControllersTab::build},
@@ -70,7 +71,8 @@ void SettingsScreen::buildTabs() {
     m_taskEditGen.assign(m_tabs.size(), 0);
     m_taskStart.assign(m_tabs.size(), {});
     m_nextPrefetchTab = 0;
-
+    m_tabs[static_cast<std::size_t>(m_searchTab)] = searchTab();
+    m_loadedTabs[static_cast<std::size_t>(m_searchTab)] = true; // never loads: it is made of the others
 
     DebugLog::log("[settings] registered %d lazy tabs", (int)m_tabs.size());
 }
@@ -178,6 +180,7 @@ void SettingsScreen::pollTabLoaders() {
         m_tabs[i] = std::move(loaded);
         if (i < m_loadedTabs.size())
             m_loadedTabs[i] = true;
+        if (!m_query.empty()) m_searchStale = true;
 
         DebugLog::log("[perf] settings tab %d %s items=%d %lld ms",
                       (int)i, refresh ? "refreshed" : "loaded",
@@ -237,7 +240,7 @@ void SettingsScreen::prefetchOneTab() {
 
 void SettingsScreen::markTabsStale() {
     for (std::size_t i = 0; i < m_staleTabs.size() && i < m_loadedTabs.size(); ++i)
-        m_staleTabs[i] = m_loadedTabs[i];
+        m_staleTabs[i] = m_loadedTabs[i] && static_cast<int>(i) != m_searchTab;
 }
 
 void SettingsScreen::backgroundTick() {

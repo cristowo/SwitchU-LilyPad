@@ -117,18 +117,22 @@ def spark(x, y, r):
     return grow(m, 2.5)
 
 
-def settings():  # a gear with petals for teeth
-    m = circle(128, 128, 76)
+def settings():
+    m = circle(128, 128, 72)
     for i in range(8):
-        m |= ellipse(128 + 84 * math.sin(i * math.pi / 4), 128 - 84 * math.cos(i * math.pi / 4), 25, 31, i * 45)
-    return m & ~(circle(128, 128, 47) & ~circle(128, 128, 24))
+        a = i * math.pi / 4
+        c, s = math.cos(a), math.sin(a)
+        m |= poly(12, *[(128 + x * c - y * s, 128 + x * s + y * c) for x, y in ((-25, -60), (-21, -98), (21, -98), (25, -60), (25, 0), (-25, 0))])
+    m = ~grow(grow(~m, -5), 5)  # the valleys, round too
+    return m & ~(circle(128, 128, 41) & ~circle(128, 128, 21))
 
 
 def controller():
-    body = poly(0, (30, 58), (226, 58), (250, 204), (6, 204)) & ~poly(14, (92, 168), (164, 168), (196, 250), (60, 250))
-    m = grow(grow(body, -30), 30)
-    m &= ~(line(17, (58, 114), (102, 114)) | line(17, (80, 92), (80, 136)))
-    return m & ~(circle(158, 130, 12) | circle(190, 100, 12))
+    m = poly(0, (39, 18), (97, 18), (107, 26), (151, 26), (161, 18), (219, 18), (240, 151), (18, 151))
+    m = grow(grow(m & ~poly(0, (103, 111), (155, 111), (185, 160), (73, 160)), -23), 23) | rect(80, 26, 178, 100)
+    m = ~grow(grow(~m, -14), 14) & (YY > 18) | m
+    m &= ~(line(14, (64, 69), (92, 69)) | line(14, (78, 55), (78, 83)))
+    return m & ~(circle(164, 81, 11) | circle(189, 58, 11))
 
 
 def album():  # photos in a pile, a pond in the first
@@ -174,11 +178,10 @@ def folder():  # with the lily on it
     return m & ~lily(128, 178, 110, 5)
 
 
-def home():  # its door is a leaf's arch, its window round
-    m = poly(12, (128, 18), (244, 126), (222, 144), (34, 144), (12, 126)) | rect(176, 34, 206, 100, 8)
-    m = m | rect(46, 110, 210, 230, 20)
-    door = rect(104, 170, 152, 236) | circle(128, 170, 24)
-    return m & ~(door | circle(128, 106, 15))
+def home():
+    m = poly(11, (120, 8), (229, 104), (213, 114), (27, 114), (11, 104)) | rect(165, 23, 194, 90, 8)
+    door = rect(96, 146, 144, 200) | circle(120, 146, 24)
+    return m | poly(11, (45, 90), (195, 90), (195, 193), (45, 193)) & ~door
 
 
 def lock():  # a drop for a keyhole
@@ -237,16 +240,17 @@ def about():  # an i on a lily pad
     return pad(128, 128, 112, -42, 15) & ~(circle(110, 82, 14) | line(24, (110, 122), (110, 178)))
 
 
-def palette():  # a lily pad, too
-    m = pad(128, 128, 114, 40, 24)
-    for a, r in ((95, 19), (155, 17), (210, 19), (268, 17), (322, 19)):
-        m &= ~circle(128 + 70 * math.cos(math.radians(a)), 128 + 70 * math.sin(math.radians(a)), r)
+def palette():
+    m = circle(118, 108, 93) & ~poly(17, (103, 98), (250, 147), (190, 240))
+    m = grow(grow(m, -8), 8)
+    for x, y, r in ((110, 52, 14), (161, 67, 14), (68, 83, 15), (60, 127, 7), (94, 160, 15)):
+        m &= ~circle(x, y, r)
     return m
 
 
-def shop():  # the bag is the frog's, smiling
-    m = poly(18, (44, 82), (212, 82), (232, 238), (24, 238)) | (rect(78, 18, 178, 130, 50) & ~rect(98, 38, 158, 140, 30) & (YY < 90))
-    return m & ~(circle(92, 134, 13) | circle(164, 134, 13) | arc(128, 144, 46, 15, 30, 150))
+def shop():
+    m = poly(17, (43, 62), (189, 62), (208, 195), (24, 195))
+    return m | (circle(116, 57, 45) | rect(71, 57, 161, 70)) & ~(circle(116, 57, 30) | rect(86, 57, 146, 80)) & (YY < 70)
 
 
 def shapes():
@@ -302,9 +306,9 @@ def youtube():
     return rect(14, 48, 242, 208, 46) & ~poly(7, (102, 86), (102, 170), (176, 128))
 
 
-def face():  # who plays
-    m = circle(128, 82, 60) | (ellipse(128, 244, 108, 88) & (YY < 236))
-    return (m & ~grow(circle(128, 82, 60), 9) | circle(128, 82, 60)) & ~(circle(106, 78, 9) | circle(150, 78, 9) | arc(128, 84, 28, 10, 35, 145))
+def profile():  # who plays
+    head = circle(128, 62, 47)
+    return head | (poly(8, *[(128 + 92 * math.cos(math.pi * i / 60), 190 - 76 * math.sin(math.pi * i / 60)) for i in range(61)]) & ~grow(head, 11))
 
 
 def battery(level):
@@ -315,7 +319,7 @@ def battery(level):
 
 
 ICONS = {
-    "settings": settings, "controller": controller, "album": album, "mii_editor": face, "power": power, "themes": palette,
+    "settings": settings, "controller": controller, "album": album, "mii_editor": profile, "power": power, "themes": palette,
     "music": music, "spotify": spotify, "youtube": youtube, "wifi": wifi, "charging": bolt, "bluetooth": bluetooth,
     "grid": grid, "covers": covers, "cartridge": cartridge, "carousel": carousel, "picture": picture, "folder": folder,
     "home": home, "lock": lock, "medal": medal, "person": person, "storage": storage, "sound": sound, "screen": screen,

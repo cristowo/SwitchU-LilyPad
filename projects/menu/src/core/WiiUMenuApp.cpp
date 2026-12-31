@@ -919,7 +919,15 @@ bool WiiUMenuApp::settingsLikeWindowActive() const {
         || (m_textEntry && m_textEntry->isActive());
 }
 
+TabbedOverlayScreen* WiiUMenuApp::overThemeShop() const {
+    if (m_themeEditor && m_themeEditor->isActive()) return m_themeEditor.get();
+    if (m_autoThemeScreen && m_autoThemeScreen->isActive()) return m_autoThemeScreen.get();
+    return nullptr;
+}
+
 const TabbedOverlayScreen* WiiUMenuApp::activeTabbedWindow() const {
+    if (const auto* over = overThemeShop())
+        return over;
     if (m_settings && m_settings->isActive())
         return m_settings.get();
     if (m_themeShop && m_themeShop->isActive())
@@ -1787,6 +1795,8 @@ bool WiiUMenuApp::quiesceWritersForPowerAction() {
         m_trashFuture.wait();
     if (m_themePackageTransferFuture.valid())
         m_themePackageTransferFuture.wait();
+    if (m_ownThemeSaveFuture.valid())
+        m_ownThemeSaveFuture.wait();
     if (m_softwareDeleteFuture.valid())
         m_softwareDeleteFuture.wait();
 
@@ -2648,6 +2658,8 @@ void WiiUMenuApp::reflowHomeShell() {
     if (m_library) m_library->setCanvasSize(canvasW, canvasH);
     if (m_settings) m_settings->setCanvasSize(canvasW, canvasH);
     if (m_themeShop) m_themeShop->setCanvasSize(canvasW, canvasH);
+    if (m_autoThemeScreen) m_autoThemeScreen->setCanvasSize(canvasW, canvasH);
+    if (m_themeEditor) m_themeEditor->setCanvasSize(canvasW, canvasH);
     if (m_steamGridDbPicker) m_steamGridDbPicker->setCanvasSize(canvasW, canvasH);
     if (m_heroCustomize) m_heroCustomize->setCanvasSize(canvasW, canvasH);
     if (m_controllerTest) m_controllerTest->setCanvasSize(canvasW, canvasH);
@@ -12984,6 +12996,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
         handleTouch();
     }
 
+    pollOwnThemeSave();
     bool dialogActiveNow = (m_dialog && m_dialog->isActive());
     const bool textEntryActive = m_textEntry && m_textEntry->isActive();
     if (!debugTouchBlocked && !textEntryActive &&
@@ -12992,7 +13005,12 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     if (!debugTouchBlocked && !textEntryActive && dialogActiveNow)
         m_dialog->handleTouch(app().input());
 
-    if (!debugTouchBlocked && !textEntryActive &&
+    if (overThemeShop()) {
+        if (!debugTouchBlocked && !textEntryActive && !dialogActiveNow) {
+            if (m_themeEditor && m_themeEditor->isActive()) m_themeEditor->handleTouch(app().input());
+            else m_autoThemeScreen->handleTouch(app().input());
+        }
+    } else if (!debugTouchBlocked && !textEntryActive && !dialogActiveNow &&
         m_themeShop && m_themeShop->isActive() && !(m_iconPicker && m_iconPicker->isOpen()))
         m_themeShop->handleTouch(app().input());
 
@@ -13078,7 +13096,9 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     {
         auto* cur = focusManager().current();
         if (!cur || !cur->isFocusable()) {
-            if (m_themeShop && m_themeShop->isActive()) {
+            if (auto* over = overThemeShop()) {
+                focusManager().setFocus(over);
+            } else if (m_themeShop && m_themeShop->isActive()) {
                 focusManager().setFocus(m_themeShop.get());
             } else if (m_controllerTest && m_controllerTest->isActive()) {
                 focusManager().setFocus(m_controllerTest.get());
@@ -13367,9 +13387,17 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
     }
 
     for (const TabbedOverlayScreen* screen : std::initializer_list<const TabbedOverlayScreen*>{
-             m_themeShop.get(), m_gameOptions.get(), m_folderOptions.get(), m_widgetEdit.get()}) {
+             m_themeEditor.get(), m_themeShop.get(), m_gameOptions.get(), m_folderOptions.get(), m_widgetEdit.get()}) {
         if (!screen || !screen->isActive() || !screen->palette().isOpen()) continue;
         paletteHints(screen->palette());
+        return hints;
+    }
+
+    if (const auto* over = overThemeShop()) {
+        add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
+        add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
+        if (over->hasSections())
+            add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)), i18n.tr("hint.section", "Section"));
         return hints;
     }
 
@@ -13378,9 +13406,8 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
         add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
             i18n.tr("hint.section", "Section"));
-        // Only the theme and icon shelves search and turn pages.
-        if (m_themeShop->onShelf())
-            add(buttonGlyph(nxui::Button::X), i18n.tr("hint.search", "Search"));
+        // (on a shelf, among its themes or icons; elsewhere, among the settings)
+        add(buttonGlyph(nxui::Button::X), i18n.tr("hint.search", "Search"));
         if (m_themeShop->shelfPageCount() > 1) {
             add(glyphPair(buttonGlyph(nxui::Button::ZL), buttonGlyph(nxui::Button::ZR)),
                 i18n.tr("hint.page", "Page"));
@@ -13452,6 +13479,7 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         if (screen->hasSections())
             add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)),
                 i18n.tr("hint.section", "Section"));
+        if (screen->canSearch()) add(buttonGlyph(nxui::Button::X), i18n.tr("hint.search", "Search"));
         if (screen == m_settings.get()) addVoiceControls();
         return hints;
     }

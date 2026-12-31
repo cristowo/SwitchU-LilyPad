@@ -694,6 +694,7 @@ void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxu
     const float btnH = std::clamp(row.height - 16.f, 30.f, glyphs ? 60.f : row.height);
     float primaryW = std::max(120.f, std::min(rr.width * (hasSecondary ? 0.58f : 1.f), row.width * 0.28f));
     float secondaryW = hasSecondary ? std::max(48.f, std::min(64.f, rr.width * 0.22f)) : 0.f;
+    if (item.swatch && !hasSecondary) primaryW = std::max(primaryW, 176.f); // room for the colour's name in a narrow window too
     if (glyphs) primaryW = secondaryW = kGlyphButton;
     const float totalW = primaryW + (hasSecondary ? secondaryW + kButtonGap : 0.f);
     if (totalW > rr.width) {

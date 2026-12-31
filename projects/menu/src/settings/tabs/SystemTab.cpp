@@ -1,4 +1,5 @@
 #include "TabBuilders.hpp"
+#include "core/HomeOrder.hpp" // foldText
 #include "core/ConfigBackup.hpp"
 #include "core/DebugLog.hpp"
 #include "services/ClockService.hpp"
@@ -15,16 +16,10 @@
 
 namespace {
 
-std::string toLowerCopy(std::string s) {
-    for (char& c : s)
-        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
 bool containsInsensitive(const std::string& haystack, const std::string& needle) {
     if (needle.empty())
         return true;
-    return toLowerCopy(haystack).find(toLowerCopy(needle)) != std::string::npos;
+    return foldText(haystack).find(foldText(needle)) != std::string::npos;
 }
 
 std::vector<std::string> loadAllTimezoneNames() {

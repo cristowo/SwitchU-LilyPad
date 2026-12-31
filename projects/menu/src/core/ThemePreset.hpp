@@ -21,6 +21,7 @@ struct ThemeColorSet {
     float bgH = 0.f, bgS = 0.f, bgL = 0.f;
     float bgAccH = 0.f, bgAccS = 0.f, bgAccL = 0.f;
     float shapeH = 0.f, shapeS = 0.f, shapeL = 0.f;
+    float panelH = -1.f, panelS = -1.f, panelL = -1.f; // the menus'; below 0, one close to the background's
 };
 
 enum class ThemeBackgroundLayout {
@@ -104,8 +105,12 @@ struct ThemePreset {
     ThemePresetSource source = ThemePresetSource::BuiltIn;
     std::string     soundPreset;
     std::string     installPath;
+    bool            own = false; // made with the editor here: it changes that one, and not a copy
 
     nxui::Theme toTheme() const;
+
+    // Its theme.json.
+    std::string toJson(const std::string& cover = {}) const;
 
     static ThemeColorSet extractColors(const nxui::Theme& theme);
 

@@ -19,5 +19,7 @@ void ThemeShopScreen::buildTabs() {
     m_tabs.push_back(themeshop::tabs::ArtworkTab::build(*this));
     m_tabs.push_back(themeshop::tabs::EffectsTab::build(*this));
     m_tabs.push_back(settings::tabs::LockTab::build(*m_console));
+    m_tabs.emplace_back(); // (it counts as a slot of the rail)
+    m_tabs.back() = searchTab();
     DebugLog::log("[themeshop] buildTabs() done (%d tabs)", (int)m_tabs.size());
 }

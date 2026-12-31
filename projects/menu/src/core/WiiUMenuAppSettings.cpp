@@ -1,6 +1,8 @@
 #include <switchu/sd_commit.hpp>
 #include "WiiUMenuApp.hpp"
 #include "core/Radios.hpp"
+#include "core/OwnTheme.hpp"
+#include "core/ThemeBackdrop.hpp"
 #include "settings/ShellRows.hpp"
 #include "widgets/ThemeTone.hpp"
 #include "core/Discard.hpp"
@@ -228,52 +230,6 @@ const char* themeSourceName(ThemePresetSource source) {
         case ThemePresetSource::UserPreset: return "user";
         case ThemePresetSource::InstalledPackage: return "package";
         default: return "unknown";
-    }
-}
-
-WaraWaraBackground::Layout toBackgroundLayout(ThemeBackgroundLayout layout) {
-    switch (layout) {
-        case ThemeBackgroundLayout::Grid:
-            return WaraWaraBackground::Layout::Grid;
-        case ThemeBackgroundLayout::Rain:
-            return WaraWaraBackground::Layout::Rain;
-        case ThemeBackgroundLayout::Snowfall:
-            return WaraWaraBackground::Layout::Snowfall;
-        case ThemeBackgroundLayout::Floating:
-        default:
-            return WaraWaraBackground::Layout::Floating;
-    }
-}
-
-WaraWaraBackground::ShapeSet toBackgroundShapeSet(ThemeBackgroundShapeSet shapeSet) {
-    switch (shapeSet) {
-        case ThemeBackgroundShapeSet::Circle:
-            return WaraWaraBackground::ShapeSet::Circle;
-        case ThemeBackgroundShapeSet::Triangle:
-            return WaraWaraBackground::ShapeSet::Triangle;
-        case ThemeBackgroundShapeSet::Square:
-            return WaraWaraBackground::ShapeSet::Square;
-        case ThemeBackgroundShapeSet::Diamond:
-            return WaraWaraBackground::ShapeSet::Diamond;
-        case ThemeBackgroundShapeSet::Hexagon:
-            return WaraWaraBackground::ShapeSet::Hexagon;
-        case ThemeBackgroundShapeSet::Mixed:
-        default:
-            return WaraWaraBackground::ShapeSet::Mixed;
-    }
-}
-
-WaraWaraBackground::Symmetry toBackgroundSymmetry(ThemeBackgroundSymmetry symmetry) {
-    switch (symmetry) {
-        case ThemeBackgroundSymmetry::MirrorX:
-            return WaraWaraBackground::Symmetry::MirrorHorizontal;
-        case ThemeBackgroundSymmetry::MirrorY:
-            return WaraWaraBackground::Symmetry::MirrorVertical;
-        case ThemeBackgroundSymmetry::Quad:
-            return WaraWaraBackground::Symmetry::Quad;
-        case ThemeBackgroundSymmetry::None:
-        default:
-            return WaraWaraBackground::Symmetry::None;
     }
 }
 
@@ -804,6 +760,10 @@ void WiiUMenuApp::createSettings() {
             focusManager().setFocus(m_dialog.get());
         });
     m_settings->onOpenCustomize([this](int tab) { openThemeShop(ThemeShopBack::Settings, tab); });
+    m_settings->onSearchElsewhere([this](const std::string& query) {
+        openThemeShop(ThemeShopBack::Settings);
+        m_themeShop->search(query);
+    });
     m_settings->onClosed([this]() {
         m_navigator.routeDidClose(switchu::navigation::Route::Settings);
         queueConfigSave();
@@ -2248,34 +2208,44 @@ void WiiUMenuApp::createFolderOptions() {
     });
 }
 
+void WiiUMenuApp::addOverThemeShop(const std::shared_ptr<TabbedOverlayScreen>& screen,
+                                   switchu::navigation::Route route, std::function<void()> onClosed) {
+    m_overlayLayer->addChild(screen);
+    raiseOverlays(); // what they ask is over them
+    screen->setFont(&m_fontNormal);
+    screen->setSmallFont(&m_fontSmall);
+    screen->setIconFont(&m_fontMaterial);
+    screen->onNavigateSfx([this]() { m_audio.playSfx(Sfx::Navigate); });
+    screen->onActivateSfx([this]() { m_audio.playSfx(Sfx::Activate); });
+    screen->onCloseSfx([this]() { m_audio.playSfx(Sfx::ModalHide); });
+    screen->onToggleSfx([this](bool on) { m_audio.playSfx(on ? Sfx::ThemeToggle : Sfx::ToggleOff); });
+    screen->onSliderSfx([this](bool up) { m_audio.playSfx(up ? Sfx::SliderUp : Sfx::SliderDown); });
+    screen->onAccessibilityAnnouncement([this](const std::string& text) { m_accessibility.announce(text); });
+    screen->onAccessibilityStructuredAnnouncement(
+        [this](const std::string& context, const std::string& position, const std::string& summary,
+               bool forceRepeat, bool forceContext) {
+            m_accessibility.announceStructuredFocus(context, position, summary, forceRepeat, forceContext);
+        });
+    screen->onClosed([this, route, onClosed = std::move(onClosed)]() {
+        // (HOME leaves the route first: then Themes is closing too)
+        if (m_navigator.route() == route && m_themeShop && m_themeShop->isActive()) {
+            m_navigator.navigate(switchu::navigation::Route::ThemeShop);
+            m_themeShop->rebuildCurrentTab();
+            focusManager().setFocus(m_themeShop.get());
+        } else {
+            m_navigator.routeDidClose(route);
+        }
+        onClosed();
+    });
+}
+
 void WiiUMenuApp::createAutoThemeScreen() {
     if (m_autoThemeScreen) return;
     m_autoThemeScreen = std::make_shared<AutoThemeScreen>();
-    if (m_overlayLayer) m_overlayLayer->addChild(m_autoThemeScreen);
-    m_autoThemeScreen->setFont(&m_fontNormal);
-    m_autoThemeScreen->setSmallFont(&m_fontSmall);
-    m_autoThemeScreen->setTheme(&m_theme);
-    m_autoThemeScreen->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
-    m_autoThemeScreen->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints,
-                                                         m_config.accessibilitySpeakPosition);
-    m_autoThemeScreen->onNavigateSfx([this]() { m_audio.playSfx(Sfx::Navigate); });
-    m_autoThemeScreen->onActivateSfx([this]() { m_audio.playSfx(Sfx::Activate); });
-    m_autoThemeScreen->onCloseSfx([this]() { m_audio.playSfx(Sfx::ModalHide); });
-    m_autoThemeScreen->onToggleSfx([this](bool on) {
-        m_audio.playSfx(on ? Sfx::ThemeToggle : Sfx::ToggleOff);
+    addOverThemeShop(m_autoThemeScreen, switchu::navigation::Route::AutoTheme, [this]() {
+        queueConfigSave();
+        DebugLog::log("[config] save queued");
     });
-    m_autoThemeScreen->onSliderSfx([this](bool up) {
-        m_audio.playSfx(up ? Sfx::SliderUp : Sfx::SliderDown);
-    });
-    m_autoThemeScreen->onAccessibilityAnnouncement([this](const std::string& text) {
-        m_accessibility.announce(text);
-    });
-    m_autoThemeScreen->onAccessibilityStructuredAnnouncement(
-        [this](const std::string& context, const std::string& position,
-               const std::string& summary, bool forceRepeat, bool forceContext) {
-            m_accessibility.announceStructuredFocus(context, position, summary,
-                                                    forceRepeat, forceContext);
-        });
     m_autoThemeScreen->onChanged([this](const AutoThemeScreen::State& st) {
         static const char* const kModes[] = {"off", "manual", "geo", "random", "schedule"};
         m_config.autoThemeMode = kModes[std::clamp(st.mode, 0, 4)];
@@ -2294,18 +2264,6 @@ void WiiUMenuApp::createAutoThemeScreen() {
         evaluateAutoTheme(true);
         refreshAutoThemeSummary();
         pushGeoDisplayToScreen();
-    });
-    m_autoThemeScreen->onClosed([this]() {
-        queueConfigSave();
-        DebugLog::log("[config] save queued");
-        // Return to the Theme Shop it was opened from.
-        if (m_themeShop && m_themeShop->isActive()) {
-            m_navigator.navigate(switchu::navigation::Route::ThemeShop);
-            m_themeShop->rebuildCurrentTab();
-            focusManager().setFocus(m_themeShop.get());
-        } else {
-            m_navigator.routeDidClose(switchu::navigation::Route::AutoTheme);
-        }
     });
 }
 
@@ -2343,6 +2301,11 @@ void WiiUMenuApp::openAutoThemeSettings() {
         : std::string();
 
     m_autoThemeScreen->setTheme(&m_theme);
+    m_autoThemeScreen->setCanvasSize(m_homeLayout.logicalW(), m_homeLayout.logicalH());
+    m_autoThemeScreen->setInstantCursorMotion(m_config.cursorMotionMode == 1);
+    m_autoThemeScreen->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
+    m_autoThemeScreen->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints,
+                                                         m_config.accessibilitySpeakPosition);
     m_autoThemeScreen->configure(st, std::move(presets));
     pushGeoDisplayToScreen(); // fill in computed sunrise/sunset
 
@@ -2594,6 +2557,14 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
     m_themeShop->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints,
                                                    m_config.accessibilitySpeakPosition);
+    m_themeShop->onTextEntryRequest([this](const std::string& title, const std::string& guide, const std::string& initial,
+                                           int maxLength, TabbedOverlayScreen::TextEntryAcceptCb onAccept) {
+        requestTextEntry(title, guide, initial, maxLength, false, std::move(onAccept));
+    });
+    m_themeShop->onSearchElsewhere([this](const std::string& query) {
+        openSettings();
+        m_settings->search(query);
+    });
     m_themeShop->onSearchRequest([this](const std::string& current) {
         requestTextEntry(nxui::I18n::instance().tr("hint.search", "Search"),
             nxui::I18n::instance().tr("themeshop.search.guide", "Search themes"),
@@ -2624,6 +2595,7 @@ void WiiUMenuApp::createThemeShop() {
         syncThemeTones();
     });
     m_themeShop->onAutoThemeOpen([this]() { openAutoThemeSettings(); });
+    m_themeShop->onThemeEdit([this](const std::string& presetId) { openThemeEditor(presetId); });
     m_themeShop->onShowPageArrowsChange([this](bool enabled) {
         if (m_config.showPageArrows == enabled)
             return;
@@ -3629,7 +3601,8 @@ std::vector<ThemeShopScreen::ThemeShopEntry> WiiUMenuApp::buildThemeShopEntries(
         entry.name = preset.name;
         entry.author = preset.author;
         entry.version = preset.version;
-        entry.source = sourceLabel(preset.source);
+        entry.source = preset.own ? nxui::I18n::instance().tr("themeshop.source.custom", "Custom") : sourceLabel(preset.source);
+        entry.own = preset.own;
         if (preset.soundPreset.rfind("package:", 0) == 0)
             entry.soundPreset = "Bundled";
         else if (preset.soundPreset == "wiiu")
@@ -4116,7 +4089,8 @@ void WiiUMenuApp::activateThemePreset(ThemePreset* preset, bool applyBundledSoun
             m_config.soundPreset = preset->soundPreset;
             changeSoundPreset(preset->soundPreset);
         } else if (m_config.themeMusicAddToPlaylist) {
-            const std::string base = resolveThemeSoundBase(preset->installPath);
+            const ThemePreset* sounds = findPresetPtr(preset->soundPreset); // another theme's, maybe
+            const std::string base = resolveThemeSoundBase((sounds ? sounds : preset)->installPath);
             const std::string musicDir = base.empty() ? std::string() : (base + "/music");
             std::string album = "theme";
             if (!preset->installPath.empty()) {
@@ -4611,40 +4585,14 @@ void WiiUMenuApp::applyThemeResources(const ThemePreset& preset) {
 
     if (m_background) {
         DebugLog::log("[theme-apply] background config start: preset=%s", presetRef.c_str());
-        WaraWaraBackground::Config backgroundConfig;
-        backgroundConfig.layout = toBackgroundLayout(preset.background.layout);
-        backgroundConfig.shapeSet = toBackgroundShapeSet(preset.background.shapeSet);
-        backgroundConfig.symmetry = toBackgroundSymmetry(preset.background.symmetry);
-        backgroundConfig.shapeCount = std::max(1, preset.background.shapeCount);
-        backgroundConfig.gridColumns = preset.background.gridColumns;
-        backgroundConfig.gridRows = preset.background.gridRows;
-        backgroundConfig.spacingX = preset.background.spacingX;
-        backgroundConfig.spacingY = preset.background.spacingY;
-        backgroundConfig.sizeMin = preset.background.sizeMin;
-        backgroundConfig.sizeMax = preset.background.sizeMax;
-        backgroundConfig.speedMin = preset.background.speedMin;
-        backgroundConfig.speedMax = preset.background.speedMax;
-        backgroundConfig.wobble = preset.background.wobble;
-        backgroundConfig.opacity = preset.background.opacity;
-        backgroundConfig.rotationSpeed = preset.background.rotationSpeed;
-        backgroundConfig.fixedOrientation = preset.background.fixedOrientation;
-        backgroundConfig.orientationDegrees = preset.background.orientationDegrees;
-        backgroundConfig.cornerRoundness = preset.background.cornerRoundness;
-        backgroundConfig.twinkle = preset.background.twinkle;
-        backgroundConfig.twinkleSpeed = preset.background.twinkleSpeed;
-        backgroundConfig.glow = preset.background.glow;
-        backgroundConfig.imageOpacity = preset.background.imageOpacity;
+        WaraWaraBackground::Config backgroundConfig = themeBackdropConfig(preset.background);
         // Portrait fills the tall canvas; landscape keeps the preset fit mode.
-        backgroundConfig.imageCover = m_homeLayout.isPortrait()
-            ? true
-            : preset.background.imageCover;
-        backgroundConfig.imageFocusX = preset.background.imageFocusX;
+        if (m_homeLayout.isPortrait())
+            backgroundConfig.imageCover = true;
         // Landscape wallpaper on Flip-Grip: slight upper bias. Dedicated portrait
         // art keeps the author focus (default center).
         if (m_homeLayout.isPortrait() && !preferPortraitWallpaper)
             backgroundConfig.imageFocusY = 0.42f;
-        else
-            backgroundConfig.imageFocusY = preset.background.imageFocusY;
         m_background->setConfig(backgroundConfig);
         m_background->setRect(m_homeLayout.isPortrait()
             ? m_homeLayout.contentCanvas()
@@ -4932,6 +4880,8 @@ void WiiUMenuApp::applyTheme() {
         m_settings->setTheme(&m_theme);
     if (m_themeShop)
         m_themeShop->setTheme(&m_theme);
+    if (auto* over = overThemeShop())
+        over->setTheme(&m_theme);
     if (m_gameOptions)
         m_gameOptions->setTheme(&m_theme);
     if (m_steamGridDbPicker)
@@ -5008,7 +4958,8 @@ void WiiUMenuApp::deletePreset(const std::string& presetId) {
     std::string activeId = activePreset ? (activePreset->id.empty() ? activePreset->name : activePreset->id)
                                         : m_activePresetName;
     std::string idToDelete = preset->id.empty() ? preset->name : preset->id;
-    std::string nameToDelete = preset->name;
+    // (another may have the same name)
+    const auto isIt = [idToDelete](const ThemePreset& p) { return (p.id.empty() ? p.name : p.id) == idToDelete; };
     std::string installPath = preset->installPath;
     std::string soundPreset = preset->soundPreset;
     ThemePresetSource source = preset->source;
@@ -5016,17 +4967,18 @@ void WiiUMenuApp::deletePreset(const std::string& presetId) {
 
     m_allPresets.erase(
         std::remove_if(m_allPresets.begin(), m_allPresets.end(),
-            [&](const ThemePreset& p) { return p.id == idToDelete || p.name == nameToDelete; }),
+            isIt),
         m_allPresets.end());
 
     auto userPresets = ThemePreset::loadUserPresets();
     userPresets.erase(
         std::remove_if(userPresets.begin(), userPresets.end(),
-            [&](const ThemePreset& p) { return p.id == idToDelete || p.name == nameToDelete; }),
+            isIt),
         userPresets.end());
     ThemePreset::saveUserPresets(userPresets);
 
-    if (!soundPreset.empty() && m_config.soundPreset == soundPreset) {
+    // Only the sounds it has itself: the shared ones and another theme's stay.
+    if (soundPreset == idToDelete && m_config.soundPreset == soundPreset) {
         m_config.soundPreset = "wiiu";
         changeSoundPreset(m_config.soundPreset);
     }
@@ -5455,4 +5407,173 @@ void WiiUMenuApp::startRebootToHekate() {
 #else
     app().requestExit();
 #endif
+}
+
+// ---- The player's own themes ----
+
+void WiiUMenuApp::openThemeEditor(const std::string& presetId) {
+    const auto tr = [](const char* key, const char* english) { return nxui::I18n::instance().tr(key, english); };
+    const ThemePreset* from = findPresetPtr(presetId.empty() ? m_activePresetName : presetId);
+    if (!from || m_ownThemeSaveFuture.valid()) return;
+    if (!m_themeEditor) {
+        m_themeEditor = std::make_shared<ThemeEditorScreen>();
+        addOverThemeShop(m_themeEditor, switchu::navigation::Route::ThemeEditor, [this, tr]() {
+            const std::string made = std::exchange(m_offerTheme, {});
+            const ThemePreset* theme = made.empty() ? nullptr : findPresetPtr(made);
+            if (!theme || m_navigator.route() != switchu::navigation::Route::ThemeShop) return;
+            m_dialogReturnFocus = m_themeShop.get();
+            m_dialog->show(theme->name, tr("themeedit.apply_desc", "It is saved with your themes. Apply it now?"),
+                {{tr("themeedit.not_now", "Not now"), {}, true},
+                 {tr("themeshop.installed.apply", "Apply Theme"),
+                  [this, made]() { activateThemePreset(findPresetPtr(made), true); }, true}}, 1, {});
+            focusManager().setFocus(m_dialog.get());
+            m_audio.playSfx(Sfx::ModalShow);
+        });
+    }
+
+    // Where it starts: one of the player's is changed; of any other, a copy.
+    ThemePreset theme = *from;
+    const auto whole = [this, from](std::string& path) {
+        if (path.empty()) return;
+        path = resolveThemeAssetPath(*from, path);
+        if (!pathExists(path)) path.clear();
+    };
+    whole(theme.background.imagePath);
+    whole(theme.background.imagePortraitPath);
+    whole(theme.fonts.regularPath);
+    whole(theme.fonts.smallPath);
+    whole(theme.icons.basePath);
+    if (theme.colors.cursorH < 0.f) { // it had none of its own: the accent's
+        theme.colors.cursorH = theme.colors.accentH;
+        theme.colors.cursorS = theme.colors.accentS;
+        theme.colors.cursorL = theme.colors.accentL;
+    }
+    if (theme.colors.panelH < 0.f) // the menus' stops following the background's
+        theme.toTheme().panelBase.toHSL(theme.colors.panelH, theme.colors.panelS, theme.colors.panelL);
+    const auto taken = [this](const std::string& name, const std::string& but) {
+        return std::any_of(m_allPresets.begin(), m_allPresets.end(),
+                           [&](const ThemePreset& p) { return p.name == name && p.id != but; });
+    };
+    if (!from->own) {
+        theme.icons.packId = resolvedThemeIconPackId(*from, themeFolderFromPreset(*from));
+        if (switchu::icons::resolvePackIconsDirectory(SD_ASSETS, theme.icons.packId).empty())
+            theme.icons.packId = switchu::icons::makeThemePackId(themeFolderFromPreset(*from));
+        if (switchu::icons::resolvePackIconsDirectory(SD_ASSETS, theme.icons.packId).empty())
+            theme.icons.packId.clear();
+        theme.id.clear();
+        theme.installPath.clear();
+        theme.author.clear();
+        theme.version.clear();
+        theme.name = switchu::own_theme::freeName(tr("themeedit.new_name", "My theme"),
+                                                  [&](const std::string& name) { return taken(name, {}); });
+    }
+
+    std::vector<ThemeEditorScreen::Picture> pictures;
+    std::error_code ec;
+    std::filesystem::create_directories(switchu::own_theme::kPicturesDir, ec);
+    for (std::filesystem::directory_iterator it(switchu::own_theme::kPicturesDir, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string extension = foldText(it->path().extension().string());
+        if (it->is_regular_file(ec) && (extension == ".jpg" || extension == ".jpeg" || extension == ".png"))
+            pictures.push_back({it->path().stem().string(), std::string(switchu::own_theme::kPicturesDir) + "/"
+                                                                + it->path().filename().string(), {}, 0.5f, 0.5f, true});
+    }
+    std::sort(pictures.begin(), pictures.end(), [](const auto& a, const auto& b) { return foldText(a.name) < foldText(b.name); });
+    std::vector<ThemeEditorScreen::Sound> sounds{{"Wii U", "wiiu"}};
+    for (const ThemePreset& preset : m_allPresets) {
+        if (from->own && preset.id == from->id) continue;
+        const ThemeBackgroundConfig& b = preset.background;
+        if (const std::string path = resolveThemeAssetPath(preset, b.imagePath); !path.empty() && pathExists(path)) {
+            std::string portrait = resolveThemeAssetPath(preset, b.imagePortraitPath);
+            if (!pathExists(portrait)) portrait.clear();
+            pictures.push_back({preset.name, path, std::move(portrait), b.imageFocusX, b.imageFocusY, b.imageCover});
+        }
+        if (preset.soundPreset != preset.id) continue; // its own
+        if (const PresetScan scan = scanPreset(preset); scan.hasMusic || scan.hasSounds)
+            sounds.push_back({preset.name, preset.soundPreset});
+    }
+
+    ThemeEditorScreen::Host host;
+    host.gpu = &app().gpu();
+    host.ren = &app().renderer();
+    host.pool = &m_threadPool;
+    host.buttons = &m_fontIcons;
+    host.rename = [this, tr, taken, id = theme.id]() {
+        requestTextEntry(tr("themeedit.name", "Name"), tr("themeedit.name", "Name"), m_themeEditor->name(), 32, false,
+            [this, taken, id](const std::string& typed) {
+                const auto first = typed.find_first_not_of(" \t\r\n");
+                if (first == std::string::npos) return;
+                m_themeEditor->setName(switchu::own_theme::freeName(
+                    typed.substr(first, typed.find_last_not_of(" \t\r\n") - first + 1),
+                    [&](const std::string& name) { return taken(name, id); }));
+            });
+    };
+    host.save = [this](const ThemePreset& made) { saveOwnTheme(made); };
+    host.askLeave = [this, tr]() {
+        m_dialogReturnFocus = m_themeEditor.get();
+        m_dialog->show(tr("themeedit.leave", "Leave without saving?"), tr("themeedit.leave_desc", "What you changed would be lost."),
+            {{tr("themeedit.stay", "Keep editing"), {}, true},
+             {tr("themeedit.drop", "Don't save"), [this]() {
+                  m_dialogReturnFocus = m_themeShop.get();
+                  m_themeEditor->discard();
+                  m_themeEditor->hide();
+              }, true},
+             {tr("button.save", "Save"), [this]() { m_themeEditor->save(); }, true}}, 2, {});
+        focusManager().setFocus(m_dialog.get());
+        m_audio.playSfx(Sfx::ModalShow);
+    };
+
+    m_themeEditor->setTheme(&m_theme);
+    m_themeEditor->setCanvasSize(m_homeLayout.logicalW(), m_homeLayout.logicalH());
+    m_themeEditor->setInstantCursorMotion(m_config.cursorMotionMode == 1);
+    m_themeEditor->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
+    m_themeEditor->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints, m_config.accessibilitySpeakPosition);
+    const bool goesOn = m_themeEditor->prepare(std::move(host), std::move(theme), from->own ? std::string() : from->name,
+                                               std::move(pictures), std::move(sounds));
+    m_audio.playSfx(Sfx::ModalShow);
+    m_navigator.navigate(switchu::navigation::Route::ThemeEditor);
+    m_themeEditor->show();
+    focusManager().setFocus(m_themeEditor.get());
+    if (goesOn)
+        m_themeEditor->requestToast(tr("themeedit.goes_on", "Here is what you had not saved."), 3.f);
+}
+
+void WiiUMenuApp::saveOwnTheme(const ThemePreset& theme) {
+    m_ownThemeSave = std::make_shared<std::pair<ThemePreset, bool>>(theme, false);
+    m_ownThemeSaveFuture = m_threadPool.submit([job = m_ownThemeSave]() {
+        const auto start = std::chrono::steady_clock::now();
+        job->second = switchu::own_theme::save(job->first, kShopThemesDir);
+        if (job->second) switchu::commitSdCard("own theme");
+        DebugLog::log("[theme-editor] save %s: %s in %lld ms", job->second ? "ok" : "FAILED", safeLogPath(job->first.installPath),
+                      static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now() - start).count()));
+    });
+}
+
+void WiiUMenuApp::pollOwnThemeSave() {
+    if (!m_ownThemeSaveFuture.valid() || m_ownThemeSaveFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+        return;
+    m_ownThemeSaveFuture.get();
+    const auto job = std::exchange(m_ownThemeSave, nullptr);
+    m_themeEditor->saved(job->second);
+    if (!job->second) {
+        m_audio.playSfx(Sfx::ToggleOff);
+        return;
+    }
+    const std::string id = job->first.id;
+    const auto known = std::find_if(m_allPresets.begin(), m_allPresets.end(), [&](const ThemePreset& p) { return p.id == id; });
+    const bool sounds = known != m_allPresets.end() && known->soundPreset != job->first.soundPreset;
+    if (known != m_allPresets.end()) *known = std::move(job->first);
+    else m_allPresets.push_back(std::move(job->first));
+    invalidateThemeShopScanCache();
+    if (m_activePresetName == id) {
+        activateThemePreset(findPresetPtr(id), sounds);
+        if (m_themeShop)
+            m_themeShop->requestToast(nxui::I18n::instance().tr("themeedit.saved", "Theme saved"));
+    } else {
+        m_audio.playSfx(Sfx::ConfirmPositive);
+        m_offerTheme = id;
+    }
+    refreshThemeShopState();
+    if (m_themeEditor->isActive()) m_themeEditor->hide();
+    else m_offerTheme.clear();
 }

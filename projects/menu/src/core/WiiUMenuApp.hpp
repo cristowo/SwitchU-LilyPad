@@ -43,6 +43,7 @@
 #include "settings/WidgetEditScreen.hpp"
 #include "settings/LibraryScreen.hpp"
 #include "settings/AutoThemeScreen.hpp"
+#include "settings/ThemeEditorScreen.hpp"
 #include "settings/AchievementsScreen.hpp"
 #include "widgets/SocialScreen.hpp"
 #include "widgets/IconPickerScreen.hpp"
@@ -1041,6 +1042,13 @@ private:
     void createFolderOptions();
     void createAutoThemeScreen();
     void openAutoThemeSettings();
+    // The windows that open over Themes, and go back to it.
+    TabbedOverlayScreen* overThemeShop() const;
+    void addOverThemeShop(const std::shared_ptr<TabbedOverlayScreen>& screen, switchu::navigation::Route route,
+                          std::function<void()> onClosed);
+    void openThemeEditor(const std::string& presetId); // empty: a new one, from the one HOME has
+    void saveOwnTheme(const ThemePreset& theme);
+    void pollOwnThemeSave();
     void refreshAutoThemeSummary();
     void pushGeoDisplayToScreen();
     void createControllerTest();
@@ -1340,6 +1348,10 @@ private:
     std::shared_ptr<HeroCustomizeScreen> m_heroCustomize;
     std::shared_ptr<FolderOptionsScreen> m_folderOptions;
     std::shared_ptr<AutoThemeScreen>   m_autoThemeScreen;
+    std::shared_ptr<ThemeEditorScreen> m_themeEditor;
+    std::shared_ptr<std::pair<ThemePreset, bool>> m_ownThemeSave; // what a worker writes, and if it could
+    std::future<void> m_ownThemeSaveFuture;
+    std::string m_offerTheme; // just made: "apply it?"
     std::shared_ptr<ControllerTestScreen> m_controllerTest;
     std::shared_ptr<ProfileCarouselScreen> m_profileCarousel;
     float m_sleepHoldSec = 0.f;

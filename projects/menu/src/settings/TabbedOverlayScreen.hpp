@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <optional>
 #include <algorithm>
 
 class OverlayDialog;
@@ -88,6 +89,7 @@ public:
         // A widget's.
         Widget,
         Frame,
+        Search,
     };
 
     // When iconFont is set, draws a Material Icon codepoint; else line-art fallback.
@@ -333,13 +335,17 @@ public:
 
     // Customize's tabs, in its order (ThemeShopScreen::buildTabs): the other
     // screens link to them.
-    enum CustomizeTab { kThemeChangeTab = 2, kHomeTab, kCoversTab, kFoldersTab, kArtworkTab, kEffectsTab, kLockTab };
+    enum CustomizeTab { kThemeChangeTab = 2, kHomeTab, kCoversTab, kFoldersTab, kArtworkTab, kEffectsTab, kLockTab, kSearchTab };
     void onOpenCustomize(IntCb cb) { m_openCustomizeCb = std::move(cb); }
     // The row left where an option was: opens its new place.
     SettingItem movedRow(std::string label, CustomizeTab tab);
     bool dropdownOpen() const { return m_dropdownOpen || m_dropdownClosing; }
     void openPalette(ColorPalette::Request request);
     const ColorPalette& palette() const { return m_palette; }
+    // Settings and Customize have a Search tab, first in the rail; X opens it anywhere.
+    bool canSearch() const { return m_searchTab >= 0; }
+    void search(const std::string& query);
+    void onSearchElsewhere(StringCb cb) { m_searchElsewhereCb = std::move(cb); } // in the other of the two
     bool hasSections() const { return shoulderCyclesTopTabs() && topRailSlotCount() > 1; } // L and R go through them
 
 protected:
@@ -359,6 +365,8 @@ protected:
     virtual bool handleCustomTouch(nxui::Input&, const nxui::Rect&, const nxui::Rect&, const nxui::Rect&) { return false; }
     virtual float overlayHeaderHeight() const { return 0.f; }
     virtual float overlayTabWidth() const { return kTabWidth; }
+    virtual float overlaySideWidth() const { return 0.f; } // kept free at the right of the rows (not upright)
+    virtual bool mayClose() { return true; } // B, or a touch outside; false: it asks first
     virtual void drawOverlayHeader(nxui::Renderer&, const nxui::Rect&, float) {}
 
     // Optional nested row under a tab (e.g. Theme Shop "Shop" under Themes/Icons).
@@ -405,6 +413,15 @@ protected:
         return topRailSlotTitle(topRailFocusIndex());
     }
     virtual void activateTopRailSlot(int slot);
+    virtual int railSlotTab(int slot) const { return slot; } // the tab that it opens
+
+    struct SearchPlace { int slot = 0, item = -1; std::string label; }; // item: of its tab; -1, the tab itself
+    int m_searchTab = -1;        // its index in m_tabs; -1: this screen has none
+    bool m_searchStale = false;  // what it found may be out of date
+    std::string m_query;
+    std::optional<SearchPlace> m_searchGo; // chosen: on the next update
+    Tab searchTab(); // made of the others, as they are now
+    virtual void addSearchLinks(Tab& tab) { (void)tab; }
     float tabRailContentHeight() const;
 
     void onRender(nxui::Renderer& ren) override;
@@ -414,6 +431,10 @@ protected:
 
 protected:
     void setupActions();
+    void askSearch();
+    void updateSearch();
+    void goToFound(const SearchPlace& place);
+    int focusableBefore(int raw) const; // of the shown tab: the m_contentIdx of that row
     void onPressB();
     void onPressA();
     void onPressX();
@@ -593,6 +614,8 @@ protected:
     float m_contentStaggerT = kContentStaggerDone;
 
     IntCb m_openCustomizeCb;
+    StringCb m_searchElsewhereCb;
+    bool m_searchShown = false;  // asked for: on the next update
     ColorPalette m_palette;
     bool m_dropdownOpen = false;
     bool m_dropdownClosing = false;

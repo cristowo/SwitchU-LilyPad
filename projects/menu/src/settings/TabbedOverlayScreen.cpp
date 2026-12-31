@@ -311,6 +311,7 @@ std::uint32_t TabbedOverlayScreen::tabGlyphCodepoint(TabGlyph glyph) {
     case TabGlyph::Medals:        return 0xEA3F; // military_tech
     case TabGlyph::Widget:        return 0xE1BD; // widgets
     case TabGlyph::Frame:         return 0xE3D9; // filter_frames
+    case TabGlyph::Search:        return 0xE8B6; // search
     case TabGlyph::None:          return 0;
     default:                      return static_cast<std::uint32_t>(glyph);
     }
@@ -846,8 +847,13 @@ void TabbedOverlayScreen::show() {
     m_showing   = true;
     m_animT     = 0.f;
     m_focusArea  = FocusArea::Tabs;
-    if (!m_keepsTab) {
-        m_tabIndex = 0;
+    // It doesn't open on Search, nor with what was looked for the last time.
+    if (!m_query.empty()) m_searchStale = true;
+    m_query.clear();
+    m_searchShown = false;
+    m_searchGo.reset();
+    if (!m_keepsTab || (canSearch() && m_tabIndex == m_searchTab)) {
+        m_tabIndex = m_searchTab == 0 ? 1 : 0;
         m_tabScrollY = 0.f;
         m_tabScrollTarget = 0.f;
     }

@@ -563,32 +563,33 @@ void WaraWaraBackground::renderShapes(nxui::Renderer& ren, float opacityMul) {
     m_opacity = prev;
 }
 
-void WaraWaraBackground::renderShifted(nxui::Renderer& ren, float dy, float opacityMul,
-                                       float scale) {
+void WaraWaraBackground::renderInto(nxui::Renderer& ren, const nxui::Rect& to, float opacityMul) {
     const nxui::Rect savedRect = m_rect;
-    const float prev = m_opacity;
-    const float s = std::max(0.01f, scale);
-    const float cx = savedRect.x + savedRect.width * 0.5f;
-    const float cy = savedRect.y + savedRect.height * 0.5f;
+    const float prev = m_opacity, wind = m_config.wobble;
+    const float s = to.width / std::max(1.f, savedRect.width);
+    const auto shapes = m_shapes;
+    const auto ripples = m_ripples;
 
     m_opacity = prev * std::clamp(opacityMul, 0.f, 1.f);
-    // Scale around screen center, then apply curtain dy.
-    m_rect.x = cx + (savedRect.x - cx) * s;
-    m_rect.y = cy + (savedRect.y - cy) * s + dy;
-    m_rect.width = savedRect.width * s;
-    m_rect.height = savedRect.height * s;
-
-    std::vector<nxui::Vec2> savedPos;
-    std::vector<float> savedSize;
-    savedPos.reserve(m_shapes.size());
-    savedSize.reserve(m_shapes.size());
+    m_rect = to;
+    const auto place = [&](nxui::Vec2& p) {
+        p = {to.x + (p.x - savedRect.x) * s, to.y + (p.y - savedRect.y) * s};
+    };
+    const bool snow = m_config.layout == Layout::Snowfall; // its places are from the middle
     for (auto& sh : m_shapes) {
-        savedPos.push_back(sh.pos);
-        savedSize.push_back(sh.size);
-        sh.pos.x = cx + (sh.pos.x - cx) * s;
-        sh.pos.y = cy + (sh.pos.y - cy) * s + dy;
+        if (snow) {
+            sh.pos = {sh.pos.x * s, sh.pos.y * s};
+            sh.target = {sh.target.x * s, sh.target.y * s};
+        } else {
+            place(sh.pos);
+        }
         sh.size *= s;
     }
+    for (auto& r : m_ripples) {
+        place(r.pos);
+        r.size *= s;
+    }
+    if (snow) m_config.wobble *= s;
 
     // Gradient must honor opacity — an opaque wash over HOME looked muddy green-grey.
     ren.drawGradientRect(m_rect,
@@ -599,16 +600,13 @@ void WaraWaraBackground::renderShifted(nxui::Renderer& ren, float dy, float opac
                         backgroundImageRect(),
                         nxui::Color::white().withAlpha(m_config.imageOpacity * m_opacity));
     }
-    if (!m_liteSuppressed) {
-        for (const auto& sh : m_shapes)
-            drawShapeWithSymmetry(ren, sh);
-    }
+    if (!m_liteSuppressed)
+        drawEffects(ren);
     ren.flush();
 
-    for (size_t i = 0; i < m_shapes.size(); ++i) {
-        m_shapes[i].pos = savedPos[i];
-        m_shapes[i].size = savedSize[i];
-    }
+    m_shapes = shapes;
+    m_ripples = ripples;
+    m_config.wobble = wind;
     m_opacity = prev;
     m_rect = savedRect;
 }

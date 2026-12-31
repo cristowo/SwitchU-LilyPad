@@ -997,32 +997,32 @@ int ThemeShopScreen::shelfEntriesPerPage() const {
 }
 
 int ThemeShopScreen::topRailSlotCount() const {
-    // Portrait peers + landscape L/R: Themes, Theme Shop, Icons, Icon Shop, …
+    // Search, Themes, Theme Shop, Icons, Icon Shop, …
     return std::max(1, (int)m_tabs.size()) + 2;
 }
 
-// The shops go after Themes and after Icons; the rest are the tabs in order.
-static int railSlotTab(int slot) { return slot < 4 ? slot / 2 : slot - 2; }
+// Search first; the shops go after Themes and after Icons; the rest are the tabs in order.
+int ThemeShopScreen::railSlotTab(int slot) const { return slot == 0 ? kSearchTab : slot < 5 ? (slot - 1) / 2 : slot - 3; }
 
 TabbedOverlayScreen::TabGlyph ThemeShopScreen::topRailSlotGlyph(int slot) const {
-    if (slot == 1) return TabGlyph::ThemeShop;
-    if (slot == 3) return TabGlyph::IconShop;
+    if (slot == 2) return TabGlyph::ThemeShop;
+    if (slot == 4) return TabGlyph::IconShop;
     const std::size_t tab = static_cast<std::size_t>(railSlotTab(slot));
     return tab < m_tabs.size() ? m_tabs[tab].glyph : TabGlyph::None;
 }
 
 std::string ThemeShopScreen::topRailSlotTitle(int slot) const {
     auto& i18n = nxui::I18n::instance();
-    if (slot == 1) return i18n.tr("themeshop.themes.shop_item", "Theme Shop");
-    if (slot == 3) return i18n.tr("themeshop.icons.shop_item", "Icon Shop");
+    if (slot == 2) return i18n.tr("themeshop.themes.shop_item", "Theme Shop");
+    if (slot == 4) return i18n.tr("themeshop.icons.shop_item", "Icon Shop");
     const std::size_t tab = static_cast<std::size_t>(railSlotTab(slot));
     return tab < m_tabs.size() ? m_tabs[tab].name : std::string{};
 }
 
 std::string ThemeShopScreen::railGroupTitle(int slot) const {
     auto& i18n = nxui::I18n::instance();
-    if (slot == 0) return i18n.tr("palette.style", "Style");
-    if (slot < 4) return {};
+    if (slot == 1) return i18n.tr("palette.style", "Style");
+    if (slot < 5) return {};
     switch (railSlotTab(slot)) {
         case kHomeTab: return "HOME";
         case kEffectsTab: return i18n.tr("settings.bluetooth.general", "General");
@@ -1039,19 +1039,7 @@ void ThemeShopScreen::activateTopRailSlot(int slot) {
     // through to plain tab indices — that skips Theme Shop / Icon Shop.
     if (slot < 0 || slot >= topRailSlotCount())
         return;
-    int tabIndex = 0;
-    bool shopBranch = false;
-    if (slot <= 1) {
-        tabIndex = 0;
-        shopBranch = (slot == 1);
-    } else if (slot <= 3) {
-        tabIndex = 1;
-        shopBranch = (slot == 3);
-    } else {
-        tabIndex = slot - 2;
-        shopBranch = false;
-    }
-    focusRailSlot(tabIndex, shopBranch);
+    focusRailSlot(railSlotTab(slot), slot == 2 || slot == 4);
 }
 
 void ThemeShopScreen::focusRailSlot(int tabIndex, bool shopBranch) {
@@ -1087,40 +1075,27 @@ void ThemeShopScreen::focusRailSlot(int tabIndex, bool shopBranch) {
 }
 
 int ThemeShopScreen::currentRailFocusIndex() const {
-    // Visual order: Themes, Theme Shop, Icons, Icon Shop, Sounds, Interface, Lock…
     // Shelf mode counts even when focus is in content so L/R steps from the shop
     // you are viewing (not back onto the same shop again).
     const bool onShop = (m_shopBranchFocused
         || (showsShelfBranch() && activeShelfMode() == ShelfMode::Shop));
+    if (m_tabIndex == kSearchTab)
+        return 0;
     if (m_tabIndex <= 0)
-        return onShop ? 1 : 0;
+        return onShop ? 2 : 1;
     if (m_tabIndex == 1)
-        return onShop ? 3 : 2;
+        return onShop ? 4 : 3;
     // After the two shop insets, remaining tabs are plain one-to-one.
-    return m_tabIndex + 2;
+    return m_tabIndex + 3;
 }
 
 bool ThemeShopScreen::stepRailFocus(int delta) {
     if (delta == 0 || m_tabs.empty())
         return false;
-    const int railCount = (int)m_tabs.size() + 2; // + Theme Shop + Icon Shop
     const int next = currentRailFocusIndex() + delta;
-    if (next < 0 || next >= railCount)
+    if (next < 0 || next >= topRailSlotCount())
         return false;
-
-    int tabIndex = 0;
-    bool shopBranch = false;
-    if (next <= 1) {
-        tabIndex = 0;
-        shopBranch = (next == 1);
-    } else if (next <= 3) {
-        tabIndex = 1;
-        shopBranch = (next == 3);
-    } else {
-        tabIndex = next - 2;
-        shopBranch = false;
-    }
-    focusRailSlot(tabIndex, shopBranch);
+    activateTopRailSlot(next);
     return true;
 }
 
@@ -1336,7 +1311,7 @@ int ThemeShopScreen::detailButtonCount() const {
             return 2; // Install / Download + Apply
         return entry->removable ? 3 : 1; // Apply [/ Remove / Edit icons]
     }
-    return entry->removable ? 2 : 1;
+    return entry->removable ? 3 : 2; // Apply [/ Remove] / Edit
 }
 
 void ThemeShopScreen::activateDetailButton(int buttonIndex) {
@@ -1435,6 +1410,9 @@ void ThemeShopScreen::activateDetailButton(int buttonIndex) {
         // Keep the product sheet up until Remove is confirmed in the app dialog.
         if (m_themeShopDeleteCb)
             m_themeShopDeleteCb(themeId);
+    } else if (m_themeEditCb) {
+        closeDetail();
+        m_themeEditCb(themeId);
     }
 }
 
@@ -3838,6 +3816,8 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
         const auto* entry = selectedThemeShopEntry();
         if (entry && entry->removable)
             buttonLabels.push_back(i18n.tr("themeshop.installed.remove", "Remove Theme"));
+        buttonLabels.push_back(entry && entry->own ? i18n.tr("themeedit.edit", "Edit")
+                                                   : i18n.tr("themeedit.copy", "Make it mine"));
     }
 
     auto buttons = detailButtonRects(dialog, (int)buttonLabels.size());

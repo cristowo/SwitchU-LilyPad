@@ -22,7 +22,7 @@ A new music player, a sleep timer, and Spotify with one download instead of thre
 
 **Do you want Spotify?** (optional, needs Premium) **[⬇ Download Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)**, extract it the same way and reboot. Then, **Settings → Music → Sign in to Spotify**. If you already used Spotify here, your session is kept. [More, and what to do if the code doesn't work](https://github.com/cristowo/SwitchU-LilyPad#-add-spotify).
 
-- Tested on 22.5.0 with Atmosphère 1.11.2. If something goes wrong, [this is what to do](https://github.com/cristowo/SwitchU-LilyPad#readme).
+- Tested on 22.5.0 with Atmosphère 1.11.2. If something goes wrong, **[this is what to do](https://github.com/cristowo/SwitchU-LilyPad#-if-something-goes-wrong)**.
 - `LilyPad-icons.zip` has only the icons: copy the `lilypad` folder to `sdmc:/switch/SwitchU/icons/`.
 
 <details>
@@ -50,7 +50,7 @@ Un reproductor nuevo, un temporizador, y Spotify con una sola descarga en vez de
 
 **¿Quieres Spotify?** (opcional, necesita Premium) **[⬇ Descargar Switify-LilyPad.zip](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip)**, extráelo igual y reinicia. Después, **Ajustes → Música → Iniciar sesión en Spotify**. Si ya usabas Spotify aquí, tu sesión se conserva. [Más, y qué hacer si el código no funciona](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md#-añadir-spotify).
 
-- Probado en la 22.5.0 con Atmosphère 1.11.2. Si algo falla, [aquí está qué hacer](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md).
+- Probado en la 22.5.0 con Atmosphère 1.11.2. Si algo falla, **[aquí está qué hacer](https://github.com/cristowo/SwitchU-LilyPad/blob/master/README.es.md#-si-algo-falla)**.
 - `LilyPad-icons.zip` trae solo los iconos: copia la carpeta `lilypad` en `sdmc:/switch/SwitchU/icons/`.
 
 </details>

@@ -13,6 +13,7 @@ enum class Route : std::uint8_t {
     ControllerTest,
     ProfileSelect,
     AutoTheme,
+    ThemeEditor,
     Achievements,
     Social,
     IconPicker,

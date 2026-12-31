@@ -324,7 +324,7 @@ nxui::Rect TabbedOverlayScreen::contentRect(const nxui::Rect& panel) const {
     const float top = panel.y + kInnerPad + headerH;
     const float bottom = panel.bottom() - kInnerPad - footerH;
     return { left, top,
-             panel.right() - kInnerPad - left, std::max(0.f, bottom - top) };
+             panel.right() - kInnerPad - overlaySideWidth() - left, std::max(0.f, bottom - top) };
 }
 
 nxui::Rect TabbedOverlayScreen::footerRect() const {

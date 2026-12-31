@@ -87,6 +87,8 @@ PNG, marcos de foto y tus playlists como vinilos.
 
 - **Una sola paleta de colores** en todos los menús, con *Mis colores*, y la opción de que carátulas, carpetas y marcos sigan el color del tema.
 - **Cinco temas propios**, las charcas: con luna, dorada, con lluvia, verde y nevada. Pueden cambiar solas según la hora.
+- **Haz tu propio tema** a partir de cualquiera: colores, fondo, partículas y sonido, con vista previa en vivo. [Cómo se hace](docs/TEMAS.md).
+- **Un buscador** en Ajustes y en Personalizar: pulsa **X**, escribe "luz" o "caratula" y ve directo a la opción, con o sin tildes.
 - **Copia de seguridad** de tus ajustes, orden, grupos, carpetas, widgets y playlists, en **Ajustes → Sistema**.
 - **Ahorro de batería** a un toque: quita cristal, reflejos y movimiento, y dibuja menos mientras no haces nada.
 - **HOME en vertical** para Flip Grip: [así se ve](screenshots/portrait.jpg).

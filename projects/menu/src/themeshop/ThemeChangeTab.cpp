@@ -14,6 +14,20 @@ ThemeShopScreen::Tab themeshop::tabs::ThemeChangeTab::build(ThemeShopScreen& scr
     t.name = i18n.tr("themeshop.tabs.theme_change", "Theme change");
     t.glyph = ThemeShopScreen::TabGlyph::ThemeChange;
 
+    settings::tabs::addSection(t, i18n.tr("themeedit.section", "Your themes"));
+    {
+        SettingItem it;
+        it.label = i18n.tr("themeedit.create", "Create a theme");
+        it.description = i18n.tr("themeedit.create_desc",
+                                 "From the one you have now: its colors, background, particles and sound.");
+        it.type = ItemType::Action;
+        it.buttonLabel = i18n.tr("button.create", "Create");
+        it.onChange = [&screen](SettingItem&) {
+            if (screen.m_themeEditCb) screen.m_themeEditCb({});
+        };
+        t.items.push_back(std::move(it));
+    }
+
     settings::tabs::addSection(t, i18n.tr("themeshop.options.auto_section", "Automatic theme"));
     {
         SettingItem it;

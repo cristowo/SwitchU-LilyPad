@@ -89,6 +89,8 @@ own PNG, photo frames and your playlists as records.
 
 - **One colour palette** in every menu, with *My colors*, and the option of covers, folders and frames following the theme's colour.
 - **Five themes of our own**, the ponds: moonlit, golden, rainy, green and snowy. They can change by themselves with the time of day.
+- **Make your own theme** from any other: colours, background, particles and sound, with a live preview. [How it is done](docs/THEMES.md).
+- **A search field** in Settings and Customize: press **X**, type "dim" or "cover" and go straight to the option.
 - **A backup** of your settings, order, groups, folders, widgets and playlists, in **Settings → System**.
 - **Battery saver** in one touch: no glass, reflections or movement, and fewer frames while you do nothing.
 - **HOME in portrait** for a Flip Grip: [see it](screenshots/portrait.jpg).

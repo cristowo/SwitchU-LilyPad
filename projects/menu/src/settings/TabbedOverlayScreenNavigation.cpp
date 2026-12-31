@@ -293,7 +293,7 @@ void TabbedOverlayScreen::onPressB() {
         announceCurrentFocus();
         return;
     }
-    hide();
+    if (mayClose()) hide();
 }
 
 void TabbedOverlayScreen::onPressA() {
@@ -307,6 +307,7 @@ void TabbedOverlayScreen::onPressA() {
         return;
 
     if (m_focusArea == FocusArea::Tabs) {
+        if (canSearch() && m_tabIndex == m_searchTab && m_query.empty()) return askSearch();
         if (focusableCount() > 0) {
             m_focusArea = FocusArea::Content;
             m_contentIdx = 0;
@@ -377,7 +378,9 @@ void TabbedOverlayScreen::onPressX() {
         announceCurrentFocus();
         return;
     }
-    if (m_dropdownOpen || m_focusArea != FocusArea::Content)
+    if (m_dropdownOpen) return;
+    if (canSearch()) return askSearch();
+    if (m_focusArea != FocusArea::Content)
         return;
     if (m_tabIndex < 0 || m_tabIndex >= (int)m_tabs.size())
         return;
@@ -1385,7 +1388,7 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
             case TouchTarget::None:
                 if (m_dropdownOpen) {
                     closeDropdown(true);
-                } else if (!panel.contains(input.touchX(), input.touchY())) {
+                } else if (!panel.contains(input.touchX(), input.touchY()) && mayClose()) {
                     hide();
                 }
                 break;
@@ -1406,6 +1409,7 @@ void TabbedOverlayScreen::onContentUpdate(float dt) {
         m_deferredRefresh = false;
         refreshTranslations();
     }
+    if (m_active) updateSearch();
 
     if (m_animating) {
         m_animT += dt / kAnimDuration;

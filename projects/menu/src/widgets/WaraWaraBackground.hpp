@@ -66,6 +66,7 @@ public:
         bool imageCover = true;
         float imageFocusX = 0.5f;
         float imageFocusY = 0.5f;
+        bool operator==(const Config&) const = default;
     };
 
     WaraWaraBackground();
@@ -89,11 +90,9 @@ public:
 
     /// Only the shapes, for drawing them over something else (the lock screen).
     void renderShapes(nxui::Renderer& ren, float opacityMul);
-    /// Full wallpaper stack (gradient + image + shapes) shifted by dy —
-    /// used as the Lock curtain plane so Theme Shop art slides with unlock.
-    /// Optional uniform scale around screen center (Lock Zoom transition).
-    void renderShifted(nxui::Renderer& ren, float dy, float opacityMul = 1.f,
-                       float scale = 1.f);
+    /// All of it (gradient + image + shapes), as it is on its whole rect, in `to` (of the
+    /// same shape): a preview.
+    void renderInto(nxui::Renderer& ren, const nxui::Rect& to, float opacityMul = 1.f);
 
     void regenerate(int count = 50) override;
 

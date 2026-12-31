@@ -1410,6 +1410,7 @@ bool WiiUMenuApp::isCurrentFocusableWidget(nxui::Widget* w) const {
     if (m_gameOptions && m_gameOptions.get() == w) return w->isFocusable();
     if (m_folderOptions && m_folderOptions.get() == w) return w->isFocusable();
     if (m_themeShop && m_themeShop.get() == w) return w->isFocusable();
+    if (w == overThemeShop()) return w->isFocusable();
     if (m_settings && m_settings.get() == w) return w->isFocusable();
     for (const auto& btn : m_sidebar.leftButtons())
         if (btn.get() == w) return w->isFocusable();
@@ -1518,6 +1519,8 @@ void WiiUMenuApp::closeActiveOverlays(bool closeFolders) {
         m_settings->hide();
     if (m_themeShop && m_themeShop->isActive())
         m_themeShop->hide();
+    if (auto* over = overThemeShop())
+        over->hide(); // (the editor keeps what was not saved)
     if (m_gameOptions && m_gameOptions->isActive())
         m_gameOptions->hide();
     if (m_folderOptions && m_folderOptions->isActive())
@@ -1626,6 +1629,8 @@ nxui::Widget* WiiUMenuApp::focusRoot() {
             return m_profileCarousel ? m_profileCarousel.get() : &rootBox();
         case switchu::navigation::Route::AutoTheme:
             return m_autoThemeScreen ? m_autoThemeScreen.get() : &rootBox();
+        case switchu::navigation::Route::ThemeEditor:
+            return m_themeEditor ? m_themeEditor.get() : &rootBox();
         case switchu::navigation::Route::Achievements:
             return m_achievements ? m_achievements.get() : &rootBox();
         case switchu::navigation::Route::Social:
@@ -1646,6 +1651,8 @@ void WiiUMenuApp::toggleAccessibilitySpeech() {
         m_settings->setAccessibilityEnabledState(enabled);
     if (m_themeShop)
         m_themeShop->setAccessibilityVoiceEnabled(enabled);
+    if (auto* over = overThemeShop())
+        over->setAccessibilityVoiceEnabled(enabled); // (they take it as they open)
     if (m_gameOptions)
         m_gameOptions->setAccessibilityVoiceEnabled(enabled);
     if (m_folderOptions)

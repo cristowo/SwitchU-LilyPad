@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <sstream>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <cctype>
 #include <system_error>
@@ -535,6 +536,7 @@ void readThemeColorsFromObject(const nlohmann::json& j, ThemeColorSet& colors) {
                    colors.bgAccH, colors.bgAccS, colors.bgAccL);
     readHslTriplet(j, {"shapes", "shape", "shapeColor", "floatingShapes"},
                    colors.shapeH, colors.shapeS, colors.shapeL);
+    readHslTriplet(j, {"menus"}, colors.panelH, colors.panelS, colors.panelL);
 }
 
 void readThemeColors(const nlohmann::json& j, ThemeColorSet& colors) {
@@ -591,6 +593,7 @@ bool loadThemePresetFromManifest(const std::string& manifestPath,
     readJsonAliases(j, {"name", "title", "displayName", "display_name"}, preset.name);
     readJsonAliases(j, {"author", "creator", "by", "artist", "designer"}, preset.author);
     readJsonAliases(j, {"version", "themeVersion", "theme_version"}, preset.version);
+    readJsonOpt(j, "own", preset.own);
 
     std::string rawId;
     if (readJsonAliases(j, {"id", "slug", "themeId", "theme_id"}, rawId))
@@ -658,6 +661,20 @@ ThemePreset makeLegacyBuiltInPreset(const char* name, nxui::ThemeMode mode) {
 
 } // namespace
 
+// The nearest shade of the menus' colour that the text of that mode can be read on.
+static nxui::Color readablePanel(float h, float s, float l, const nxui::Color& text, bool dark) {
+    const auto light = [](const nxui::Color& c) { // WCAG's relative luminance
+        const auto linear = [](float v) { return v <= 0.03928f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+        return 0.2126f * linear(c.r) + 0.7152f * linear(c.g) + 0.0722f * linear(c.b) + 0.05f;
+    };
+    const float ink = light(text);
+    for (;; l += dark ? -0.02f : 0.02f) {
+        const nxui::Color panel = nxui::Color::fromHSL(h, s, std::clamp(l, 0.f, 1.f), 1.f);
+        const float paper = light(panel);
+        if (std::max(ink, paper) / std::min(ink, paper) >= 3.f || (dark ? l <= 0.f : l >= 1.f)) return panel;
+    }
+}
+
 nxui::Theme ThemePreset::toTheme() const {
     nxui::Theme t = (mode == nxui::ThemeMode::Dark)
                         ? nxui::Theme::dark()
@@ -696,8 +713,58 @@ nxui::Theme ThemePreset::toTheme() const {
         t.pageIndicator = nxui::Color(0.28f, 0.30f, 0.36f, 0.28f);
     }
     t.pageIndicatorActive = t.cursorNormal;
+    if (colors.panelH >= 0.f) {
+        const bool dark = mode == nxui::ThemeMode::Dark;
+        const nxui::Color panel = readablePanel(colors.panelH, colors.panelS, colors.panelL, t.textSecondary, dark);
+        t.panelBase = panel.withAlpha(t.panelBase.a);
+        if (dark) {
+            t.panelBorder = nxui::Color::lerp(panel, nxui::Color(0.72f, 0.76f, 0.84f, 1.f), 0.55f).withAlpha(t.panelBorder.a);
+            t.iconDefault = panel.withAlpha(t.iconDefault.a);
+        }
+    }
 
     return t;
+}
+
+std::string ThemePreset::toJson(const std::string& cover) const {
+    using nlohmann::json;
+    const auto num = [](float v) { return std::round(static_cast<double>(v) * 1e4) / 1e4; };
+    const auto three = [&](float h, float s, float l) { return json::array({num(h), num(s), num(l)}); };
+    constexpr const char* kLayouts[] = {"floating", "grid", "rain", "snowfall"};
+    constexpr const char* kShapes[] = {"mixed", "circle", "triangle", "square", "diamond", "hexagon"};
+    constexpr const char* kSymmetries[] = {"none", "mirrorx", "mirrory", "quad"};
+    const ThemeBackgroundConfig& b = background;
+
+    json back = {{"layout", kLayouts[static_cast<int>(b.layout)]}, {"shape", kShapes[static_cast<int>(b.shapeSet)]},
+                 {"symmetry", kSymmetries[static_cast<int>(b.symmetry)]}, {"count", b.shapeCount},
+                 {"gridColumns", b.gridColumns}, {"gridRows", b.gridRows},
+                 {"spacing", {num(b.spacingX), num(b.spacingY)}}, {"size", {num(b.sizeMin), num(b.sizeMax)}},
+                 {"speed", {num(b.speedMin), num(b.speedMax)}}, {"wobble", num(b.wobble)}, {"opacity", num(b.opacity)},
+                 {"rotationSpeed", num(b.rotationSpeed)}, {"roundness", num(b.cornerRoundness)},
+                 {"twinkle", num(b.twinkle)}, {"twinkleSpeed", num(b.twinkleSpeed)}, {"glow", num(b.glow)}};
+    if (b.fixedOrientation) back["orientation"] = num(b.orientationDegrees);
+    if (!b.imagePath.empty())
+        back["image"] = {{"path", b.imagePath}, {"opacity", num(b.imageOpacity)},
+                         {"fit", b.imageCover ? "cover" : "contain"},
+                         {"focusX", num(b.imageFocusX)}, {"focusY", num(b.imageFocusY)}};
+    if (!b.imagePortraitPath.empty()) back["imagePortrait"] = b.imagePortraitPath;
+
+    const ThemeColorSet& c = colors;
+    json tones = {{"background", three(c.bgH, c.bgS, c.bgL)}, {"backgroundAccent", three(c.bgAccH, c.bgAccS, c.bgAccL)},
+                  {"shapes", three(c.shapeH, c.shapeS, c.shapeL)}, {"accent", three(c.accentH, c.accentS, c.accentL)}};
+    if (c.cursorH >= 0.f) tones["cursor"] = three(c.cursorH, c.cursorS, c.cursorL);
+    if (c.panelH >= 0.f) tones["menus"] = three(c.panelH, c.panelS, c.panelL);
+
+    json out = {{"id", id}, {"name", name}, {"version", version.empty() ? "1.0.0" : version}, {"own", own},
+                {"theme", {{"mode", mode == nxui::ThemeMode::Light ? "light" : "dark"},
+                           {"colors", std::move(tones)}, {"background", std::move(back)}}},
+                {"audio", {{"preset", soundPreset}}}};
+    if (!author.empty()) out["author"] = author;
+    if (!cover.empty()) out["cover"] = cover;
+    if (!fonts.regularPath.empty()) out["fonts"] = {{"regular", fonts.regularPath}, {"small", fonts.smallPath}};
+    if (!icons.basePath.empty()) out["icons"]["path"] = icons.basePath;
+    if (!icons.packId.empty()) out["icons"]["packId"] = icons.packId;
+    return out.dump(2, ' ', false, json::error_handler_t::replace) + "\n";
 }
 
 ThemeColorSet ThemePreset::extractColors(const nxui::Theme& theme) {

@@ -7,6 +7,7 @@
 #include "widgets/AdaptiveIconLoad.hpp"
 
 #include "core/DebugLog.hpp"
+#include "core/HomeOrder.hpp" // foldText
 #include "core/PerfProbe.hpp"
 
 #include <nxui/core/GpuDevice.hpp>
@@ -102,17 +103,10 @@ std::string trimWhitespace(std::string value) {
     return value;
 }
 
-std::string asciiLower(std::string value) {
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-        return (char)std::tolower(ch);
-    });
-    return value;
-}
-
 bool containsInsensitive(const std::string& haystack, const std::string& needleLower) {
     if (needleLower.empty())
         return true;
-    return asciiLower(haystack).find(needleLower) != std::string::npos;
+    return foldText(haystack).find(needleLower) != std::string::npos;
 }
 
 bool matchesSearch(const ThemeShopScreen::ThemeShopEntry& entry, const std::string& needleLower) {
@@ -138,6 +132,7 @@ bool matchesSearch(const ThemeCatalogClient::Entry& entry, const std::string& ne
 ThemeShopScreen::ThemeShopScreen()
     : TabbedOverlayScreen(ScreenMode::ThemeShop) {
     m_keepsTab = true;
+    m_searchTab = kSearchTab;
 }
 
 void ThemeShopScreen::setThreadPool(nxui::ThreadPool* pool) {
@@ -371,7 +366,7 @@ void ThemeShopScreen::stepDetailScreenshot(int delta) {
 }
 
 void ThemeShopScreen::applySearchFilter() {
-    const std::string needleLower = asciiLower(trimWhitespace(m_searchQuery));
+    const std::string needleLower = foldText(trimWhitespace(m_searchQuery));
     const bool newestFirst = m_catalogSortMode == CatalogSortMode::Newest;
 
     m_themeShopEntries.clear();
@@ -451,6 +446,22 @@ void ThemeShopScreen::applySearchFilter() {
         m_communityScrollRow = 0;
     if (m_iconPackEntries.empty())
         m_iconPackScrollRow = 0;
+}
+
+// What was looked for among the settings may be a theme.
+void ThemeShopScreen::addSearchLinks(Tab& tab) {
+    const std::string wanted = foldText(trimWhitespace(m_query));
+    const auto named = [&](const ThemeShopEntry& entry) { return containsInsensitive(entry.name, wanted); };
+    if (std::none_of(m_themeShopEntries.begin(), m_themeShopEntries.end(), named)) return;
+    SettingItem it;
+    it.type = ItemType::Action;
+    it.label = nxui::I18n::instance().tr("themeshop.search.guide", "Search themes");
+    it.buttonLabel = nxui::I18n::instance().tr("hint.search", "Search");
+    it.onChange = [this](SettingItem&) {
+        setSearchQuery(m_query);
+        m_searchGo = SearchPlace{1, -1, {}}; // the installed ones
+    };
+    tab.items.push_back(std::move(it));
 }
 
 bool ThemeShopScreen::promptSearchQuery() {

@@ -18,7 +18,7 @@ inline bool titleLess(const std::string& left, const std::string& right) {
         [](unsigned char a, unsigned char b) { return std::tolower(a) < std::tolower(b); });
 }
 
-// For looking a name up: lower case and without the accents of the Latin languages.
+// For looking a name up: lower case (Latin and Cyrillic) and without the accents of the Latin languages.
 inline std::string foldText(const std::string& text) {
     // U+00C0 to U+00DF and, but for the last, U+00E0 to U+00FF (0xC3, and 0x80 on).
     constexpr char kBase[] = "aaaaaaaceeeeiiiidnoooooxouuuuyps";
@@ -28,6 +28,17 @@ inline std::string foldText(const std::string& text) {
         const auto next = i + 1 < text.size() ? static_cast<unsigned char>(text[i + 1]) : 0;
         if (c == 0xC3 && next >= 0x80 && next <= 0xBF) {
             out += next == 0xBF ? 'y' : kBase[(next - 0x80) % 32];
+            ++i;
+        } else if (c == 0xC5 && ((next & 0xFE) == 0x90 || (next & 0xFE) == 0xB0)) {
+            out += next < 0xA0 ? 'o' : 'u'; // the Hungarian ones
+            ++i;
+        } else if ((c == 0xCC && next >= 0x80) || (c == 0xCD && next >= 0x80 && next < 0xB0)) {
+            ++i; // an accent on its own, over the letter before it
+        } else if ((c == 0xD0 && (next == 0x81 || (next >= 0x90 && next < 0xB0))) || (c == 0xD1 && next == 0x91)) {
+            // U+0410 to U+042F are 32 below their lower case; the two of "yo", as "ye"
+            const int letter = next == 0x81 || c == 0xD1 ? 0x435 : 0x400 + (next & 0x3F) + 32;
+            out += static_cast<char>(0xC0 | (letter >> 6));
+            out += static_cast<char>(0x80 | (letter & 0x3F));
             ++i;
         } else {
             out += c < 0x80 ? static_cast<char>(std::tolower(c)) : text[i];

@@ -52,6 +52,7 @@ public:
         std::string coverPath;
         bool active = false;
         bool removable = false;
+        bool own = false; // made with the editor
         // Colour glyph pack (spectrum badge + custom tint controls in detail).
         bool colourPack = false;
         // Theme ships sidebar/chrome icons (Community/Installed badge).
@@ -184,6 +185,7 @@ public:
     void onIconPackDownloadApply(StringCb cb) { m_iconPackDownloadApplyCb = std::move(cb); }
     void onIconPackDelete(StringCb cb)   { m_iconPackDeleteCb = std::move(cb); }
     // An SD pack's quick editor: which picture each glyph uses (its pack.json).
+    void onThemeEdit(StringCb cb)        { m_themeEditCb = std::move(cb); } // empty: a new one
     void onIconPackEdit(StringCb cb)     { m_iconPackEditCb = std::move(cb); }
     // Catalog icons finished (re)loading; the app rebuilds the pack list.
     void onIconCatalogUpdated(VoidCb cb) { m_iconCatalogUpdatedCb = std::move(cb); }
@@ -337,6 +339,8 @@ protected:
     std::string railGroupTitle(int slot) const override;
     int topRailFocusIndex() const override;
     void activateTopRailSlot(int slot) override;
+    int railSlotTab(int slot) const override;
+    void addSearchLinks(Tab& tab) override;
     int shelfGridCols() const;
     int shelfVisibleRows() const;
     int shelfEntriesPerPage() const;
@@ -579,6 +583,7 @@ private:
     StringCb m_iconPackDownloadCb;
     StringCb m_iconPackDownloadApplyCb;
     StringCb m_iconPackDeleteCb;
+    StringCb m_themeEditCb;
     StringCb m_iconPackEditCb;
     VoidCb m_iconCatalogUpdatedCb;
     StringCb m_themeShopDeleteCb;
