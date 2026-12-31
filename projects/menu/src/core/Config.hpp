@@ -47,9 +47,14 @@ struct HomeLook {
     }
     BoxInside usualInside = BoxInside::Cartridge; // what a box has inside,
     std::map<std::uint64_t, BoxInside> boxInside; // and the games with the other one
-    int rowSize = 100; // %, of a row where all are the same
+    int rowSize = 100;   // %, of the row with flat covers,
+    int shellSize = 100; // and of the one with cartridges, boxes or discs
+    int& sizeOfRow() { return isShell(rowShape) ? shellSize : rowSize; }
+    int sizeOfRow() const { return isShell(rowShape) ? shellSize : rowSize; }
     RowPlace rowPlace = RowPlace::Middle; // where the chosen game is on the row
     bool rowPlayTime = false; // how long it was played, with its name
+    bool rowOpens = false;     // the chosen one grows to the sides, with its wide picture
+    bool rowNoBorders = false; // its flat covers fill their tiles
     bool rowSidesLow = false; // one row: the sides below the focused one, as with the logo
     // One-row view's side buttons (switchu::sidebar::StripRow / StripAlign).
     int homeStripRow = 0;
@@ -65,9 +70,12 @@ struct HomeLook {
     bool iconContrastAdapt = true;
     // Where the game's artwork is the background, and its logo on the row.
     bool steamGridDbShowInGrid = true;
-    bool steamGridDbShowInDynamicLine = true;
+    bool rowBackgrounds = true; // the games' own, behind the row
     bool steamGridDbShowInFolders = true;
     bool steamGridDbShowLogoInDynamicLine = true;
+    LogoPlace logoPlace = LogoPlace::Usual;
+    LogoHeight logoHeight = LogoHeight::Near;
+    int logoSize = 100; // %
     // See switchu::folders::kFolderStyle*. Applies to every folder tile.
     int folderStyle = 0;
     // First-game icon overlay. Ignored by Classic (the mosaic is the cover).

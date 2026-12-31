@@ -99,6 +99,7 @@ public:
             if (fill) zoomFill = z;
             else zoomFit = z;
         }
+        bool operator==(const HeroPresentation&) const = default;
     };
 
     SteamGridDbManager() = default;
@@ -155,6 +156,18 @@ public:
     static void warmBackgroundPresence(const std::vector<std::uint64_t>& titleIds);
     static bool hasGridWide(std::uint64_t titleId);
     static bool hasGridSquare(std::uint64_t titleId);
+    /// A game, or a folder, has one square image: a cover or an icon. Choosing one
+    /// takes the other away (some have both, from before: squareFace() says which).
+    static bool hasSquare(std::uint64_t titleId) { return hasGridSquare(titleId) || hasIcon(titleId); }
+    static ArtworkKind otherSquare(ArtworkKind kind) {
+        return kind == ArtworkKind::GridSquare ? ArtworkKind::Icon
+             : kind == ArtworkKind::Icon ? ArtworkKind::GridSquare : ArtworkKind::None;
+    }
+
+    /// Who writes the titles' choices to the card, instead of the caller.
+    static void setMetadataWorker(std::function<void(std::function<void()>)> worker);
+    /// Writes the ones still waiting.
+    static void flushMetadata();
 
     /// Per-title SteamGridDB search string shared across artwork kinds.
     static std::string savedSearchQuery(std::uint64_t titleId);

@@ -52,12 +52,17 @@ public:
     // Whether that game's logo is on the row, or on its way there.
     bool showsLogo(std::uint64_t titleId) const;
     void setShowLogo(bool show) { m_showLogo = show; }
+    // Where HOME has it, if it is that game's (over the crop of its background).
+    void drawLogoOf(nxui::Renderer& renderer, std::uint64_t titleId, float alpha) const;
     void setPreloadTitles(std::vector<std::uint64_t> titleIds);
     // Pace neighbour hero/logo warm so return soft-land does not dump a burst
     // of 3.6MB SD reads the moment defer expires. 0 = as soon as free.
     void setPreloadMinInterval(float seconds);
     void setPreloadPaused(bool paused);
     bool isArtworkBusy() const;
+    // While HOME is still covered: the asked art is read at once and does not
+    // fade in. Whether it is still on its way.
+    bool settle();
     // Hero + logo from the same title (normal title focus).
     void showTitle(std::uint64_t titleId, bool forceReload = false);
     // Folder override/fallback: hero from one id, logo from another (0 = none).
@@ -120,6 +125,7 @@ private:
                                   const nxui::Vec2& align);
     bool useFullHeroOpacity() const;
     void drawSet(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const;
+    void drawLogo(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const;
     void startPendingDecode(std::uint64_t heroTitleId, std::uint64_t logoTitleId,
                             bool portrait, bool logoOnly = false);
     void beginCrossfade(int nextSet, std::uint64_t titleId);

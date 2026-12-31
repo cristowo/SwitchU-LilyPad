@@ -56,6 +56,12 @@ public:
         m_cartridge = amount; m_turn = turn; m_shell = shell;
         m_shellColor = shellColor(shell, switchu::tones::apply(colorChoice, m_titleId), m_coverColor);
     }
+    // On the row: how open it is, the chosen one, to show its wide picture; and
+    // how much of its frame is gone.
+    void setRowLook(float open, float frameless) { m_open = open; m_frameless = frameless; }
+    // It has a wide picture to open for (the files; the texture comes later).
+    void setOpens(bool opens) { m_opens = opens; }
+    bool opens() const { return m_opens; }
     // The shell of its own, on the row where each game has one, and its colour.
     void setOwnShell(RowShape shell, int color) { m_ownShell = shell; m_ownShellColor = color; }
     RowShape ownShell() const { return m_ownShell; }
@@ -310,10 +316,16 @@ private:
         return nxui::lerpf(10.f, body.width * shellDepth(m_shell), std::clamp(m_cartridge, 0.f, 1.f));
     }
     void drawCaseBackdrop(nxui::Renderer& ren, const nxui::Rect& cover, float radius, float alpha) const;
+    void drawWideLogo(nxui::Renderer& ren, const nxui::Rect& area, float alpha) const;
+    float frame() const { return 8.f * (1.f - m_frameless); } // around the art
+    static constexpr float kArtFade = 0.18f;
 
     std::string m_title;
     float m_cartridge = 0.f;
     float m_turn = 0.f;
+    float m_open = 0.f, m_frameless = 0.f;
+    float m_wideIn = 0.f; // of the wide picture, when it comes after it opened
+    bool m_opens = false;
     RowShape m_shell = RowShape::Square;
     nxui::Color m_shellColor{};
     RowShape m_ownShell = RowShape::Cartridge;

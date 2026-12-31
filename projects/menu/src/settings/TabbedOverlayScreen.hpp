@@ -235,6 +235,7 @@ public:
         bool                     enabled   = true;
         // When true, the row takes no height and is skipped for focus.
         bool                     hidden    = false;
+        int                      group     = -1; // of its tab, that it is seen in (-1: all of them)
         int                      indentLevel = 0;
         float                    floatVal  = 0.f;
         int                      intVal    = 0;
@@ -262,12 +263,23 @@ public:
         std::function<void(SettingItem&)> onChange;
         std::function<void(SettingItem&)> onSecondary;
 
-        // 0 = primary (Select), 1 = secondary (×). Used for controller focus.
+        // More of them, between the pencil and the bin, or after a selector. The row says
+        // what the focused one does (note) instead of its description.
+        struct ExtraButton {
+            std::uint32_t glyph = 0;
+            std::string note;
+            std::function<void(SettingItem&)> press; // it may change glyph, note and on
+            bool on = false; // set to something of its own: drawn in the accent
+            nxui::Rect hit{};
+        };
+        std::vector<ExtraButton> extras;
+
+        // 0 = primary (Select), 1 = secondary (×), 2 and on = extras. Used for controller focus.
         int actionButtonFocus = 0;
         // Set each frame by the overlay when this row owns content focus.
         bool contentFocused = false;
 
-        // Filled by ActionRowWidget for touch hit-testing.
+        // Filled as they are drawn, for touch and the cursor.
         nxui::Rect primaryHit{};
         nxui::Rect secondaryHit{};
 
@@ -308,6 +320,36 @@ public:
             return -1;
         }
 
+        // The focused button of `extras`, or null.
+        ExtraButton* focusedExtra() {
+            const int i = actionButtonFocus - 2;
+            return i >= 0 && i < static_cast<int>(extras.size()) ? &extras[i] : nullptr;
+        }
+        const ExtraButton* focusedExtra() const { return const_cast<SettingItem*>(this)->focusedExtra(); }
+        // The button at the left (-1) or right (1) of the focused one, as they are
+        // drawn: primary, extras, secondary. The same one, at an end.
+        int buttonBeside(int dir) const {
+            const int count = static_cast<int>(extras.size());
+            const int place = actionButtonFocus == 0 ? 0 : actionButtonFocus == 1 ? count + 1 : actionButtonFocus - 1;
+            const int to = std::clamp(place + dir, 0, count + (hasSecondaryAction() ? 1 : 0));
+            return to == 0 ? 0 : to == count + 1 ? 1 : to + 1;
+        }
+        int buttonAt(float x, float y) const {
+            for (std::size_t i = 0; i < extras.size(); ++i)
+                if (extras[i].hit.contains(x, y)) return static_cast<int>(i) + 2;
+            return hasSecondaryAction() && secondaryHit.contains(x, y) ? 1 : 0;
+        }
+        const nxui::Rect& focusedHit() const {
+            if (const auto* extra = focusedExtra()) return extra->hit;
+            return actionButtonFocus == 1 && !isChecks() ? secondaryHit : primaryHit;
+        }
+        // What is said under its name now.
+        const std::string& shownDescription() const {
+            if (!contentFocused || extras.empty()) return description;
+            if (const auto* extra = focusedExtra()) return extra->note;
+            return actionButtonFocus == 1 ? secondaryButtonLabel : description;
+        }
+
         // An action on something that can be there or not: a pencil to choose it and
         // a bin to take it away (dim, without `remove`).
         void pencilAndBin(std::function<void(SettingItem&)> remove);
@@ -323,6 +365,9 @@ public:
                 || type == ItemType::Selector || type == ItemType::Action;
         }
 
+        // Its buttons: gone through with left and right.
+        bool hasButtons() const { return type == ItemType::Action || type == ItemType::Selector; }
+
         bool hasSecondaryAction() const {
             return enabled && onSecondary && !secondaryButtonLabel.empty();
         }
@@ -333,6 +378,15 @@ public:
         TabGlyph                 glyph = TabGlyph::None;
         std::vector<SettingItem> items;
         std::function<void(Tab&, TabbedOverlayScreen&)> onUpdate;
+        // With groups its first row is the bar of them (groupsRow), kept at the top
+        // under a picture so high while the rows of the shown one scroll.
+        int                      group = 0;
+        float                    pictureHeight = 0.f;
+        std::function<void(nxui::Renderer&, const nxui::Rect&, const nxui::Theme&, float opacity)> drawPicture;
+        bool hasGroups() const { return pictureHeight > 0.f; }
+        int groupCount() const { return items.empty() ? 0 : items.front().checkCount(); }
+        bool away(const SettingItem& item) const { return item.group >= 0 && item.group != group; }
+        static SettingItem groupsRow(std::vector<std::string> names);
     };
 
     // Customize's tabs, in its order (ThemeShopScreen::buildTabs): the other
@@ -490,8 +544,19 @@ protected:
     int       m_cachedBlurIterations = -1;
 
     int rawIndexFromFocusable(int focIdx) const;
+    // Of the focused row, to keep the place when its tab is built again.
+    int focusedButton() const;
+    void focusButton(int button);
     int focusableCount() const;
     bool itemFocusable(const SettingItem& item) const;
+    const Tab* groupedTab() const; // the shown one, if it has groups
+    bool onGroups() const;         // whether the focus is on its bar
+    bool chooseGroup(int group);
+    static void syncGroups(Tab& tab) { // the focused one is the shown one
+        tab.items.front().actionButtonFocus = tab.group;
+        tab.items.front().intVal = 1 << tab.group;
+    }
+    void drawGroups(nxui::Renderer& ren, const nxui::Rect& sheet, float opacity);
     bool tabIsTextOnly() const;
     void clampContentIdx();
     float visibilityProgress() const;
@@ -517,6 +582,7 @@ protected:
     static constexpr float kTabRailInset  = 14.f;
     static constexpr float kPanelRadius   = 26.f;
     static constexpr float kInnerPad      = 30.f;
+    static constexpr float kGroupsHeight  = 44.f;
 
     // Staggered reveal of the content rows after a tab switch.
     static constexpr float kRowStaggerDelay = 0.035f;   // between two rows
@@ -529,7 +595,8 @@ protected:
     nxui::Rect tabsRect() const;
     nxui::Rect tabsRect(const nxui::Rect& panel) const;
     nxui::Rect contentRect() const;
-    nxui::Rect contentRect(const nxui::Rect& panel) const;
+    nxui::Rect contentRect(const nxui::Rect& panel) const; // of the rows that scroll
+    nxui::Rect sheetRect(const nxui::Rect& panel) const;   // with what is kept over them
     float      contentTotalHeight() const;
     bool isPortraitCanvas() const {
         return m_canvasH > m_canvasW + 0.5f;
@@ -653,7 +720,7 @@ protected:
     bool m_deferredRefresh = false;
 
     // Touch tracking
-    enum class TouchTarget { None, Tab, Content, Dropdown };
+    enum class TouchTarget { None, Tab, Content, Dropdown, Group };
     TouchTarget m_touchTarget = TouchTarget::None;
     int   m_touchHitIndex = -1;
     bool  m_touchTabBranch = false;

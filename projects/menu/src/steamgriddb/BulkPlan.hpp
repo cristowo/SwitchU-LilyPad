@@ -8,8 +8,8 @@ namespace steamgriddb {
 
 enum class ArtworkKind { None, Hero, Logo, Icon, Poster, GridWide, GridSquare };
 
-// What the player asked for. With both covers of a tile shape, the tiles show
-// the first and the other is there to change to.
+// What the player asked for. With both covers of a wide tile, it shows the first
+// and the other is there to change to; a square one takes the icon only without a cover.
 struct ScrapeKinds {
     bool square = false, icon = false;  // 1x1 and 2x2 tiles
     bool wide = true, heroTile = false; // 2x1 and 4x2 (heroTile: background + logo)
@@ -46,7 +46,7 @@ inline TitlePlan planTitle(const ScrapeKinds& kinds, const TitleArt& has) {
         && (kinds.all || !(has.square || has.icon || has.choseOwnIcon))) {
         plan.squareFace = kinds.square ? ArtworkKind::GridSquare : ArtworkKind::Icon;
         if (kinds.square) want(ArtworkKind::GridSquare, has.square);
-        if (kinds.icon) want(ArtworkKind::Icon, has.icon);
+        if (kinds.icon) want(ArtworkKind::Icon, has.icon || (kinds.square && has.square));
     }
     bool hero = kinds.heroes, logo = kinds.logos;
     if ((kinds.wide || kinds.heroTile) && (kinds.all || !(has.wide || has.choseHeroTile))) {

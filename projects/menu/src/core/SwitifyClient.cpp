@@ -4,6 +4,7 @@
 #include "YtPlaylists.hpp"
 #include "themeshop/ThemeHttp.hpp"
 
+#include <nxui/core/ReadFile.hpp>
 #include <nxui/third_party/stb/stb_image.h>
 #include <nxui/third_party/stb/stb_image_write.h>
 #include <switch.h>
@@ -73,9 +74,8 @@ bool fileExists(const std::string& path) {
 }
 
 std::vector<std::uint8_t> readFile(const std::string& path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file.is_open()) return {};
-    std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(file), {}};
+    std::vector<std::uint8_t> bytes;
+    nxui::readFile(path, bytes);
     if (bytes.size() > kMaxCoverBytes) bytes.clear();
     return bytes;
 }

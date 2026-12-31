@@ -214,6 +214,7 @@ void WiiUMenuApp::flushSaves() {
     }
     if (m_layoutDirty) saveMenuLayout();
     if (m_configSaveWanted || m_layoutSaveWanted || !m_pinTexts.empty()) takeSaves()();
+    SteamGridDbManager::flushMetadata();
 }
 
 void WiiUMenuApp::pauseLocalForSpotify() {
@@ -632,7 +633,9 @@ QuickSettingsOverlay::MusicUiState WiiUMenuApp::spotifyMusicState() {
     } else if (page.state == sw::kBrowseError) {
         m_musicFocusRow = -1;
         const std::string error = page.message.empty()
-            ? i18n.tr("switify.load_failed", "Could not load this page") : page.message;
+            ? i18n.tr("switify.load_failed", "Could not load this page")
+            : youtube && page.message == "refused"
+            ? i18n.tr("ytmusic.refused", "YouTube won't send the sound now. Try later.") : page.message;
         addRow(error, "error:" + generation, {error});
     } else {
         state.focusRow = std::exchange(m_musicFocusRow, -1);

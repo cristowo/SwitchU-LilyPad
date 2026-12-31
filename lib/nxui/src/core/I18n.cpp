@@ -1,3 +1,4 @@
+#include <nxui/core/ReadFile.hpp>
 #include <nxui/core/I18n.hpp>
 #include <switch.h>
 #include <fstream>
@@ -274,11 +275,8 @@ std::string I18n::buildLanguagePath(const std::string& normalizedTag) const {
 
 bool I18n::loadJsonMapFromFile(const std::string& path,
                                std::unordered_map<std::string, std::string>& out) const {
-    std::ifstream f(path);
-    if (!f.is_open()) return false;
-
-    std::string src((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    f.close();
+    std::string src;
+    if (!readFile(path, src)) return false;
 
     out.clear();
     JsonFlatParser parser(src, out);

@@ -761,6 +761,7 @@ float TabbedOverlayScreen::infoDeckHeight(const SettingItem& item) {
 
 float TabbedOverlayScreen::itemHeight(const SettingItem& item, float contentWidth) const {
     if (item.hidden) return 0.f;
+    if (const Tab* tab = groupedTab(); tab && (tab->away(item) || &item == &tab->items.front())) return 0.f;
     if (item.type == ItemType::Section) return kSectionHeight;
     if (item.type == ItemType::InfoDeck) return infoDeckHeight(item);
     if (item.type == ItemType::Loading) {
@@ -1089,7 +1090,7 @@ void TabbedOverlayScreen::rebuildContentItems() {
     // Rows are drawn straight from m_tabs every frame (drawContent), so there
     // is nothing to rebuild: just make sure the visible tab has data coming.
     if (m_tabContent)
-        m_tabContent->setRect(contentRect());
+        m_tabContent->setRect(sheetRect(panelRect()));
     if (usesCustomContentLayout())
         return;
     if (m_tabIndex >= 0 && m_tabIndex < (int)m_tabs.size())
@@ -1108,7 +1109,7 @@ void TabbedOverlayScreen::onRender(nxui::Renderer& ren) {
     m_focusCursor.setOpacity(opacity);
 
     if (m_tabBar) m_tabBar->setRect(tabsRect(p));
-    if (m_tabContent) m_tabContent->setRect(contentRect(p));
+    if (m_tabContent) m_tabContent->setRect(sheetRect(p));
 
     // Another window all over this one hides what is in it.
     const bool covered = std::any_of(m_over.begin(), m_over.end(), [&](const auto& over) {
@@ -1169,7 +1170,7 @@ void TabbedOverlayScreen::syncDebugWireframeRects(const nxui::Rect& panel) {
     if (!m_tabBar || !m_tabContent) return;
 
     nxui::Rect tr = tabsRect(panel);
-    nxui::Rect cr = contentRect(panel);
+    nxui::Rect cr = sheetRect(panel);
 
     m_tabBar->setRect(tr);
     layoutTabChildren(tr);
@@ -1438,14 +1439,50 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
     }
 }
 
+TabbedOverlayScreen::SettingItem TabbedOverlayScreen::Tab::groupsRow(std::vector<std::string> names) {
+    SettingItem row;
+    row.type = ItemType::Toggle;
+    row.checkGlyphs.resize(names.size());
+    row.options = std::move(names);
+    return row;
+}
+
+// The picture, and the bar of the groups under it.
+void TabbedOverlayScreen::drawGroups(nxui::Renderer& ren, const nxui::Rect& sheet, float opacity) {
+    Tab& tab = m_tabs[static_cast<std::size_t>(m_tabIndex)];
+    SettingItem& row = tab.items.front();
+    const nxui::Rect picture{sheet.x + kContentCardInsetX, sheet.y + 16.f,
+                             std::max(0.f, sheet.width - kContentCardInsetX * 2.f), tab.pictureHeight};
+    if (tab.drawPicture) tab.drawPicture(ren, picture, *m_theme, opacity);
+
+    constexpr float kGap = 8.f, kText = 0.8f;
+    const int count = tab.groupCount();
+    const float w = (picture.width - kGap * static_cast<float>(count - 1)) / static_cast<float>(count);
+    row.checkHits.resize(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        const nxui::Rect chip{picture.x + static_cast<float>(i) * (w + kGap), picture.bottom() + 12.f, w, kGroupsHeight};
+        row.checkHits[static_cast<std::size_t>(i)] = chip;
+        const bool on = i == tab.group;
+        ren.drawRoundedRect(chip, on ? m_theme->cursorNormal.withAlpha(0.22f * opacity)
+                                     : m_theme->textSecondary.withAlpha(0.08f * opacity), kGroupsHeight * 0.5f);
+        if (on) ren.drawRoundedRectOutline(chip, m_theme->cursorNormal.withAlpha(0.7f * opacity), kGroupsHeight * 0.5f, 1.5f);
+        const std::string name = settings::widgets::fitTextToWidth(m_smallFont, row.options[static_cast<std::size_t>(i)], kText, w - 24.f);
+        const nxui::Vec2 size = m_smallFont->measure(name) * kText;
+        ren.drawText(name, {chip.center().x - size.x * 0.5f, chip.center().y - size.y * 0.5f}, m_smallFont,
+                     (on ? m_theme->textPrimary : m_theme->textSecondary).withAlpha(opacity), kText);
+    }
+    if (onGroups()) m_focusCursor.moveTo(row.checkHits[static_cast<std::size_t>(tab.group)].expanded(3.f), kGroupsHeight * 0.5f, 0.08f);
+}
+
 void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& panel, float opacity) {
     if (!m_font || !m_smallFont || !m_theme) return;
     if (m_tabIndex < 0 || m_tabIndex >= (int)m_tabs.size()) return;
     if (!m_tabContent) return;
 
     nxui::Rect cr = contentRect(panel);
+    const nxui::Rect sheet = sheetRect(panel);
     auto* contentPanel = static_cast<nxui::GlassBox*>(m_tabContent.get());
-    contentPanel->setRect(cr);
+    contentPanel->setRect(sheet);
     contentPanel->setOpacity(opacity);
     contentPanel->setCornerRadius(26.f);
     contentPanel->setBorderWidth(1.f);
@@ -1485,8 +1522,11 @@ void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& pan
     const nxui::Color div = m_theme->panelBorder.withAlpha(
         (m_theme->mode == nxui::ThemeMode::Dark ? 0.16f : 0.12f));
 
-    ren.pushClipRect(cr);
+    ren.pushClipRect(sheet);
     m_tabContent->render(ren); // content sheet only; rows are drawn below
+    if (groupedTab()) drawGroups(ren, sheet, reveal);
+    ren.popClipRect();
+    ren.pushClipRect(cr);
 
     // CardsNX-style groups: the rows under each section title sit in one box,
     // split by the hairlines below. A run of list rows is one group.
@@ -1560,14 +1600,14 @@ void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& pan
         // highlight so L/R focus on the buttons themselves stays readable.
         const bool multiButton = selected
             && ((items[i].type == ItemType::Action && items[i].hasSecondaryAction())
-                || items[i].isChecks());
+                || items[i].isChecks() || !items[i].extras.empty());
         settings::widgets::drawSettingItem(ren, items[i], itemRect, ctx, rowOpacity,
                                            selected && !multiButton);
 
         // Hairline between list rows (not under decks / sections / last-before-section).
         if (!isListChromeFree(items[i].type)) {
             int next = i + 1;
-            while (next < n && items[next].hidden)
+            while (next < n && itemHeight(items[next], cr.width) <= 0.f)
                 ++next;
             const float w = std::max(0.f, itemRect.width - 16.f);
             const float a = div.a * rowOpacity;
@@ -1576,8 +1616,7 @@ void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& pan
         }
 
         if (selected) {
-            const nxui::Rect& hit = items[i].actionButtonFocus == 1 && !items[i].isChecks()
-                ? items[i].secondaryHit : items[i].primaryHit;
+            const nxui::Rect& hit = items[i].focusedHit();
             if (multiButton && hit.width > 1.f && hit.height > 1.f)
                 m_focusCursor.moveTo(hit.expanded(3.f), 12.f, 0.08f);
             else

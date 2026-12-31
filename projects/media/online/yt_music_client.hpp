@@ -1,5 +1,6 @@
 #pragma once
 #include "../upstream/track.hpp"
+#include "page_text.hpp"
 
 #include <string>
 #include <vector>
@@ -93,11 +94,15 @@ class YtMusicClient {
   // 5. Obtener página completa de artista (Canciones principales, álbumes, singles, vídeos, directo, listas, similares)
   bool getArtistPage(const std::string& artistBrowseId, YtArtistPage& outPage);
 
+  // The last song failed because YouTube takes this connection for a bot's.
+  bool refused() const { return refused_; }
+
  private:
+  bool refused_ = false;
   std::string visitorData_;
   void ensureVisitorData();
 
-  std::string postInnerTube(const std::string& endpoint, const std::string& jsonBody,
+  page::Text postInnerTube(const std::string& endpoint, const std::string& jsonBody,
                            const std::string& baseHost = "https://music.youtube.com",
                            const std::string& userAgentOverride = "",
                            bool sendOrigin = true);

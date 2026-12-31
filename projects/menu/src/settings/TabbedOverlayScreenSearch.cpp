@@ -76,6 +76,10 @@ TabbedOverlayScreen::Tab TabbedOverlayScreen::searchTab() {
             const SettingItem& item = items[static_cast<std::size_t>(i)];
             if (item.type == ItemType::Section) section = item.label;
             if (item.hidden || item.type == ItemType::Section || item.type == ItemType::Loading) continue;
+            if (m_tabs[static_cast<std::size_t>(index)].hasGroups()) {
+                if (i == 0) continue; // the bar of its groups
+                section = item.group >= 0 ? items.front().options[static_cast<std::size_t>(item.group)] : std::string();
+            }
             const std::string where = section.empty() || section == name ? name : name + " › " + section;
             if (item.type == ItemType::InfoDeck) {
                 for (const auto& entry : item.deckEntries)
@@ -163,6 +167,8 @@ void TabbedOverlayScreen::goToFound(const SearchPlace& place) {
     if (raw >= static_cast<int>(items.size()) || !isIt(items[static_cast<std::size_t>(raw)]))
         raw = static_cast<int>(std::find_if(items.begin(), items.end(), isIt) - items.begin());
     if (raw >= static_cast<int>(items.size()) || focusableCount() == 0) return announceCurrentFocus();
+    if (const int group = items[static_cast<std::size_t>(raw)].group; group >= 0)
+        m_tabs[static_cast<std::size_t>(m_tabIndex)].group = group;
     m_focusArea = FocusArea::Content;
     m_contentIdx = focusableBefore(raw);
     clampContentIdx();

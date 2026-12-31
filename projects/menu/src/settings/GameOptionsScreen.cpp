@@ -21,7 +21,7 @@ using Kind = GameOptionsScreen::ArtworkKind;
 // The covers each shape can show, in the order Y goes through them.
 const std::vector<Kind>& coversOf(int face) {
     static const std::vector<Kind> kCovers[] = {
-        {Kind::SquareCover, Kind::Icon, Kind::None}, {Kind::PosterWide, Kind::Hero}, {Kind::Poster}};
+        {Kind::SquareCover, Kind::None}, {Kind::PosterWide, Kind::Hero}, {Kind::Poster}};
     return kCovers[face];
 }
 
@@ -52,13 +52,12 @@ void GameOptionsScreen::setGame(const GameInfo& info) {
     warmup();
 }
 
-void GameOptionsScreen::refreshArtworkPresence(bool hasHero, bool hasLogo, bool hasIcon,
+void GameOptionsScreen::refreshArtworkPresence(bool hasHero, bool hasLogo,
                                                bool hasPoster, bool hasPosterWide,
                                                bool hasHeroPresentation,
                                                bool hasSquareCover) {
     m_game.hasHeroArt = hasHero;
     m_game.hasLogoArt = hasLogo;
-    m_game.hasIconArt = hasIcon;
     m_game.hasPosterArt = hasPoster;
     m_game.hasPosterWideArt = hasPosterWide;
     m_game.hasHeroPresentation = hasHeroPresentation;
@@ -69,6 +68,7 @@ void GameOptionsScreen::refreshArtworkPresence(bool hasHero, bool hasLogo, bool 
     const int tab = m_tabIndex;
     const int content = m_contentIdx;
     const FocusArea area = m_focusArea;
+    const int button = focusedButton();
     buildTabs();
     if (tab >= 0 && tab < (int)m_tabs.size())
         m_tabIndex = tab;
@@ -77,6 +77,7 @@ void GameOptionsScreen::refreshArtworkPresence(bool hasHero, bool hasLogo, bool 
     const int focusables = focusableCount();
     m_contentIdx = focusables > 0 ? std::clamp(content, 0, focusables - 1) : 0;
     m_focusArea = area;
+    focusButton(button);
 }
 
 GameOptionsScreen::ArtworkKind GameOptionsScreen::faceOf(std::uint64_t titleId, RowShape art) {
@@ -88,6 +89,22 @@ GameOptionsScreen::ArtworkKind GameOptionsScreen::faceOf(std::uint64_t titleId, 
     const auto square = SteamGridDbManager::squareFace(titleId);
     return square == SteamGridDbManager::ArtworkKind::GridSquare ? Kind::SquareCover
          : square == SteamGridDbManager::ArtworkKind::Icon ? Kind::Icon : Kind::None;
+}
+
+GameOptionsScreen::ArtworkKind GameOptionsScreen::squareArtOf(std::uint64_t titleId) {
+    const auto face = faceOf(titleId, RowShape::Square);
+    return face == Kind::Icon || (face == Kind::None && SteamGridDbManager::hasIcon(titleId)
+                                  && !SteamGridDbManager::hasGridSquare(titleId)) ? Kind::Icon : Kind::SquareCover;
+}
+
+GameOptionsScreen::ArtworkKind GameOptionsScreen::squareKind() const {
+    return faceOf(m_game.titleId, RowShape::Square) == Kind::None ? Kind::None : Kind::SquareCover;
+}
+
+TabbedOverlayScreen::SettingItem::ExtraButton GameOptionsScreen::cropButton(
+    bool own, std::function<void(SettingItem&)> press) {
+    return {0xE89F, nxui::I18n::instance().tr("game.steamgriddb.customize_hero_desc", "Crop: zoom and position."), // open_with
+            std::move(press), own};
 }
 
 void GameOptionsScreen::resetPreviewKinds() {
@@ -116,9 +133,9 @@ bool GameOptionsScreen::hasArt(ArtworkKind kind) const {
     switch (kind) {
         case Kind::Hero: return m_game.hasHeroArt;
         case Kind::Logo: return m_game.hasLogoArt;
-        case Kind::Icon: return m_game.hasIconArt;
         case Kind::Poster: return m_game.hasPosterArt;
         case Kind::PosterWide: return m_game.hasPosterWideArt;
+        case Kind::Icon:
         case Kind::SquareCover: return m_game.hasSquareCoverArt;
         case Kind::None: return true;
     }
@@ -257,13 +274,6 @@ void GameOptionsScreen::buildTabs() {
         };
         artwork.items.push_back(std::move(inside));
 
-        SettingItem all;
-        all.type = ItemType::Action;
-        all.label = i18n.tr("palette.apply_all", "Apply to all");
-        all.buttonLabel = i18n.tr("palette.apply", "Apply");
-        all.indentLevel = 3;
-        all.onChange = [this](SettingItem&) { if (m_insideForAllCb) m_insideForAllCb(); };
-        artwork.items.push_back(std::move(all));
         artwork.onUpdate = [this, reset](Tab& tab, TabbedOverlayScreen&) {
             auto& look = tab.items[0];
             look.description = m_game.lookName();
@@ -272,9 +282,16 @@ void GameOptionsScreen::buildTabs() {
                 look.actionButtonFocus = 0;
             }
             tab.items[1].hidden = m_game.ownShellsShown;
-            tab.items[2].hidden = !m_game.isBox();
-            tab.items[2].intVal = m_game.boxInside() == BoxInside::Disc ? 1 : 0;
-            tab.items[3].hidden = tab.items[2].hidden || !m_game.insideDiffers();
+            auto& inside = tab.items[2];
+            inside.hidden = !m_game.isBox();
+            inside.intVal = m_game.boxInside() == BoxInside::Disc ? 1 : 0;
+            if (const bool all = m_game.insideDiffers(); all == inside.extras.empty()) {
+                inside.actionButtonFocus = 0;
+                inside.extras.clear();
+                if (all) // library_add_check: this one, and those behind it
+                    inside.extras.push_back({0xE9B7, nxui::I18n::instance().tr("palette.apply_all", "Apply to all"),
+                                             [this](SettingItem&) { if (m_insideForAllCb) m_insideForAllCb(); }});
+            }
         };
         artwork.onUpdate(artwork, *this);
     }
@@ -301,36 +318,27 @@ void GameOptionsScreen::buildTabs() {
                       "game.steamgriddb.hero_desc",
                       "Behind the menu.",
                       ArtworkKind::Hero, m_game.hasHeroArt);
-    {
-        SettingItem background;
-        background.type = ItemType::Toggle;
-        background.label = i18n.tr("game.steamgriddb.background", "Show on HOME");
-        background.description = i18n.tr("game.steamgriddb.background_desc",
-            "Off: only on its tile.");
-        background.indentLevel = 3; // under the hero's text
-        background.enabled = m_game.hasHeroArt;
-        background.boolVal = SteamGridDbManager::backgroundAllowed(m_game.titleId);
-        background.anim01 = background.boolVal ? 1.f : 0.f;
-        background.onChange = [this](SettingItem& self) {
-            if (m_backgroundCb) m_backgroundCb(self.boolVal);
+    if (m_game.hasHeroArt) {
+        auto& hero = artwork.items.back();
+        const auto show = [behind = hero.description](SettingItem& row, bool on) {
+            auto& tr = nxui::I18n::instance();
+            const std::string hidden = tr.tr("game.steamgriddb.background_off", "Hidden on HOME: only on its tile.");
+            auto& eye = row.extras.front();
+            eye.glyph = on ? 0xE8F4 : 0xE8F5; // visibility, visibility_off
+            eye.note = on ? tr.tr("game.steamgriddb.background_on", "Shown on HOME.") : hidden;
+            row.description = on ? behind : hidden;
         };
-        artwork.items.push_back(std::move(background));
-    }
-    {
-        SettingItem customize;
-        customize.type = ItemType::Action;
-        customize.label = i18n.tr("game.steamgriddb.customize_hero", "Crop");
-        customize.pencilAndBin(!m_game.hasHeroPresentation ? nullptr : std::function<void(SettingItem&)>([this](SettingItem&) {
-            if (m_clearHeroPresentationCb) m_clearHeroPresentationCb();
-        }));
-        customize.description = i18n.tr("game.steamgriddb.customize_hero_desc",
-            "Zoom and position.");
-        customize.indentLevel = 3;
-        customize.enabled = m_game.hasHeroArt;
-        customize.onChange = [this](SettingItem&) {
+        SettingItem::ExtraButton eye;
+        eye.press = [this, show](SettingItem& row) {
+            const bool on = !SteamGridDbManager::backgroundAllowed(m_game.titleId);
+            if (m_backgroundCb) m_backgroundCb(on);
+            show(row, on);
+        };
+        hero.extras.push_back(std::move(eye));
+        hero.extras.push_back(cropButton(m_game.hasHeroPresentation, [this](SettingItem&) {
             if (m_customizeHeroCb) m_customizeHeroCb();
-        };
-        artwork.items.push_back(std::move(customize));
+        }));
+        show(hero, SteamGridDbManager::backgroundAllowed(m_game.titleId));
     }
     addArtworkActions("game.steamgriddb.logo", "Logo",
                       "game.steamgriddb.logo_desc",
@@ -346,13 +354,9 @@ void GameOptionsScreen::buildTabs() {
                       "game.steamgriddb.poster_wide_desc",
                       "2x1 and 4x2.",
                       ArtworkKind::PosterWide, m_game.hasPosterWideArt);
-    addArtworkActions("game.steamgriddb.icon", "Icon",
-                      "game.steamgriddb.icon_desc",
-                      "1x1, 2x2 and 3x3.",
-                      ArtworkKind::Icon, m_game.hasIconArt);
     addArtworkActions("game.steamgriddb.square_cover", "Square",
                       "game.steamgriddb.square_cover_desc",
-                      "1x1, 2x2 and 3x3.",
+                      "1x1, 2x2 and 3x3. Cover or icon.",
                       ArtworkKind::SquareCover, m_game.hasSquareCoverArt);
     m_tabs.push_back(std::move(artwork));
 
@@ -609,7 +613,6 @@ void GameOptionsScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&
     struct CoverText { const char* key; const char* name; };
     const auto nameOf = [&i18n](Kind which) {
         const CoverText text = which == Kind::SquareCover ? CoverText{"game.cover_square", "Square cover"}
-            : which == Kind::Icon ? CoverText{"game.cover_icon", "Icon"}
             : which == Kind::PosterWide ? CoverText{"game.cover_wide", "Wide cover"}
             : which == Kind::Hero ? CoverText{"game.cover_hero", "Background with the logo"}
             : which == Kind::Poster ? CoverText{"game.cover_tall", "Vertical cover"}

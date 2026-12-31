@@ -21,8 +21,7 @@ public:
         std::vector<settings::shells::GroupTick> groups; // HOME's
         // HOME grid span: 0=1x1, 1=2x1, 2=4x2, 3=2x2, 4=2x3 (same as games).
         int tileSizeIndex = 0;
-        bool hasCustomIcon = false;
-        bool hasCustomSquareCover = false;
+        bool hasCustomSquareCover = false; // a cover or an icon
         bool hasCustomPoster = false;
         bool hasCustomPosterWide = false;
         bool hasCustomLogo = false;
@@ -47,7 +46,6 @@ public:
     void onSelectArtwork(ArtCb cb) { m_selectArtworkCb = std::move(cb); }
     void onClearArtwork(ArtCb cb) { m_clearArtworkCb = std::move(cb); }
     void onCustomizeHero(VoidCb cb) { m_customizeHeroCb = std::move(cb); }
-    void onClearHeroPresentation(VoidCb cb) { m_clearHeroPresentationCb = std::move(cb); }
     void onOverrideTitleHeroesChange(BoolCb cb) { m_overrideTitleHeroesCb = std::move(cb); }
     void onLogoFaceChange(BoolCb cb) { m_logoFaceCb = std::move(cb); }
     /// Its own art, for the list; null while it loads. Looked up each frame.
@@ -77,7 +75,6 @@ private:
     ArtCb m_selectArtworkCb;
     ArtCb m_clearArtworkCb;
     VoidCb m_customizeHeroCb;
-    VoidCb m_clearHeroPresentationCb;
     BoolCb m_overrideTitleHeroesCb;
     BoolCb m_logoFaceCb;
     std::function<nxui::Texture*(GameOptionsScreen::ArtworkKind)> m_previewArt;

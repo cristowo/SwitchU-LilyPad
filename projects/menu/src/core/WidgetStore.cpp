@@ -2,6 +2,7 @@
 
 #include "DebugLog.hpp"
 #include "widgets/FolderPalette.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <switchu/sd_commit.hpp>
 #include <switch.h>
 #include <nlohmann/json.hpp>
@@ -50,8 +51,8 @@ bool WidgetStore::load() {
     m_recent = {};
     m_nextId = 1;
 
-    std::ifstream file(kPath);
-    if (!file.is_open()) {
+    auto file = nxui::openText(kPath);
+    if (!file) {
         DebugLog::log("[widgets] no store yet");
         return true;
     }

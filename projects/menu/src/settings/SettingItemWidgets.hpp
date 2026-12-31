@@ -18,6 +18,10 @@ struct SettingWidgetContext {
 // letter by letter on every frame costs milliseconds.
 std::string fitTextToWidth(nxui::Font* font, const std::string& text, float scale, float maxWidth);
 
+// A button's glyph and what it does, centred in `area`; how wide that is.
+float drawGlyphText(nxui::Renderer& ren, const nxui::Rect& area, nxui::Font* glyphFont, const std::string& glyph,
+                    nxui::Font* font, const std::string& text, const nxui::Color& color, float scale, bool draw);
+
 // The face a tile of this size shows: 0 square (icon), 1 wide (hero + logo),
 // 2 tall (poster).
 int tileFace(switchu::widgets::WidgetSize size);

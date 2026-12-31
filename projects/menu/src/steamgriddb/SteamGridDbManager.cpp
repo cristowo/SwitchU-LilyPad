@@ -1,6 +1,7 @@
 #include "SteamGridDbManager.hpp"
 
 #include "ArtworkCache.hpp"
+#include "MetadataStore.hpp"
 #include "core/ChunkedIo.hpp"
 #include "core/DebugLog.hpp"
 #include <cstdlib>
@@ -248,19 +249,15 @@ const nlohmann::json* chooseGame(const nlohmann::json& games, const std::string&
     return outScore >= kMinimumMatchScore ? best : nullptr;
 }
 
+steamgriddb::MetadataStore g_metadata{titleDirectory};
+
+nlohmann::json readMetadata(std::uint64_t titleId) { return g_metadata.read(titleId); }
+
 bool cacheUsesCurrentMatcher(std::uint64_t titleId) {
-    std::ifstream input(titleDirectory(titleId) + "/metadata.json");
-    if (!input.is_open()) return false;
-    try {
-        nlohmann::json metadata;
-        input >> metadata;
-        const bool manuallySelected = metadata.contains("selectedHeroId")
-                                   || metadata.contains("selectedLogoId");
-        return manuallySelected
-            || metadata.value("matcherVersion", 0) == kMatcherVersion;
-    } catch (...) {
-        return false;
-    }
+    const nlohmann::json metadata = readMetadata(titleId);
+    if (metadata.contains("selectedHeroId") || metadata.contains("selectedLogoId")) return true; // chosen by hand
+    const auto version = metadata.find("matcherVersion");
+    return version != metadata.end() && version->is_number_integer() && version->get<int>() == kMatcherVersion;
 }
 
 std::vector<const nlohmann::json*> rankedImages(const nlohmann::json& images,
@@ -295,48 +292,10 @@ std::vector<const nlohmann::json*> rankedImages(const nlohmann::json& images,
     return ranked;
 }
 
-nlohmann::json readMetadata(std::uint64_t titleId) {
-    std::ifstream input(titleDirectory(titleId) + "/metadata.json");
-    if (!input.is_open()) return nlohmann::json::object();
-    try {
-        nlohmann::json metadata;
-        input >> metadata;
-        return metadata.is_object() ? metadata : nlohmann::json::object();
-    } catch (...) {
-        return nlohmann::json::object();
-    }
-}
-
-void invalidatePosterPresence();
-
-void writeMetadata(std::uint64_t titleId, const nlohmann::json& metadata) {
-    if (titleId == 0) return;
-    // hasArtwork() depends on metadata.json (matcher version / manual picks).
-    invalidatePosterPresence();
-    std::error_code ec;
-    std::filesystem::create_directories(titleDirectory(titleId), ec);
-    // Swapped in whole: a cut mid-write lost the player's choices.
-    const std::string path = titleDirectory(titleId) + "/metadata.json";
-    const std::string tmp = path + ".tmp";
-    {
-        std::ofstream output(tmp, std::ios::trunc);
-        output << metadata.dump(2);
-        output.flush();
-        if (!output.good()) {
-            DebugLog::log("[steamgriddb] metadata not written");
-            output.close();
-            std::filesystem::remove(tmp, ec);
-            return;
-        }
-    }
-    std::filesystem::remove(path, ec);
-    std::filesystem::rename(tmp, path, ec);
-}
-
 // hasPoster() runs per title in layout-switch / tile-refresh loops; each call
 // was an SD stat. Remember the answers for the life of the process and drop
-// them whenever this manager adds or removes artwork (the menu is also
-// re-launched on every HOME press, so external edits are picked up there).
+// them, that title's, whenever this manager adds or removes artwork (the menu is
+// also re-launched on every HOME press, so external edits are picked up there).
 // Covers the per-title icon / poster / wide / square checks (one bit each).
 enum PresenceBit : std::uint16_t {
     kPresIcon = 1, kPresPoster = 2, kPresWide = 4, kPresSquare = 8,
@@ -345,7 +304,7 @@ enum PresenceBit : std::uint16_t {
     // stats and a metadata.json parse on these.
     kPresHero = 16, kPresLogo = 32, kPresArtwork = 64,
     // metadata.json "heroPresentation": asked per folder tile in the cover fill
-    // loops, each time an SD open + JSON parse. writeMetadata invalidates.
+    // loops. writeMetadata invalidates.
     kPresHeroPresentation = 128,
     // The player's choices, also in metadata.json (read together: one parse).
     kPresWideHero = 256, kPresSquareIcon = 512, kPresSquareOwn = 1024,
@@ -357,10 +316,30 @@ std::mutex g_posterPresenceMutex;
 std::unordered_map<std::uint64_t, PresenceBits> g_posterPresence;
 std::uint64_t g_posterPresenceGen = 0;
 
+// Every title's, only after deleting folders in bulk: asking for the whole
+// library again froze the menu 0.3 s, and over 1 s with the card busy.
 void invalidatePosterPresence() {
     std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
     g_posterPresence.clear();
     ++g_posterPresenceGen;
+}
+
+void invalidatePosterPresence(std::uint64_t titleId, std::uint16_t bits = 0xFFFF) {
+    std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+    if (const auto it = g_posterPresence.find(titleId); it != g_posterPresence.end())
+        it->second.known &= static_cast<std::uint16_t>(~bits);
+    ++g_posterPresenceGen;
+}
+
+// What metadata.json answers.
+constexpr std::uint16_t kPresChoices = kPresHeroPresentation | kPresWideHero | kPresSquareIcon
+    | kPresSquareOwn | kPresNoBackground;
+
+void writeMetadata(std::uint64_t titleId, nlohmann::json metadata) {
+    if (titleId == 0) return;
+    g_metadata.write(titleId, std::move(metadata));
+    // hasArtwork() depends on it too (matcher version / manual picks).
+    invalidatePosterPresence(titleId, kPresChoices | kPresArtwork);
 }
 
 template <typename Probe>
@@ -393,7 +372,7 @@ bool cachedArtPresent(std::uint64_t titleId, std::uint16_t bit, PathFn pathFn) {
     });
 }
 
-// One metadata.json answer; a miss reads the file once and keeps them all.
+// One metadata.json answer; a miss keeps them all.
 bool metadataFlag(std::uint64_t titleId, std::uint16_t bit) {
     if (titleId == 0) return false;
     std::uint64_t gen = 0;
@@ -404,8 +383,6 @@ bool metadataFlag(std::uint64_t titleId, std::uint16_t bit) {
             return (it->second.value & bit) != 0;
         gen = g_posterPresenceGen;
     }
-    constexpr std::uint16_t kAll = kPresHeroPresentation | kPresWideHero | kPresSquareIcon
-        | kPresSquareOwn | kPresNoBackground;
     std::uint16_t value = 0;
     const nlohmann::json metadata = readMetadata(titleId);
     const auto is = [&metadata](const char* key, const char* text) {
@@ -423,8 +400,8 @@ bool metadataFlag(std::uint64_t titleId, std::uint16_t bit) {
     std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
     if (gen == g_posterPresenceGen) {
         auto& entry = g_posterPresence[titleId];
-        entry.known |= kAll;
-        entry.value = static_cast<std::uint16_t>((entry.value & ~kAll) | value);
+        entry.known |= kPresChoices;
+        entry.value = static_cast<std::uint16_t>((entry.value & ~kPresChoices) | value);
     }
     return (value & bit) != 0;
 }
@@ -439,6 +416,7 @@ void writeMetadataChoice(std::uint64_t titleId, const char* key, const nlohmann:
     writeMetadata(titleId, metadata);
 }
 
+// (its caller forgets what was known of the title, once it is prepared too)
 bool saveBytes(const std::string& path, const std::vector<std::uint8_t>& bytes) {
     if (bytes.empty()) return false;
     const std::string tmp = path + ".tmp";
@@ -451,7 +429,6 @@ bool saveBytes(const std::string& path, const std::vector<std::uint8_t>& bytes) 
     std::filesystem::remove(path, ec);
     ec.clear();
     std::filesystem::rename(tmp, path, ec);
-    invalidatePosterPresence();
     return !ec;
 }
 
@@ -512,11 +489,30 @@ void removePreparedArtwork(SteamGridDbManager::ArtworkKind kind, const std::stri
     steamgriddb::artwork::remove(path, info.prepW, info.prepH);
 }
 
+bool hasKind(SteamGridDbManager::ArtworkKind kind, std::uint64_t titleId) {
+    using Kind = SteamGridDbManager::ArtworkKind;
+    switch (kind) {
+    case Kind::Hero:       return SteamGridDbManager::hasHeroFile(titleId);
+    case Kind::Logo:       return SteamGridDbManager::hasLogoFile(titleId);
+    case Kind::Poster:     return SteamGridDbManager::hasPoster(titleId);
+    case Kind::GridWide:   return SteamGridDbManager::hasGridWide(titleId);
+    case Kind::GridSquare: return SteamGridDbManager::hasGridSquare(titleId);
+    case Kind::Icon:       return SteamGridDbManager::hasIcon(titleId);
+    default:               return false;
+    }
+}
+
 std::string nothingFor(const std::string& query) {
     return nxui::I18n::instance().tr("artwork.no_games", "Nothing found for") + " \"" + query + "\"";
 }
 
 } // namespace
+
+void SteamGridDbManager::setMetadataWorker(std::function<void(std::function<void()>)> worker) {
+    g_metadata.setWorker(std::move(worker));
+}
+
+void SteamGridDbManager::flushMetadata() { g_metadata.flush(); }
 
 SteamGridDbManager::~SteamGridDbManager() {
     cancelAndWait();
@@ -533,8 +529,7 @@ std::vector<std::string> SteamGridDbManager::stylesOf(ArtworkKind kind) {
 }
 
 long long SteamGridDbManager::chosenId(std::uint64_t titleId, ArtworkKind kind) {
-    std::error_code ec;
-    if (!std::filesystem::exists(pathForKind(kind, titleId), ec)) return 0;
+    if (!hasKind(kind, titleId)) return 0;
     const auto metadata = readMetadata(titleId);
     const auto id = metadata.find(kindInfo(kind).idKey);
     return id != metadata.end() && id->is_number_integer() && id->get<long long>() > 0 ? id->get<long long>() : -1;
@@ -693,7 +688,6 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
         const auto info = kindInfo(result.kind);
         const std::string destination = pathForKind(result.kind, result.titleId);
         std::error_code ec;
-        std::filesystem::create_directories(titleDirectory(result.titleId), ec);
         if (onProgress) onProgress(downloading, 0.02f);
         DebugLog::log("[steamgriddb] apply start title=%016llX kind=%d url=%s %dx%d",
                       static_cast<unsigned long long>(result.titleId),
@@ -725,7 +719,10 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
         // Only now: until it is here, the one there was stays.
         if (info.prepareCache)
             removePreparedArtwork(result.kind, destination);
-        if (!saveBytes(destination, bytes))
+        std::filesystem::create_directories(titleDirectory(result.titleId), ec);
+        const bool saved = saveBytes(destination, bytes);
+        invalidatePosterPresence(result.titleId);
+        if (!saved)
             throw std::runtime_error(failed);
         DebugLog::log("[steamgriddb] apply downloaded title=%016llX bytes=%zu",
                       static_cast<unsigned long long>(result.titleId),
@@ -740,7 +737,7 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
             if (onProgress) onProgress(saving, 0.74f);
             if (!prepareArtwork(result.kind, destination)) {
                 std::filesystem::remove(destination, ec); // not an image
-                invalidatePosterPresence();
+                invalidatePosterPresence(result.titleId);
                 throw std::runtime_error(failed);
             }
         }
@@ -762,7 +759,10 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
             metadata["searchQuery"] = browseResult.query;
         metadata[info.flag] = true;
         metadata[info.idKey] = candidate.id;
-        writeMetadata(result.titleId, metadata);
+        writeMetadata(result.titleId, std::move(metadata));
+        invalidatePosterPresence(result.titleId); // prepared since
+        warmPosterPresence({result.titleId}); // asked here, not on the UI thread
+        warmBackgroundPresence({result.titleId});
         result.success = true;
         result.message = i18n.tr("artwork.applied", "Image applied.");
         if (onProgress) onProgress(result.message, 1.f);
@@ -1117,14 +1117,8 @@ bool SteamGridDbManager::clearArtwork(std::uint64_t titleId, ArtworkKind kind) {
                       || std::filesystem::exists(posterPath(titleId), ec)
                       || std::filesystem::exists(gridWidePath(titleId), ec)
                       || std::filesystem::exists(gridSquarePath(titleId), ec);
-    ec.clear();
-    invalidatePosterPresence();
-    if (!anyLeft) {
-        removeFile(titleDirectory(titleId) + "/metadata.json");
-        std::filesystem::remove(titleDirectory(titleId), ec);
-    } else {
-        writeMetadata(titleId, metadata);
-    }
+    invalidatePosterPresence(titleId);
+    writeMetadata(titleId, anyLeft ? std::move(metadata) : nlohmann::json::object());
     return removed;
 }
 
@@ -1188,13 +1182,13 @@ int SteamGridDbManager::clearUnusedArtwork(
                       static_cast<unsigned long long>(id));
         keep.emplace(buf);
     }
-    const auto removed = removeTitleFolders(keep);
+    const auto removed = g_metadata.removing([&keep]() { return removeTitleFolders(keep); });
     invalidatePosterPresence();
     return static_cast<int>(removed.size());
 }
 
 std::vector<std::uint64_t> SteamGridDbManager::clearAllArtwork() {
-    auto removed = removeTitleFolders({});
+    auto removed = g_metadata.removing([]() { return removeTitleFolders({}); });
     invalidatePosterPresence();
     return removed;
 }
@@ -1304,6 +1298,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
         float done = 0.1f;
         for (const ArtworkKind kind : plan.get) {
             if (m_cancelRequested.load()) break;
+            if (kind == ArtworkKind::Icon && kinds.square && hasGridSquare(id)) continue; // it was for want of a cover
             progress(done);
             const auto info = kindInfo(kind);
             const std::string destination = pathForKind(kind, id);
@@ -1324,11 +1319,13 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
                     // What an earlier image left prepared.
                     if (kind == ArtworkKind::Hero) clearHeroDecodeCaches(id);
                     else removePreparedArtwork(kind, destination);
-                    if (!saveBytes(destination, bytes))
+                    const bool saved = saveBytes(destination, bytes);
+                    const bool prepared = saved && prepareArtwork(kind, destination);
+                    if (saved && !prepared) std::filesystem::remove(destination, ec); // not an image
+                    invalidatePosterPresence(id);
+                    if (!saved)
                         throw std::runtime_error(kNotSaved);
-                    if (!prepareArtwork(kind, destination)) {
-                        std::filesystem::remove(destination, ec); // not an image
-                        invalidatePosterPresence();
+                    if (!prepared) {
                         DebugLog::log("[steamgriddb] '%s' %s: decode failed",
                                       app.title.c_str(), info.label);
                     } else {

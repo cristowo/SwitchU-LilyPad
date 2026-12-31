@@ -17,5 +17,5 @@ int main() {
     assert(place(0, 9.f, 10) == 10.f && place(9, 0.f, 10) == -1.f && place(4, 13.f, 10) == 14.f);
     assert(place(7, 0.f, 10, 1) == 7.f && place(7, 0.f, 10, -1) == -3.f && place(0, 7.f, 10, 1) == 10.f);
     // What a row shows (4.5 at each side) and loads (4) never meets itself.
-    static_assert(kMinRow >= 2 * 4 + 1 && kMinRow * 0.5f > 4.5f);
+    static_assert(leastRow(4) >= 2 * 4 + 1 && leastRow(4) * 0.5f > 4.5f);
 }

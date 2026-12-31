@@ -6,9 +6,9 @@
 
 namespace switchu::loop {
 
-// The row shows four at each side and a bit: with fewer than this, one would be
+// A row shows so many at each side and a bit: with fewer than this, one would be
 // needed at both ends at once. Those rows run back to the other end instead.
-inline constexpr int kMinRow = 10;
+constexpr int leastRow(int radius) { return 2 * radius + 2; }
 
 inline int wrap(int index, int count) { return count > 0 ? (index % count + count) % count : 0; }
 

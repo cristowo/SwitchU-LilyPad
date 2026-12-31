@@ -99,9 +99,9 @@ public:
     int lastUploadsThisFrame() const { return m_lastUploadsThisFrame; }
 
     // Cap neighbor page radius while Frame Tap viewer light path is active.
-    // Pass <0 to clear the cap (restore normal kPageCacheRadius behavior).
+    // Pass <0 to clear the cap (back to all that are seen).
     void setPageCacheRadiusCap(int radius);
-    // Grid only: other pages still have icons to load, the nearest first.
+    // Other pages, or the rest of the row, still have icons to load.
     bool needsNeighbourLoads(int currentPage, int iconsPerPage,
                              const nxui::GpuDevice& gpu) const;
     int pageCacheRadiusCap() const { return m_pageCacheRadiusCap; }
@@ -111,8 +111,8 @@ public:
     void setCarouselWarmFloor(bool enabled) { m_carouselWarmFloor = enabled; }
     // Endless row: the last games are the first one's neighbours.
     void setLoops(bool loops) { m_loops = loops; }
-    // Row with the others at one side: IconGrid::rowLead().
-    void setRowLead(int lead) { m_rowLead = lead; }
+    // The tiles of a row that are seen: switchu::row::Frame's.
+    void setRowView(int radius, int lead) { m_rowRadius = radius; m_rowLead = lead; }
 
     // Destroy GPU textures on free pool slots. onPageChanged normally keeps
     // them for reuse; Frame Tap needs the bytes returned to process free.
@@ -238,7 +238,6 @@ private:
     int m_lastIconsPerPage = -1;
     int m_pinnedIndex = -1;
 
-    static constexpr int kPageCacheRadius = 4;
     static constexpr int kGridPageCacheRadius = 1;
     // Base decode cap per side; portraits may use up to 2× / 3× (see decodeIconData).
     static constexpr int kIconSize        = 160;
@@ -251,30 +250,29 @@ private:
     static constexpr int kSoftLandingMaxPendingDecodes = 4;
     std::chrono::steady_clock::time_point m_burstUntil{};
     bool inBurst() const { return std::chrono::steady_clock::now() < m_burstUntil; }
-    int steadyPageCacheRadius() const { return kPageCacheRadius; }
     int uploadsPerFrame() const;
     int maxPendingDecodes() const;
     bool m_carouselWarmFloor = false;
     bool m_loops = false;
-    int m_rowLead = 0;
+    int m_rowRadius = 4, m_rowLead = 0;
     int rowMiddle(int focus, int radius, int iconsPerPage) const { // of the window of that radius
         return iconsPerPage == 1 ? focus + switchu::row::shiftOf(radius, m_rowLead) : focus;
     }
     bool rowCloses(int iconsPerPage) const {
-        return m_loops && iconsPerPage == 1 && static_cast<int>(m_appToSlot.size()) >= switchu::loop::kMinRow;
+        return m_loops && iconsPerPage == 1 && static_cast<int>(m_appToSlot.size()) >= switchu::loop::leastRow(m_rowRadius);
     }
     mutable int m_lastUploadsThisFrame = 0;
     std::chrono::steady_clock::time_point m_softLandingUntil{};
     std::chrono::steady_clock::time_point m_softLandingWidenUntil{};
-    int m_softLandingRadius = kPageCacheRadius;
-    int m_softLandingWidenRadius = kPageCacheRadius;
+    int m_softLandingRadius = 0;
+    int m_softLandingWidenRadius = 0;
     bool inSoftLanding() const {
         const auto now = std::chrono::steady_clock::now();
         return now < m_softLandingUntil || now < m_softLandingWidenUntil;
     }
     int pageCacheRadius() const {
         const auto now = std::chrono::steady_clock::now();
-        const int steady = steadyPageCacheRadius();
+        const int steady = m_rowRadius;
         auto clampRadius = [this, steady](int radius) {
             if (radius <= 0)
                 return 0;
@@ -294,8 +292,9 @@ private:
     }
     int m_pageCacheRadiusCap = -1;
     bool canWarmGridNeighbours(int iconsPerPage, const nxui::GpuDevice& gpu) const;
-    // How many pages each side to load ahead: one, or all while memory is ample.
-    int gridWarmRadius(int totalPages, const nxui::GpuDevice& gpu) const;
+    // How many pages (or tiles, in a row) each side to load ahead: the near
+    // ones, or all while memory is ample.
+    int warmRadius(int totalPages, int iconsPerPage, const nxui::GpuDevice& gpu) const;
     static constexpr std::uint64_t kNeighbourWarmMargin = 12u * 1024u * 1024u;
     static constexpr std::uint64_t kFarWarmMargin = 24u * 1024u * 1024u;
     static constexpr std::uint64_t kGpuImageReserve = 4u * 1024u * 1024u;

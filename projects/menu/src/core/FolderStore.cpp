@@ -2,6 +2,7 @@
 #include "widgets/FolderPalette.hpp"
 
 #include "DebugLog.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <switchu/sd_commit.hpp>
 #include <switch.h>
 #include <nlohmann/json.hpp>
@@ -71,8 +72,8 @@ std::string FolderStore::normalizedName(std::string name) {
 bool FolderStore::load() {
     m_folders.clear();
     m_nextId = 1;
-    std::ifstream file(kPath);
-    if (!file.is_open()) {
+    auto file = nxui::openText(kPath);
+    if (!file) {
         DebugLog::log("[folders] no store yet");
         return true;
     }

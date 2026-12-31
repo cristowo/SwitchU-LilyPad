@@ -1168,7 +1168,27 @@ void GlossyIcon::drawCaseBackdrop(nxui::Renderer& ren, const nxui::Rect& cover, 
     }
 }
 
+void GlossyIcon::drawWideLogo(nxui::Renderer& ren, const nxui::Rect& area, float alpha) const {
+    const float aspect = static_cast<float>(m_wideGameLogo->width()) /
+        std::max(1.f, static_cast<float>(m_wideGameLogo->height()));
+    nxui::Rect logo = area;
+    if (aspect > area.width / area.height) {
+        logo.height = area.width / aspect;
+        logo.y += (area.height - logo.height) * 0.5f;
+    } else {
+        logo.width = area.height * aspect;
+    }
+    ren.drawTexture(m_wideGameLogo, logo, nxui::Color::white().withAlpha(0.98f * alpha));
+}
+
+namespace {
+nxui::Rect wideLogoArea(const nxui::Rect& card, float s) {
+    return {card.x + 12.f * s, card.y + card.height * 0.58f, card.width * 0.58f, card.height * 0.32f};
+}
+} // namespace
+
 void GlossyIcon::onContentUpdate(float dt) {
+    m_wideIn = m_wideGameHero ? std::min(1.f, m_wideIn + dt / kArtFade) : 0.f;
     const nxui::Vec2 left = m_leanTarget - m_lean;
     if (left.x != 0.f || left.y != 0.f) {
         m_lean += left * (1.f - std::exp(-dt * 13.f));
@@ -1442,6 +1462,14 @@ void GlossyIcon::onRender(nxui::Renderer& ren) {
         setCornerRadius(radius);
     } else if (isSolidFolder() || standsAlone()) {
         onContentRender(ren); // no glass tile behind it
+    } else if (m_frameless > 0.f) {
+        if (m_frameless < 1.f) { // on its way between the grid and the row
+            const float own = panelOpacity();
+            setPanelOpacity(own * (1.f - m_frameless));
+            nxui::GlassPanel::onRender(ren);
+            setPanelOpacity(own);
+        }
+        onContentRender(ren);
     } else {
         nxui::GlassWidget::onRender(ren);
     }
@@ -1666,7 +1694,8 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
             && m_folderCover && m_folderCover->valid();
         const bool posterChrome = m_posterFrame || tallFolderPoster;
         // The classic folder draws its own silhouette and shadow: near full size.
-        const float inset = isSolidFolder() ? 0.f : (posterChrome ? 6.f : (mosaic ? 4.f : 8.f)) * s;
+        const float inset = isSolidFolder() ? 0.f
+            : (posterChrome ? 6.f : (mosaic ? 4.f : 8.f)) * s * (1.f - m_frameless);
         switchu::folders::FolderStyleDrawArgs args;
         args.renderer = &ren;
         args.bounds = folderBody(r.shrunk(inset));
@@ -1764,22 +1793,9 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
             ren.drawRoundedRect(card,
                 m_loadingColor.withAlpha(0.18f * m_opacity), contentRadius);
         }
-        const nxui::Rect logoArea{card.x + 12.f * s,
-                                  card.y + card.height * 0.58f,
-                                  card.width * 0.58f,
-                                  card.height * 0.32f};
+        const nxui::Rect logoArea = wideLogoArea(card, s);
         if (m_wideGameLogo && m_wideGameLogo->valid()) {
-            const float aspect = static_cast<float>(m_wideGameLogo->width()) /
-                std::max(1.f, static_cast<float>(m_wideGameLogo->height()));
-            nxui::Rect logoRect = logoArea;
-            if (aspect > logoArea.width / logoArea.height) {
-                logoRect.height = logoArea.width / aspect;
-                logoRect.y += (logoArea.height - logoRect.height) * 0.5f;
-            } else {
-                logoRect.width = logoArea.height * aspect;
-            }
-            ren.drawTexture(m_wideGameLogo, logoRect,
-                            nxui::Color::white().withAlpha(0.98f * m_opacity));
+            drawWideLogo(ren, logoArea, m_opacity);
         } else if (m_font && !m_title.empty()
                    && !(m_wideGameHero && m_wideGameHero->valid())
                    && !wideThumbUsable
@@ -1803,7 +1819,7 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
     // Contain-fit: square icons stay square inside tall and wide tiles instead
     // of stretching to fill the cell.
     const auto fitted = [&](float width, float height) {
-        nxui::Rect box = r.shrunk(8.f * s);
+        nxui::Rect box = r.shrunk(frame() * s);
         if (width <= 0.f || height <= 0.f || box.width <= 0.f || box.height <= 0.f)
             return box;
         const float k = std::min(box.width / width, box.height / height);
@@ -1811,13 +1827,22 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
                           box.y + (box.height - height * k) * 0.5f, width * k, height * k};
     };
 
+    const float artRadius = rad - 3.f * (1.f - m_frameless);
+    const nxui::Rect inside = r.shrunk(frame() * s);
+    // With no frame around it, or open, the art has something behind it.
+    const float behind = std::max(m_frameless, std::min(1.f, m_open * 3.f)) * m_opacity;
+    if (behind > 0.f)
+        drawCaseBackdrop(ren, inside, artRadius, behind);
+
     if (!m_tex || !m_tex->valid()) {
         if (m_titleId == 0)
             return;
+        if (behind > 0.f)
+            ren.drawRoundedRect(inside, m_loadingColor.withAlpha(0.18f * behind), artRadius);
 
-        if (wideRowTile && m_wideThumb && m_wideThumb->valid()) {
-            ren.drawTextureSubRounded(m_wideThumb, m_wideThumbSource, r.shrunk(8.f * s),
-                                      rad - 3.f, nxui::Color::white().withAlpha(m_opacity));
+        if (wideRowTile && m_open <= 0.f && m_wideThumb && m_wideThumb->valid()) {
+            ren.drawTextureSubRounded(m_wideThumb, m_wideThumbSource, inside,
+                                      artRadius, nxui::Color::white().withAlpha(m_opacity));
             return;
         }
 
@@ -1833,8 +1858,8 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
             tint = {tint.r * m_light, tint.g * m_light, tint.b * m_light, tint.a};
             ren.drawTextureSubRounded(m_iconThumb, m_iconThumbSource,
                                       wideRowTile || artShapeOf(m_shell) != RowShape::Square
-                                          ? fitted(1.f, 1.f) : r.shrunk(8.f * s),
-                                      rad - 3.f, tint);
+                                          ? fitted(1.f, 1.f) : inside,
+                                      artRadius, tint);
             return;
         }
 
@@ -1875,5 +1900,18 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
         ren.drawTextureSubRounded(m_tex, centeredCoverSource(*m_tex, label), label, rad - 3.f, iconTint);
         return;
     }
-    ren.drawTextureRounded(m_tex, texRect, rad - 3.f, iconTint);
+    // Almost of its shape, it fills the tile that has no frame.
+    const float shape = texRect.width * inside.height / std::max(1.f, texRect.height * inside.width);
+    if (m_frameless > 0.f && shape > 0.8f && shape < 1.25f)
+        ren.drawTextureSubRounded(m_tex, centeredCoverSource(*m_tex, inside), inside, artRadius, iconTint);
+    else
+        ren.drawTextureRounded(m_tex, texRect, artRadius, iconTint);
+
+    // The chosen one, open: its wide picture over its cover.
+    const float wide = std::min(1.f, m_open * 1.6f) * m_wideIn;
+    if (wide <= 0.f || !m_wideGameHero || !m_wideGameHero->valid()) return;
+    ren.drawTextureSubRounded(m_wideGameHero, centeredCoverSource(*m_wideGameHero, inside), inside, artRadius,
+                              iconTint.withAlpha(m_opacity * wide));
+    if (m_wideGameLogo && m_wideGameLogo->valid())
+        drawWideLogo(ren, wideLogoArea(inside, s), m_opacity * wide);
 }

@@ -3,10 +3,11 @@
 #include <algorithm>
 
 // The pages of images of the Artwork screen, as the D-pad goes through them.
+// (Those of themes and icons too.)
 struct ImageStep {
     int index;           // the one it goes to
     bool more = false;   // past the last one: there may be more to load
-    bool styles = false; // up from the first line: to the styles
+    bool styles = false; // up from the first line: to the styles, or what is over it
 };
 
 constexpr ImageStep stepImage(int at, int count, int columns, int rows, int dx, int dy) {

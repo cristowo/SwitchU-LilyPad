@@ -2,6 +2,7 @@
 #include "core/DebugLog.hpp"
 #include "steamgriddb/SteamGridDbManager.hpp"
 #include "smi_commands.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <switch.h>
 #include <cstdio>
 #include <vector>
@@ -329,12 +330,7 @@ std::vector<uint8_t> AppListLoader::loadIconData(uint64_t titleId, bool preferPo
 
 #ifdef SWITCHU_MENU
     auto readFile = [](const std::string& path, std::vector<uint8_t>& out) -> bool {
-        std::ifstream custom(path, std::ios::binary);
-        if (!custom.is_open())
-            return false;
-        out.assign(std::istreambuf_iterator<char>(custom),
-                   std::istreambuf_iterator<char>());
-        return !out.empty();
+        return nxui::readFile(path, out) && !out.empty();
     };
     if (preferPoster && readFile(SteamGridDbManager::posterPath(titleId), iconData))
         return iconData;

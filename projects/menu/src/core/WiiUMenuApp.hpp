@@ -156,6 +156,7 @@ private:
     std::string folderGridLabel(const switchu::folders::Folder& folder) const;
     void refreshFolderOptions(std::uint32_t folderId);
     void refreshGameOptionsArt(std::uint64_t titleId);
+    static GameOptionsScreen::ArtworkKind artworkOf(std::uint64_t titleId, GameOptionsScreen::ArtworkKind kind);
     /// Portrait display dims for an open folder (storage dims stay landscape).
     std::pair<int, int> folderViewDimensions(std::uint32_t folderId) const;
     void reflowHomeGrid();
@@ -212,8 +213,11 @@ private:
     void stepGroup(int by);
     bool groupSwitchAvailable();
     bool groupShows(std::uint64_t id) const;
-    // Of the group on screen: its folders, or its games with those in its folders.
-    std::vector<std::uint64_t> groupTitles(bool folders) const;
+    // Its folders, or its games with those in its folders.
+    std::vector<std::uint64_t> groupTitles(const AppConfig::Group& group, bool folders) const;
+    struct GroupScope { int group; std::vector<std::uint64_t> titles; }; // (sorted)
+    // To apply something to a group only: the one on screen or, from All, each that has it.
+    std::vector<GroupScope> groupScopes(std::uint64_t id) const;
     int tileAnchorAt(int cell) const; // the cell of the tile that covers this one; -1, none
     std::vector<settings::shells::GroupTick> groupTicks(std::uint64_t id) const;
     void setInGroup(std::uint64_t id, int group, bool in);
@@ -293,6 +297,18 @@ private:
     void refreshOpenFolderChrome();
     void placeFolderHeader(const nxui::Rect& panel);
     void syncSteamGridDbLogoArea();
+    bool heroesHere() const { // the games' backgrounds, unless the row goes without them
+        return m_config.rowBackgrounds || presentationLayoutMode() != AppLayoutMode::DynamicLine;
+    }
+    bool logosOn() const { return m_config.steamGridDbEnabled && m_config.steamGridDbShowLogoInDynamicLine; }
+    bool logoOnPicture() const { // a game without a wide one has it where it usually goes
+        return logosOn() && m_config.logoPlace == LogoPlace::Picture && m_config.rowOpens
+            && switchu::row::opensOut(m_config.rowShape) && !m_homeLayout.isPortrait();
+    }
+    LogoLook logoLook() const {
+        if (!logosOn() || logoOnPicture()) return {};
+        return {m_config.logoPlace, m_config.logoHeight, static_cast<float>(m_config.logoSize) * 0.01f};
+    }
     // Where the row has the chosen game now: upright, always in the middle.
     RowPlace rowPlace() const { return m_homeLayout.isPortrait() ? RowPlace::Middle : m_config.rowPlace; }
     bool rowPlaced() const { return rowPlace() != RowPlace::Middle && m_appLayoutMode == AppLayoutMode::DynamicLine; }
@@ -307,7 +323,7 @@ private:
     void syncRowCaption();
     struct Played { std::uint64_t seconds = 0; std::int64_t last = 0; };
     const Played* playedOf(const GlossyIcon& icon);
-    float rowSize() const { return static_cast<float>(m_config.rowSize) * 0.01f; }
+    float rowSize() const { return static_cast<float>(m_config.sizeOfRow()) * 0.01f; }
     void refreshRow(); // its place or its size is another
     // HOME as it looks, kept with a name (HomeLook and its view).
     int lookInUse() const; // -1: none of them
@@ -388,7 +404,6 @@ private:
     std::string resolveWidgetAssetRef(const std::string& assetRef) const;
     void syncWidgetPageAssets();
     std::string widgetDurationLabel(std::uint64_t seconds) const;
-    void refreshRecentActivityDuration();
     void askRecentPlaytime(); // the console's count of the last game, without waiting for it
     void pollRecentWidgetAssets();
     // Music sources (WiiUMenuAppMusic.cpp): SD songs or Spotify via Switify.
@@ -942,12 +957,12 @@ private:
     void showLook(ColorPalette::Request ask, std::function<void(int shape, int color)> keep);
     // Its Y: Artwork, and back to the window with what was chosen so far.
     // Of a game or a folder: a shell or a style, and which it had.
-    struct LookBack { std::uint64_t titleId; int shape, color, own; std::vector<std::uint64_t> only = {}; };
+    struct LookBack { std::uint64_t titleId; int shape, color, own; std::vector<std::uint64_t> only = {}; int group = -1; };
     std::optional<LookBack> m_lookBack;
     void returnToLook();
     bool focusUnderLook(std::uint64_t titleId); // the game, on HOME or in its options
     static std::string lookName(const LookBack& look); // its shape and its colour
-    void askWhichGetLook(); // in a group: only what is in it (LookBack::only), or all
+    void askWhichGetLook(); // in a group: only what is in it (LookBack::only, ::group), or all
     void askLookForAll(); // the one of m_lookBack, for every game
     void applyLookToAll(bool shape, bool color);
     int coverColorOf(std::uint64_t titleId) const;
@@ -1846,6 +1861,7 @@ private:
     std::shared_ptr<GameArtworkDecodeState> m_gameArtworkReady;
     GameArtworkTextures m_gameArtworkUploadTextures;
     bool m_gameArtworkKeepNeighbours = true;
+    bool m_gameArtworkWide = false; // loaded with the wide picture, for the row to open
     // 64 px squares (256 titles, 4 MiB) and 2:1 wide cards (64 titles, 2 MiB).
     ThumbnailAtlas m_iconThumbs{"sdmc:/config/SwitchU/cache/icon_thumbs.bin", {64, 64, 16, 16}};
     ThumbnailAtlas m_wideThumbs{"sdmc:/config/SwitchU/cache/wide_thumbs.bin", {128, 64, 8, 8}};
@@ -2066,6 +2082,12 @@ private:
     std::string m_glyphMemo[2];
     std::size_t m_idleWarmNext = 0;
     void saveStartupGlyphs();
+    // Those letters drawn ahead while `more` says so: in the splash's frames,
+    // then while the settings are read. Drawn in HOME's first frame they held it.
+    void warmStartupGlyphs(const std::function<bool()>& more);
+    std::vector<std::pair<nxui::Font*, char32_t>> m_startupLetters;
+    std::size_t m_startupLettersDrawn = 0;
+    bool m_sharedUiFonts = false; // regular and small opened with the splash
     // A wide tile on the page shown still without its logo/hero.
     bool visibleGameArtworkPending() const;
     void warmNextGlyph();

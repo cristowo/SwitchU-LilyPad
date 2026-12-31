@@ -35,6 +35,11 @@ su juego en el lomo.
 | ![La vista de una fila con los juegos en cajas y cartuchos](screenshots/row.jpg) | ![Los juegos de pie en baldas](screenshots/shelf.jpg) | ![La ventana para elegir la forma y el color de un juego](screenshots/look.jpg) |
 | Con las carátulas laterales giradas. | Todos de pie, con widgets y pines entre medias. | Forma, color y carátula, para uno o para todos. |
 
+**La fila, a tu manera.** El juego elegido a la izquierda, al centro, a la derecha, más arriba o más abajo; su logo, grande o pequeño, cerca
+o lejos; y detrás, el fondo de cada juego. En *Personalizar* → *Vista de una fila*, con un dibujo que cambia mientras eliges:
+
+<p align="center"><img src="screenshots/row-places.jpg" width="100%" alt="Cuatro sitios para el juego elegido en la vista de una fila, con su logo y su fondo"/></p>
+
 ¿Prefieres lo clásico? La cuadrícula de siempre sigue ahí, y cada vista guarda su propio orden. Mantén **−** para cambiar, y desmarca las que no
 uses en *Personalizar* → *Menú principal* → *Vistas en uso*.
 
@@ -55,23 +60,32 @@ Cada juego sale de HOME a su manera. Elige una animación para los cartuchos, ot
 | Gira y clic | Entrar en la caja | Por el agujero |
 
 Hay algunas más. Se eligen en *Personalizar* → *Menú principal* → *Al iniciar un juego*, y si una caja lleva dentro un cartucho o un
-disco, en las opciones de cada juego (**+**) → *Carátulas*.
+disco, en las opciones de cada juego (**X**) → *Carátulas*. El botón de al lado lo pone igual en todos los juegos, o solo en los de un grupo.
 
 | Las animaciones | Lo que lleva la caja |
 | --- | --- |
-| ![Elegir la animación de cartuchos, cajas y discos, y el cierre de la pantalla](screenshots/start-options.jpg) | ![Elegir un cartucho o un disco para dentro de una caja](screenshots/start-inside.jpg) |
+| ![Elegir la animación de cartuchos, cajas y discos, y el cierre de la pantalla](screenshots/start-options.jpg) | ![Las carátulas de un juego: un cartucho o un disco dentro de su caja, su fondo y su logo](screenshots/start-inside.jpg) |
 
 ## 🗂️ Grupos y carpetas
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="Con R, HOME pasa de Todo a un grupo con tus apps"/></p>
 
-Un **grupo** es una forma de mirar HOME: con **L** y **R** pasas de *Todo* a «Acción», «Para dos» o lo que crees. Nada se mueve de sitio, y un
-juego puede estar en varios a la vez. [Todas las reglas](docs/GRUPOS.md).
+Un **grupo** es una forma de mirar HOME: con **L** y **R** pasas de *Todo* a «Acción», «Para dos» o lo que crees, y sus nombres están abajo,
+para tocarlos. Nada se mueve de sitio, y un juego puede estar en varios a la vez. [Todas las reglas](docs/GRUPOS.md).
+
+| **+** → *Grupos*: marca lo que va en cada uno |
+| --- |
+| ![La ventana de los grupos: los juegos marcados están en él](screenshots/library.jpg) |
+| Cada uno con su icono y su sitio, y lo que está oculto en cada vista, todo en una ventana. **+** → *Buscar un juego* va directo a uno. |
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="Carpeta clásica, estuche cerrado, estuche abierto y carpeta en 3D"/></p>
 
 Una **carpeta** sí guarda los juegos dentro. Puede ser clásica, una carpeta en 3D o un estuche con tapa, que se abre al pasar por encima y
 tiene una ranura por juego. [Así se ve por dentro](screenshots/case.jpg).
+
+<p align="center"><img src="screenshots/folder-logo.jpg" width="80%" alt="Un estuche con seis juegos en la vista de una fila, con su propio logo y su fondo"/></p>
+
+También puede tener su propio logo y su fondo, que salen en HOME como los de un juego.
 
 ## 🧩 A tu gusto
 
@@ -85,10 +99,15 @@ PNG, marcos de foto y tus playlists como vinilos.
 | ![Elegir la carátula de un juego viéndola en su caja](screenshots/artwork.jpg) | ![Personalizar, por secciones y con vista previa](screenshots/customize.jpg) | ![Las opciones de un juego](screenshots/game-options.jpg) |
 | Las imágenes de SteamGridDB, puestas en su caja antes de elegir. O todos los juegos de una vez. | Por secciones, con un dibujo de lo que hace cada ajuste. | Mover, renombrar, ocultar o poner en el panel. Con **+**, el menú de HOME. |
 
+| Estilos guardados | El fondo, encuadrado | Tu propio tema |
+| --- | --- | --- |
+| ![Tres estilos guardados, cada uno con un dibujo de su vista](screenshots/styles.jpg) | ![Encuadrar el fondo de un juego, con las casillas de HOME encima](screenshots/crop.jpg) | ![El editor de temas, con un HOME en pequeño que cambia mientras eliges](screenshots/theme-editor.jpg) |
+| Hasta 8: vista, orden, carátulas, colores, carpetas y fondos. Un toque y cambia todo. | Muévelo y acércalo, con los sticks o con dos dedos, viendo dónde van los juegos y el logo. | A partir de cualquiera: colores, fondo, partículas y sonido. [Cómo se hace](docs/TEMAS.md). |
+
 - **Una sola paleta de colores** en todos los menús, con *Mis colores*, y la opción de que carátulas, carpetas y marcos sigan el color del tema.
 - **Cinco temas propios**, las charcas: con luna, dorada, con lluvia, verde y nevada. Pueden cambiar solas según la hora.
-- **Haz tu propio tema** a partir de cualquiera: colores, fondo, partículas y sonido, con vista previa en vivo. [Cómo se hace](docs/TEMAS.md).
 - **Un buscador** en Ajustes y en Personalizar: pulsa **X**, escribe "luz" o "caratula" y ve directo a la opción, con o sin tildes.
+- **Los botones de tu mando**: con uno de PlayStation o de Xbox, el menú dibuja y nombra los suyos, como en algunas de estas capturas. O elígelos en *Ajustes → Mandos*.
 - **Copia de seguridad** de tus ajustes, orden, grupos, carpetas, widgets y playlists, en **Ajustes → Sistema**.
 - **Ahorro de batería** a un toque: quita cristal, reflejos y movimiento, y dibuja menos mientras no haces nada.
 - **HOME en vertical** para Flip Grip: [así se ve](screenshots/portrait.jpg).
@@ -113,6 +132,8 @@ Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho.
 | ![El tocadiscos en la pantalla de bloqueo](screenshots/lock-album.jpg) | ![Ajustes rápidos con la música, el brillo y la energía](screenshots/quick-settings.jpg) | ![Ajustes de música: icono en HOME, pantalla apagada y sin suspensión](screenshots/music-options.jpg) |
 
 - **YouTube Music sin cuenta**: guarda playlists públicas o pega tus enlaces en `config/SwitchU/ytmusic/links.txt`.
+- **«Confirma que no eres un bot»**: a veces YouTube responde esto y rechaza una canción. Depende de ellos y suele pasarse al cabo de un rato;
+  mientras tanto, puede que otra sí suene.
 - **Barras de espectro reales**, búsqueda, playlists y cola (**Y** mueve canciones).
 - **Temporizador** (**L3** en el reproductor): desde 15 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
 - **En el bloqueo eliges** qué se ve: tocadiscos, casete, disco o vinilo con su funda.
@@ -130,6 +151,10 @@ Una rana, un nenúfar y un icono para cada rincón: panel lateral, barra de arri
 - **Cámbialos a tu gusto** con *Editar iconos*, desde la propia consola:
 
 <p align="center"><img src="screenshots/icon-editor.jpg" width="60%" alt="El editor de iconos"/></p>
+
+**¿Los prefieres en blanco?** White Lily, nuestro otro pack, también viene incluido:
+
+<p align="center"><img src="screenshots/icons-whitelily.jpg" width="100%" alt="Los iconos del pack White Lily, en blanco"/></p>
 
 ## 📺 IPTV Player, en el panel
 

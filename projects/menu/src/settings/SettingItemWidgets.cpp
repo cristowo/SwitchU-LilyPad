@@ -56,6 +56,20 @@ std::string fitTextToWidthUncached(nxui::Font* font, const std::string& text,
 
 } // namespace
 
+float drawGlyphText(nxui::Renderer& ren, const nxui::Rect& area, nxui::Font* glyphFont, const std::string& glyph,
+                    nxui::Font* font, const std::string& text, const nxui::Color& color, float scale, bool draw) {
+    const auto icon = glyphFont ? glyphFont->measure(glyph) : nxui::Vec2{};
+    const auto size = font->measure(text);
+    const float gap = text.empty() || icon.x <= 0.f ? 0.f : 8.f;
+    const float width = icon.x * scale + gap + size.x * scale;
+    if (!draw) return width;
+    float x = area.center().x - width * 0.5f;
+    if (glyphFont) ren.drawText(glyph, {x, area.center().y - icon.y * scale * 0.5f}, glyphFont, color, scale);
+    x += icon.x * scale + gap;
+    ren.drawText(text, {x, area.center().y - size.y * scale * 0.5f}, font, color, scale);
+    return width;
+}
+
 int tileFace(switchu::widgets::WidgetSize size) {
     return switchu::widgets::isLandscapeWideGameTile(size) ? 1
          : switchu::widgets::isTallPosterGameTile(size) ? 2 : 0;
@@ -481,8 +495,26 @@ constexpr float kLabelLineSpacing = 1.15f;
 
 constexpr float kGlyphButton = 56.f, kButtonGap = 8.f;
 
+float extrasWidth(const Item& item) { // each with the gap before it
+    return static_cast<float>(item.extras.size()) * (kGlyphButton + kButtonGap);
+}
+
+// One after the other, from the end of the button before them.
+void drawExtras(nxui::Renderer& ren, Item& item, const nxui::Rect& after, const SettingWidgetContext& ctx, float alpha) {
+    const nxui::Color ink = ctx.theme ? ctx.theme->textPrimary : nxui::Color::white();
+    float x = after.right();
+    for (auto& extra : item.extras) {
+        extra.hit = {x + kButtonGap, after.y, kGlyphButton, after.height};
+        x = extra.hit.right();
+        const bool focused = item.contentFocused && item.focusedExtra() == &extra;
+        ActionButton::drawChrome(ren, extra.hit, 9.f, ctx.theme, alpha, focused ? 1.f : 0.f, 1.f, false);
+        switchu::material::drawCentered(ren, ctx.iconFont, extra.glyph, extra.hit.center(),
+                                        (extra.on && ctx.theme ? ctx.theme->cursorNormal : ink).withAlpha(alpha), 24.f);
+    }
+}
+
 float preferredRightWidth(const Item& item, float rowWidth) {
-    if (item.secondaryGlyph) return 2.f * kGlyphButton + kButtonGap;
+    if (item.secondaryGlyph) return 2.f * kGlyphButton + kButtonGap + extrasWidth(item);
     if (item.thumb || item.picture || item.indentLevel >= 3) { // the picture takes room from the text
         if (item.type == IT::Action) return 184.f;
         if (item.type == IT::Toggle) return 72.f;
@@ -492,7 +524,7 @@ float preferredRightWidth(const Item& item, float rowWidth) {
         case IT::Toggle:   return item.isChecks() ? 0.f : std::max(120.f, rowWidth * 0.42f);
         case IT::Slider:
         case IT::Progress: return std::max(170.f, rowWidth * 0.42f);
-        case IT::Selector: return std::max(170.f, rowWidth * 0.38f);
+        case IT::Selector: return std::max(170.f + extrasWidth(item), rowWidth * 0.38f);
         case IT::Action:
             return item.secondaryButtonLabel.empty() ? std::max(160.f, rowWidth * 0.42f)
                                                      : std::max(220.f, rowWidth * 0.48f);
@@ -671,14 +703,16 @@ void drawProgress(nxui::Renderer& ren, const Item& item, const nxui::Rect& rr,
                  pctRect, HA::Right, ctx.theme->textPrimary, op);
 }
 
-void drawSelector(nxui::Renderer& ren, const Item& item, const nxui::Rect& rr, float rowH,
+void drawSelector(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, float rowH,
                   const SettingWidgetContext& ctx, float op) {
     const int idx = std::clamp(item.intVal, 0, std::max(0, (int)item.options.size() - 1));
-    const float w = std::max(170.f, rr.width);
+    const float w = std::max(170.f, rr.width - extrasWidth(item));
     const float h = std::max(36.f, rowH - 22.f);
-    const nxui::Rect pill = {rr.right() - w, rr.y + (rr.height - h) * 0.5f, w, h};
+    const nxui::Rect pill = {rr.right() - extrasWidth(item) - w, rr.y + (rr.height - h) * 0.5f, w, h};
+    item.primaryHit = pill;
     if (!ctx.theme)
         return;
+    drawExtras(ren, item, pill, ctx, op);
     drawGlass(ren, pill, 11.f, ctx.theme->panelBase.withAlpha(0.42f), op,
               {1.f, 1.f, 1.f, 0.08f}, ctx.theme->panelBorder.withAlpha(0.5f), 1.f);
     const std::string text = item.options.empty() ? std::string() : trText(item.options[idx]);
@@ -696,7 +730,8 @@ void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxu
     float secondaryW = hasSecondary ? std::max(48.f, std::min(64.f, rr.width * 0.22f)) : 0.f;
     if (item.swatch && !hasSecondary) primaryW = std::max(primaryW, 176.f); // room for the colour's name in a narrow window too
     if (glyphs) primaryW = secondaryW = kGlyphButton;
-    const float totalW = primaryW + (hasSecondary ? secondaryW + kButtonGap : 0.f);
+    const float between = extrasWidth(item);
+    const float totalW = primaryW + between + (hasSecondary ? secondaryW + kButtonGap : 0.f);
     if (totalW > rr.width) {
         const float s = rr.width / std::max(1.f, totalW);
         primaryW *= s;
@@ -706,7 +741,7 @@ void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxu
     // Select on the left, × on the right of the pair.
     const nxui::Rect secondaryRect = {rr.right() - secondaryW, rr.y + (rr.height - btnH) * 0.5f, secondaryW, btnH};
     const nxui::Rect primaryRect = {
-        hasSecondary ? secondaryRect.x - kButtonGap - primaryW : rr.right() - primaryW,
+        hasSecondary ? secondaryRect.x - kButtonGap - between - primaryW : rr.right() - primaryW,
         rr.y + (rr.height - btnH) * 0.5f, primaryW, btnH};
 
     // Single-button rows keep the full-row focus treatment (card + cursor).
@@ -732,6 +767,8 @@ void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxu
                          : trText(item.effectiveButtonLabel()),
              0.84f, textBox, HA::Center, textCol, alpha);
     item.primaryHit = primaryRect;
+
+    drawExtras(ren, item, primaryRect, ctx, alpha);
 
     if (hasSecondary) {
         const bool can = !glyphs || item.hasSecondaryAction();
@@ -814,11 +851,12 @@ void drawRow(nxui::Renderer& ren, Item& item, const nxui::Rect& row,
             labelH = font->measure(label).y * labelScale;
         }
     }
-    const bool showDesc = !item.description.empty() && !isSection && small;
+    const std::string& description = item.shownDescription();
+    const bool showDesc = !description.empty() && !isSection && small;
     std::vector<std::string> descLines;
     float descH = 0.f;
     if (showDesc) {
-        const std::string desc = fitTextToTwoLines(small, trText(item.description), leftW);
+        const std::string desc = fitTextToTwoLines(small, trText(description), leftW);
         if (!desc.empty()) {
             descLines = wrapLines(small, desc, kDescScale, std::max(1.f, leftW));
             descH = linesHeight(small, descLines.size(), kDescScale, kDescLineSpacing);

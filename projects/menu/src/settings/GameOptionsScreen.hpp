@@ -39,10 +39,9 @@ public:
         bool hasHeroArt = false;
         bool hasHeroPresentation = false;
         bool hasLogoArt = false;
-        bool hasIconArt = false;
         bool hasPosterArt = false;
         bool hasPosterWideArt = false;
-        bool hasSquareCoverArt = false;
+        bool hasSquareCoverArt = false;     // a cover or an icon
         // Its cartridge, or box: as it is now, and its name.
         std::function<void(nxui::Renderer&, const nxui::Rect&, float opacity)> drawLook;
         std::function<std::string()> lookName;
@@ -56,6 +55,11 @@ public:
     /// The one of its covers that its square tiles, or (Wide) the wide ones, show;
     /// None among the wide ones: there is not any.
     static ArtworkKind faceOf(std::uint64_t titleId, RowShape art);
+    /// What its "Square" image is, that can be a cover or an icon: Icon or SquareCover
+    /// (without any, too). With its own icon on show, the one that it keeps.
+    static ArtworkKind squareArtOf(std::uint64_t titleId);
+    /// The button that opens the crop of a background. `own`: it has one.
+    static SettingItem::ExtraButton cropButton(bool own, std::function<void(SettingItem&)> press);
     // What the size preview draws with; looked up each frame (null: not
     // loaded yet, or there is none).
     void setPreviewArt(std::function<nxui::Texture*(ArtworkKind)> provider) {
@@ -74,12 +78,12 @@ public:
     /// The size arrives from a worker after the menu opens.
     void setGameSize(const std::string& size) {
         m_game.size = size;
-        refreshArtworkPresence(m_game.hasHeroArt, m_game.hasLogoArt, m_game.hasIconArt,
+        refreshArtworkPresence(m_game.hasHeroArt, m_game.hasLogoArt,
                                m_game.hasPosterArt, m_game.hasPosterWideArt,
                                m_game.hasHeroPresentation, m_game.hasSquareCoverArt);
     }
     /// Rebuild SteamGridDB rows so × only appears when that kind has art.
-    void refreshArtworkPresence(bool hasHero, bool hasLogo, bool hasIcon,
+    void refreshArtworkPresence(bool hasHero, bool hasLogo,
                                 bool hasPoster, bool hasPosterWide,
                                 bool hasHeroPresentation = false,
                                 bool hasSquareCover = false);
@@ -104,9 +108,6 @@ public:
         m_clearArtworkCb = std::move(cb);
     }
     void onCustomizeHero(VoidCb cb) { m_customizeHeroCb = std::move(cb); }
-    void onClearHeroPresentation(VoidCb cb) {
-        m_clearHeroPresentationCb = std::move(cb);
-    }
 
 protected:
     void buildTabs() override;
@@ -142,7 +143,7 @@ private:
     // game does not have yet, for X to look for it.
     std::array<ArtworkKind, 3> m_previewKind{};
     void resetPreviewKinds();
-    ArtworkKind squareKind() const { return faceOf(m_game.titleId, RowShape::Square); } // (and the header)
+    ArtworkKind squareKind() const; // SquareCover, whichever it is, or None (and the header)
     nxui::Texture* artOf(ArtworkKind kind) const;
     bool hasArt(ArtworkKind kind) const;
     // The cover the tiles of a shape really show; None: the game's own icon.
@@ -169,5 +170,4 @@ private:
     std::function<void(ArtworkKind)> m_selectArtworkCb;
     std::function<void(ArtworkKind)> m_clearArtworkCb;
     VoidCb m_customizeHeroCb;
-    VoidCb m_clearHeroPresentationCb;
 };

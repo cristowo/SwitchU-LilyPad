@@ -30,10 +30,12 @@ int main() {
     assert(p.get.empty() && p.squareFace == K::GridSquare);
     p = planTitle(all, {.icon = true});
     assert(p.get.size() == 1 && gets(p, K::GridSquare));
-    // Both ticked: both come, the cover is the one shown.
+    // Both ticked: the cover first, and the icon if there is none (scrapeTitle).
     all.icon = true;
     p = planTitle(all, {});
     assert(p.get.size() == 2 && gets(p, K::Icon) && p.squareFace == K::GridSquare);
+    assert(p.get.front() == K::GridSquare);
+    assert(planTitle(all, {.square = true}).get.empty());
     all.square = false;
     assert(planTitle(all, {}).squareFace == K::Icon);
 

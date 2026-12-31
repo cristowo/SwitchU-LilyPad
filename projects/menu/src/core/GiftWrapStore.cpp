@@ -1,6 +1,7 @@
 #include "GiftWrapStore.hpp"
 
 #include "DebugLog.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <switchu/sd_commit.hpp>
 
 #include <nlohmann/json.hpp>
@@ -64,8 +65,8 @@ bool GiftWrapStore::load() {
     m_gifted.clear();
     m_seeded = false;
 
-    std::ifstream file(kPath);
-    if (!file.is_open()) {
+    auto file = nxui::openText(kPath);
+    if (!file) {
         DebugLog::log("[gifts] no store yet");
         return true;
     }

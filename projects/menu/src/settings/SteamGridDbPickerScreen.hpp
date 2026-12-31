@@ -125,6 +125,8 @@ private:
     std::string kindName(Kind kind) const;
     std::string styleName(const std::string& style) const;
     std::vector<std::string> styles() const; // "" first: all of them
+    std::string styleNow() const;
+    bool hasChosen() const;
 
     void dropSlots();
     void dropUnfinished(int from, int to);

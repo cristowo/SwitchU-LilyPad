@@ -43,14 +43,12 @@ bool WiiUMenuApp::groupShows(std::uint64_t id) const {
     return isFolderTitleId(id) ? m_folderStore.find(folderIdFromTitleId(id)) != nullptr : installedApp(id) != nullptr;
 }
 
-std::vector<std::uint64_t> WiiUMenuApp::groupTitles(bool folders) const {
+std::vector<std::uint64_t> WiiUMenuApp::groupTitles(const AppConfig::Group& group, bool folders) const {
     std::vector<std::uint64_t> found;
-    const auto* group = shownGroup();
-    if (!group) return found;
     const auto add = [&](std::uint64_t id) {
         if (!isWidgetTitleId(id) && isFolderTitleId(id) == folders && groupShows(id)) found.push_back(id);
     };
-    for (const std::uint64_t id : group->titles) {
+    for (const std::uint64_t id : group.titles) {
         add(id);
         if (const auto* folder = isFolderTitleId(id) ? m_folderStore.find(folderIdFromTitleId(id)) : nullptr; folder && !folders)
             for (const std::uint64_t inside : folder->titleIds) add(inside);
@@ -58,6 +56,18 @@ std::vector<std::uint64_t> WiiUMenuApp::groupTitles(bool folders) const {
     std::sort(found.begin(), found.end());
     found.erase(std::unique(found.begin(), found.end()), found.end());
     return found;
+}
+
+std::vector<WiiUMenuApp::GroupScope> WiiUMenuApp::groupScopes(std::uint64_t id) const {
+    std::vector<GroupScope> scopes;
+    for (int i = 0; i < static_cast<int>(m_config.groups.size()); ++i) {
+        auto titles = groupTitles(m_config.groups[static_cast<std::size_t>(i)], isFolderTitleId(id));
+        if (titles.size() < 2 || !std::binary_search(titles.begin(), titles.end(), id)) continue; // only itself, or not in it
+        if (i == m_group) return {{i, std::move(titles)}};
+        // ponytail: as many as the dialog has room for; a list, if someone has it in more
+        if (scopes.size() < 3) scopes.push_back({i, std::move(titles)});
+    }
+    return scopes;
 }
 
 std::vector<AppEntry> WiiUMenuApp::groupEntries(const AppConfig::Group& group) {
@@ -600,7 +610,7 @@ void WiiUMenuApp::useLook(int index) {
     refreshRow();
     syncColourIconContrast();
     if (before.steamGridDbShowInGrid != look.steamGridDbShowInGrid
-        || before.steamGridDbShowInDynamicLine != look.steamGridDbShowInDynamicLine
+        || before.rowBackgrounds != look.rowBackgrounds
         || before.steamGridDbShowInFolders != look.steamGridDbShowInFolders)
         refreshBackdropPlaces();
     if (isCurrentFocusableWidget(screen)) focusManager().setFocus(screen);

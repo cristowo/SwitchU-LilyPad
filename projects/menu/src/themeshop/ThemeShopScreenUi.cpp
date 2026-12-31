@@ -1221,11 +1221,24 @@ void ThemeShopScreen::stepPage(int delta) {
     m_pageSlideFrom = delta > 0 ? 1.f : -1.f;
     m_pageSlideAnim.setImmediate(1.f);
     m_pageSlideAnim.set(0.f, 0.20f, nxui::Easing::outCubic);
+    if (m_navSfxCb) m_navSfxCb();
     // Kick decode for the landing page at slide start so cold flips recover faster.
     if (isCommunityTab())
         primeVisibleCommunityPreviews();
     else if (isInstalledTab() || isIconsTab())
         primeVisibleInstalledPreviews();
+}
+
+ImageStep ThemeShopScreen::stepShelf(int dx, int dy) {
+    ensureSelectionVisible(); // (from the page on show)
+    const int from = std::max(0, currentSelectedIndex());
+    const ImageStep step = stepImage(from, currentEntryCount(), shelfGridCols(), shelfVisibleRows(), dx, dy);
+    if (step.index == from) return step;
+    const int turn = step.index / shelfEntriesPerPage() - currentPage();
+    if (turn != 0) stepPage(turn);
+    else if (m_navSfxCb) m_navSfxCb();
+    setCurrentSelectedIndex(step.index);
+    return step;
 }
 
 int& ThemeShopScreen::currentScrollRowRef() {
@@ -1440,10 +1453,12 @@ void ThemeShopScreen::updateCustomContent(float dt) {
 
     // L/R cycle tabs (shoulderCyclesTopTabs). ZL/ZR page shelves in both orients.
     if (m_input && m_showing && !m_detailOpen && pageCount() > 1) {
+        const int before = currentPage();
         if (m_input->isDown(nxui::Button::ZL))
             stepPage(-1);
         else if (m_input->isDown(nxui::Button::ZR))
             stepPage(1);
+        if (currentPage() != before) announceCurrentFocus();
     }
 
     m_detailSheetAnim.update(std::min(dt, 0.03f));
@@ -1900,19 +1915,12 @@ bool ThemeShopScreen::handleCustomNavUp() {
     if (count <= 0)
         return true;
 
-    int selected = std::max(0, currentSelectedIndex());
-    int pageStart = currentPage() * shelfEntriesPerPage();
-    if (selected - shelfGridCols() >= pageStart) {
-        setCurrentSelectedIndex(selected - shelfGridCols());
-        ensureSelectionVisible();
-    } else {
+    if (stepShelf(0, -1).styles) {
         m_contentFocusArea = ContentFocusArea::Header;
-        {
-            const int headerButtonCount = headerActionCount(showsCatalogRefresh(), !m_searchQuery.empty());
-            m_headerButtonIndex = std::clamp(selected % shelfGridCols(), 0, headerButtonCount - 1);
-        }
+        const int headerButtonCount = headerActionCount(showsCatalogRefresh(), !m_searchQuery.empty());
+        m_headerButtonIndex = std::clamp(std::max(0, currentSelectedIndex()) % shelfGridCols(), 0, headerButtonCount - 1);
+        if (m_navSfxCb) m_navSfxCb();
     }
-    if (m_navSfxCb) m_navSfxCb();
     return true;
 }
 
@@ -1990,14 +1998,7 @@ bool ThemeShopScreen::handleCustomNavDown() {
     if (count <= 0)
         return true;
 
-    int selected = std::max(0, currentSelectedIndex());
-    int pageEnd = std::min(count, (currentPage() + 1) * shelfEntriesPerPage());
-    if (selected + shelfGridCols() < pageEnd) {
-        setCurrentSelectedIndex(selected + shelfGridCols());
-        ensureSelectionVisible();
-        if (m_navSfxCb) m_navSfxCb();
-    }
-    // Bottom of the shelf: stay put — ZL/ZR (and page dots) own paging.
+    stepShelf(0, 1); // (its pages are at the sides)
     return true;
 }
 
@@ -2077,14 +2078,12 @@ bool ThemeShopScreen::handleCustomNavLeft() {
     if (count <= 0)
         return true;
 
-    int selected = std::max(0, currentSelectedIndex());
-    if (selected % shelfGridCols() > 0) {
-        setCurrentSelectedIndex(selected - 1);
-    } else if (!useTopTabRail()) {
+    const int selected = std::max(0, currentSelectedIndex());
+    if (stepShelf(-1, 0).index == selected && !useTopTabRail()) { // before the first one
         m_focusArea = FocusArea::Tabs;
         m_shopBranchFocused = showsShelfBranch() && activeShelfMode() == ShelfMode::Shop;
+        if (m_navSfxCb) m_navSfxCb();
     }
-    if (m_navSfxCb) m_navSfxCb();
     return true;
 }
 
@@ -2178,11 +2177,7 @@ bool ThemeShopScreen::handleCustomNavRight() {
     if (count <= 0)
         return true;
 
-    int selected = std::max(0, currentSelectedIndex());
-    if (selected + 1 < count && selected % shelfGridCols() < shelfGridCols() - 1) {
-        setCurrentSelectedIndex(selected + 1);
-        if (m_navSfxCb) m_navSfxCb();
-    }
+    stepShelf(1, 0);
     return true;
 }
 
@@ -2405,8 +2400,17 @@ bool ThemeShopScreen::handleCustomTouch(nxui::Input& input, const nxui::Rect&, c
         m_themeTouchTarget = ThemeTouchTarget::None;
         m_themeTouchIndex = -1;
 
-        if (target == ThemeTouchTarget::None)
+        if (target == ThemeTouchTarget::None) {
+            const float dx = x - m_themeTouchStartX, dy = y - m_themeTouchStartY;
+            if (!m_detailOpen && std::abs(dx) > 60.f && std::abs(dx) > std::abs(dy) * 1.5f
+                && headerLayout().grid.contains(m_themeTouchStartX, m_themeTouchStartY)) {
+                const int before = currentPage();
+                stepPage(dx < 0.f ? 1 : -1);
+                if (currentPage() != before) announceCurrentFocus();
+                return true;
+            }
             return content.contains(x, y);
+        }
 
         switch (target) {
             case ThemeTouchTarget::Search:
@@ -2435,9 +2439,7 @@ bool ThemeShopScreen::handleCustomTouch(nxui::Input& input, const nxui::Rect&, c
                 return true;
             case ThemeTouchTarget::PageDots:
                 if (pageDotsHitIndex(x, y) == hitIndex && hitIndex >= 0) {
-                    int before = currentPage();
-                    setCurrentPage(hitIndex);
-                    if (before != currentPage() && m_navSfxCb) m_navSfxCb();
+                    stepPage(hitIndex - currentPage());
                 }
                 return true;
             case ThemeTouchTarget::GridCard:

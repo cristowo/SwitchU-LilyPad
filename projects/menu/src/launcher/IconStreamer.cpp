@@ -428,16 +428,19 @@ bool IconStreamer::needsVisibleLoads(int currentPage, int iconsPerPage, bool log
 }
 
 bool IconStreamer::canWarmGridNeighbours(int iconsPerPage, const nxui::GpuDevice& gpu) const {
-    return iconsPerPage > 1 && m_pageCacheRadiusCap != 0 &&
+    return iconsPerPage > 0 && m_pageCacheRadiusCap != 0 &&
            std::chrono::steady_clock::now() >= m_softLandingUntil &&
            gpu.imageMemoryAvailable() > kGpuImageReserve + kNeighbourWarmMargin;
 }
 
-int IconStreamer::gridWarmRadius(int totalPages, const nxui::GpuDevice& gpu) const {
+int IconStreamer::warmRadius(int totalPages, int iconsPerPage, const nxui::GpuDevice& gpu) const {
+    const int near = iconsPerPage == 1 ? pageCacheRadius() : kGridPageCacheRadius;
     // Not during a page flip's burst: that is for the page being shown.
-    return m_pageCacheRadiusCap < 0 && !inBurst() &&
-           gpu.imageMemoryAvailable() > kGpuImageReserve + kFarWarmMargin
-        ? std::max(kGridPageCacheRadius, totalPages) : kGridPageCacheRadius;
+    if (m_pageCacheRadiusCap >= 0 || inBurst() || inSoftLanding() ||
+        gpu.imageMemoryAvailable() <= kGpuImageReserve + kFarWarmMargin)
+        return near;
+    // An endless row's window is the whole of it at half its length a side.
+    return std::max(near, rowCloses(iconsPerPage) ? totalPages / 2 : totalPages);
 }
 
 bool IconStreamer::needsNeighbourLoads(int currentPage, int iconsPerPage,
@@ -446,10 +449,14 @@ bool IconStreamer::needsNeighbourLoads(int currentPage, int iconsPerPage,
         return false;
     const int totalApps = static_cast<int>(m_appToSlot.size());
     const int totalPages = (totalApps + iconsPerPage - 1) / iconsPerPage;
-    const int radius = gridWarmRadius(totalPages, gpu);
+    const int radius = warmRadius(totalPages, iconsPerPage, gpu);
+    if (iconsPerPage == 1 && radius <= pageCacheRadius())
+        return false; // needsVisibleLoads() has those
+    if (rowCloses(iconsPerPage)) // all of it
+        currentPage = totalPages / 2;
     for (int page = std::max(0, currentPage - radius);
          page <= std::min(totalPages - 1, currentPage + radius); ++page) {
-        if (page == currentPage)
+        if (page == currentPage && iconsPerPage > 1)
             continue;
         const int end = std::min(totalApps, (page + 1) * iconsPerPage);
         for (int i = page * iconsPerPage; i < end; ++i) {
@@ -668,8 +675,9 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     // Soft-landing can temporarily shrink the single-row radius so post-HOME
     // SD work does not stack on the first interactive seconds. Grid stays ±1.
     // Single-row uses soft-landing / light-path caps. Grid stays ±1 unless a
-    // light/launch cap shrinks it further (cap 0 = focused page only).
-    int cacheRadius = iconsPerPage == 1 ? pageCacheRadius() : gridWarmRadius(totalPages, gpu);
+    // light/launch cap shrinks it further (cap 0 = focused page only). Both
+    // go on to all the others, the nearest first, while memory is ample.
+    int cacheRadius = warmRadius(totalPages, iconsPerPage, gpu);
     if (m_pageCacheRadiusCap >= 0 && cacheRadius > m_pageCacheRadiusCap)
         cacheRadius = m_pageCacheRadiusCap;
     const int cacheMiddle = rowMiddle(currentPage, cacheRadius, iconsPerPage);
@@ -702,7 +710,7 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
     };
     // Soft landing only slows new loads; what is already loaded stays.
     const int keepRadius = iconsPerPage > 1 ? std::min(cacheRadius, kGridPageCacheRadius)
-        : inSoftLanding() && !lightPath ? kPageCacheRadius : cacheRadius;
+        : inSoftLanding() && !lightPath ? m_rowRadius : cacheRadius;
     const int keepMiddle = rowMiddle(currentPage, keepRadius, iconsPerPage);
     const int keepStartApp = std::max(0, keepMiddle - keepRadius) * iconsPerPage;
     const int keepEndApp = std::min(totalApps,
@@ -802,7 +810,7 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
             ? -1 : static_cast<int>(titleIt - m_titleIds.begin());
         const bool stillWanted = (closes ? appIndex >= 0 && cells(appIndex, cacheRadius) <= cacheRadius
                                          : appIndex >= cacheStartApp && appIndex < cacheEndApp)
-            || (appIndex >= 0 && iconsPerPage > 1 && !needsRoom());
+            || (appIndex >= 0 && !needsRoom());
         auto state = std::move(pending.state);
         m_pendingDecodes[pendingIndex] = std::move(m_pendingDecodes.back());
         m_pendingDecodes.pop_back();

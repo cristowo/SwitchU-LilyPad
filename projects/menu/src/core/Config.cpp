@@ -1,6 +1,7 @@
 #include "Config.hpp"
 #include "FolderStore.hpp"
 #include "widgets/FolderPalette.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -34,6 +35,9 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
     look.rowShape = static_cast<RowShape>(std::clamp(shape, 0, kRowShapes - 1));
     readJsonOpt(j, "rowSize", look.rowSize);
     look.rowSize = std::clamp(look.rowSize, switchu::row::kLeastSize, 100);
+    look.shellSize = look.rowShape == RowShape::Mixed ? 100 : look.rowSize; // it was one, that Mixed did not take
+    readJsonOpt(j, "shellSize", look.shellSize);
+    look.shellSize = std::clamp(look.shellSize, switchu::row::kLeastSize, 100);
     const auto color = [](int value, int least) {
         return value < 0 ? std::max(value, least) : switchu::folders::sanitizeColorIndex(value);
     };
@@ -77,6 +81,8 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
     look.rowPlace = place >= 0 && place < kRowPlaces ? static_cast<RowPlace>(place) : RowPlace::Middle;
     look.rowPlayTime = look.rowPlace != RowPlace::Middle; // there it was always said, before one could choose
     readJsonOpt(j, "rowPlayTime", look.rowPlayTime);
+    readJsonOpt(j, "rowOpens", look.rowOpens);
+    readJsonOpt(j, "rowNoBorders", look.rowNoBorders);
     readJsonOpt(j, "rowSidesLow", look.rowSidesLow);
     const auto number = [&j](const char* key, int& value, int least, int most) {
         readJsonOpt(j, key, value);
@@ -91,9 +97,21 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
     readJsonOpt(j, "themeColors", look.themeColors);
     readJsonOpt(j, "iconContrastAdapt", look.iconContrastAdapt);
     readJsonOpt(j, "steamGridDbShowInGrid", look.steamGridDbShowInGrid);
-    readJsonOpt(j, "steamGridDbShowInDynamicLine", look.steamGridDbShowInDynamicLine);
     readJsonOpt(j, "steamGridDbShowInFolders", look.steamGridDbShowInFolders);
     readJsonOpt(j, "steamGridDbShowLogoInDynamicLine", look.steamGridDbShowLogoInDynamicLine);
+    look.rowBackgrounds = true;
+    if (j.contains("rowBackgrounds")) {
+        readJsonOpt(j, "rowBackgrounds", look.rowBackgrounds);
+    } else { // one switch had them and the logos
+        readJsonOpt(j, "steamGridDbShowInDynamicLine", look.rowBackgrounds);
+        look.steamGridDbShowLogoInDynamicLine = look.steamGridDbShowLogoInDynamicLine && look.rowBackgrounds;
+    }
+    int logo = static_cast<int>(look.logoPlace), height = static_cast<int>(look.logoHeight);
+    number("logoPlace", logo, 0, kLogoPlaces - 1);
+    number("logoHeight", height, 0, kLogoHeights - 1);
+    number("logoSize", look.logoSize, kLeastLogo, kMostLogo);
+    look.logoPlace = static_cast<LogoPlace>(logo);
+    look.logoHeight = static_cast<LogoHeight>(height);
     readJsonOpt(j, "folderStyle", look.folderStyle); // (load() puts it in range: the old ones go first)
     readJsonOpt(j, "folderShowCover", look.folderShowCover);
     readJsonOpt(j, "folderCaseOpen", look.folderCaseOpen);
@@ -103,6 +121,7 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
 void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["rowShape"] = static_cast<int>(look.rowShape);
     j["rowSize"] = look.rowSize;
+    j["shellSize"] = look.shellSize;
     j["shellColors"] = look.shellColors;
     j["usualShell"] = static_cast<int>(look.usualShell);
     {
@@ -126,6 +145,8 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     }
     j["rowPlace"] = static_cast<int>(look.rowPlace);
     j["rowPlayTime"] = look.rowPlayTime;
+    j["rowOpens"] = look.rowOpens;
+    j["rowNoBorders"] = look.rowNoBorders;
     j["rowSidesLow"] = look.rowSidesLow;
     j["homeStripRow"] = look.homeStripRow;
     j["homeStripAlign"] = look.homeStripAlign;
@@ -136,9 +157,12 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["themeColors"] = look.themeColors;
     j["iconContrastAdapt"] = look.iconContrastAdapt;
     j["steamGridDbShowInGrid"] = look.steamGridDbShowInGrid;
-    j["steamGridDbShowInDynamicLine"] = look.steamGridDbShowInDynamicLine;
+    j["rowBackgrounds"] = look.rowBackgrounds;
     j["steamGridDbShowInFolders"] = look.steamGridDbShowInFolders;
     j["steamGridDbShowLogoInDynamicLine"] = look.steamGridDbShowLogoInDynamicLine;
+    j["logoPlace"] = static_cast<int>(look.logoPlace);
+    j["logoHeight"] = static_cast<int>(look.logoHeight);
+    j["logoSize"] = look.logoSize;
     j["folderStyle"] = std::clamp(look.folderStyle, 0, switchu::folders::kFolderStyleCount - 1);
     j["folderShowCover"] = look.folderShowCover;
     j["folderCaseOpen"] = look.folderCaseOpen;
@@ -224,8 +248,8 @@ bool AppConfig::load() {
     bool parsed = false;
     for (const char* path : {kConfigPath, kBackupPath,
                              kLegacyConfigPath, kLegacyBackupPath}) {
-        std::ifstream f(path);
-        if (!f.is_open()) continue;
+        auto f = nxui::openText(path);
+        if (!f) continue;
         try {
             f >> j;
             parsed = true;

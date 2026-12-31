@@ -57,14 +57,17 @@ public:
     void setRowShape(RowShape shape) {
         if (m_rowShape == shape) return;
         m_rowShape = shape;
-        m_frame = switchu::row::frameOf(m_rowPlace, m_rowShape, m_frame.top, m_rowSize);
+        m_frame = switchu::row::frameOf(m_rowPlace, m_rowShape, m_frame.top, m_rowSize, m_rowOpens);
         m_lineLayoutCacheCount = -1;
     }
-    // Where the chosen game goes; `top` and `size` as in switchu::row::frameOf.
-    void setRowPlace(RowPlace place, float top, float size);
+    // Where the chosen game goes; the rest, as in switchu::row::frameOf.
+    void setRowPlace(RowPlace place, float top, float size, bool opens);
+    // The flat covers of the row without their frame.
+    void setRowFrameless(bool frameless) { m_rowFrameless = frameless; }
+    // The chosen one is opened there, or would be.
+    bool opensOnRow(const GlossyIcon& icon) const { return openedOf(icon) > 0.f; }
     RowPlace rowPlace() const { return m_rowPlace; }
-    const switchu::row::Frame& rowFrame() const { return m_frame; } // for the Middle, only size and steps
-    int rowLead() const { return m_frame.side ? switchu::row::kLead : 0; }
+    const switchu::row::Frame& rowFrame() const { return m_frame; } // for the Middle, only size, open and radius
     float rowAnchor() const;  // the middle of the chosen game, or between two on the way
     float rowAmount() const;  // 0 the grid, 1 the row, between them on the way
     RowShape rowShape() const { return m_rowShape; }
@@ -84,7 +87,7 @@ public:
         return std::any_of(m_allIcons.begin(), m_allIcons.end(),
                            [this](const auto& icon) { return icon && isGameBox(shellOf(*icon)); });
     }
-    void dress(GlossyIcon& icon, float turn = 0.f) const; // in its shell, to be drawn
+    void dress(GlossyIcon& icon, float turn = 0.f, float open = 0.f) const; // in its shell, to be drawn
     struct Worn { RowShape shape; nxui::Color color; float turn; };
     Worn wornBy(GlossyIcon& icon) const; // as the focused one is seen (it only has its colour while it is drawn)
     // The games of the grid in that shell (Square: none; Mixed: each in its own,
@@ -132,6 +135,8 @@ public:
 
     int hitTest(float screenX, float screenY) const;
     nxui::Rect focusedDisplayRect() const;
+    // Where the tiles on the screen are now.
+    std::vector<nxui::Rect> shownRects() const;
     // `icon`: the tile it is for, that may not fill its cells (cellsRect).
     nxui::Rect gridSpanRect(int globalIndex, int columns, int rows, const GlossyIcon* icon = nullptr) const;
     nxui::Rect gridSpanRect(int globalIndex, const GlossyIcon& icon) const;
@@ -221,6 +226,9 @@ private:
     float pageStride() const;
     float lineItemSpacing() const;
     bool outOfRow(const nxui::Rect& rect, float distance, float opacity) const; // not to be drawn
+    float openedOf(const GlossyIcon& icon) const; // switchu::row::openBy(), if it opens
+    float openAmount(int index) const;            // how much it is now, 0 to 1
+    float rowPush(float d) const;                 // what those opened move one `d` after the chosen
     float rowSearch() const;  // where in an endless row the nearest is looked for
     // Signed screen X offset from carousel center for scroll distance d
     // (poster mode uses a tapered pitch: open at focus, tighter outward).
@@ -265,6 +273,7 @@ private:
     RowShape m_rowShape = RowShape::Square;
     RowPlace m_rowPlace = RowPlace::Middle;
     float m_rowSize = 1.f;
+    bool m_rowOpens = false, m_rowFrameless = false;
     switchu::row::Frame m_frame;
     std::array<int, kRowShapes> m_shellColors = [] {
         std::array<int, kRowShapes> own;

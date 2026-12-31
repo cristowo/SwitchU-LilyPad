@@ -1,19 +1,41 @@
-![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/master/screenshots/banner.jpg)
+![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/banner.jpg)
 
-A new music player, a sleep timer, and Spotify with one download instead of three. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+The one-row view your way, styles to save, your own themes, and groups you manage from one window. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+
+![Four places for the chosen game in the one-row view](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/row-places.jpg)
 
 ### New
 
-- **The music player, tidied up.** The song on one side and the list on the other, with the picture of each song, playlist and album, a search field, and what is inside each page.
-- **Sleep timer.** Press **L3** in the player, or touch the moon: 15, 30, 45 or 60 minutes, or when the song ends. The music fades out and, if you want, the console goes to sleep.
-- **Sign in to Spotify from HOME**, with a QR or a code on your phone. It needs [our Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip), and **you no longer need the original one**.
-- **ZL + right stick is the volume** also when the record is not in 3D, in the player and on the lock screen.
+- **The row, your way.** More places for the chosen game, the size of covers and cartridges, with or without borders, the time played, where the logo goes and how big, and each game's background on or off. In **Customize → One-row view**, with a drawing that changes as you choose.
+- **Saved styles.** Up to 8, each with its view, order, covers, colours, folders and backgrounds. In **Customize → HOME menu**.
+- **Make your own theme** from any other, with a live preview. [How it is done](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/THEMES.md).
+- **Groups in one window** (**+ → Groups**): each with its icon, and what goes in it ticked over its cover. **L** and **R** go through them, and their names are at the bottom.
+- **Search**: a game (**+ → Find a game**), or an option in Settings and Customize (**X**).
+- **A game's artwork, tidied up.** One square image, cover or icon; and beside the background, an eye to hide it on HOME and a full-screen editor to frame it.
+- **"Apply to all" also asks "only this group?"**, for the look of a game and for what is inside its box.
+- **The logo of a folder** is shown on HOME, like that of a game.
+- **The buttons of your controller**, PlayStation, Xbox or Switch, drawn and named in the menu.
+- **White Lily**, a white icon pack of our own.
 
-### Fixed
+| Saved styles | Groups in one window | Your own theme |
+| --- | --- | --- |
+| ![Three saved styles](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/styles.jpg) | ![The games ticked are in the group](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/library.jpg) | ![The theme editor](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/theme-editor.jpg) |
 
-- **"Couldn't connect to server" in Spotify**: its service ran out of memory for new connections. Update [our Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip) too.
-- **The Spotify error stayed on screen** after restarting it from Settings, even when it was working again.
-- **Some YouTube songs were refused** and the music stopped. Now it tries again by itself.
+| A game's artwork | The background, framed | A folder with its logo |
+| --- | --- | --- |
+| ![The artwork of a game, with its buttons](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/start-inside.jpg) | ![Framing the background of a game](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/crop.jpg) | ![A case with six games, with its logo on HOME](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/folder-logo.jpg) |
+
+**White Lily**, the new white icons:
+
+![The White Lily icons](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/icons-whitelily.jpg)
+
+### Faster and fixed
+
+- **Back to HOME from a game**: its background is there from the start, and the rest of the covers begin to load at once.
+- **Changing a background or a theme** no longer freezes the menu.
+- **Long YouTube playlists** would not open: the service ran out of memory with them, and lost a bit more on each try.
+- **While a game starts**, only its own sounds are heard.
+- When YouTube refuses a song ("confirm you're not a bot"), the player says so. It is up to them, and usually goes away after a while.
 
 ### Install
 
@@ -28,20 +50,40 @@ A new music player, a sleep timer, and Spotify with one download instead of thre
 <details>
 <summary><b>Español</b></summary>
 
-Un reproductor nuevo, un temporizador, y Spotify con una sola descarga en vez de tres. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
+La vista de una fila a tu manera, estilos para guardar, tus propios temas y los grupos en una sola ventana. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
 
 ### Nuevo
 
-- **El reproductor de música, ordenado.** La canción a un lado y la lista al otro, con la imagen de cada canción, playlist y álbum, un campo para buscar y qué hay dentro de cada página.
-- **Temporizador.** Pulsa **L3** en el reproductor, o toca la luna: 15, 30, 45 o 60 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
-- **Inicia sesión en Spotify desde HOME**, con un QR o un código en el móvil. Necesita [nuestro Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip), y **ya no hace falta el original**.
-- **ZL + stick derecho es el volumen** también cuando el disco no está en 3D, en el reproductor y en el bloqueo.
+- **La fila, a tu manera.** Más sitios para el juego elegido, el tamaño de carátulas y cartuchos, con o sin bordes, el tiempo jugado, dónde va el logo y cómo de grande, y el fondo de cada juego, si lo quieres. En **Personalizar → Vista de una fila**, con un dibujo que cambia mientras eliges.
+- **Estilos guardados.** Hasta 8, cada uno con su vista, orden, carátulas, colores, carpetas y fondos. En **Personalizar → Menú principal**.
+- **Haz tu propio tema** a partir de cualquiera, viéndolo al momento. [Cómo se hace](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/TEMAS.md).
+- **Los grupos en una ventana** (**+ → Grupos**): cada uno con su icono, y lo que va dentro marcado sobre su carátula. Con **L** y **R** pasas de uno a otro, y sus nombres están abajo.
+- **Buscar**: un juego (**+ → Buscar un juego**), o una opción en Ajustes y en Personalizar (**X**).
+- **Las carátulas de un juego, ordenadas.** Una sola imagen cuadrada, carátula o icono; y junto al fondo, un ojo para ocultarlo en HOME y un editor a pantalla completa para encuadrarlo.
+- **«Aplicar a todos» también pregunta si «solo este grupo»**, para el aspecto de un juego y para lo que lleva dentro su caja.
+- **El logo de una carpeta** sale en HOME, como el de un juego.
+- **Los botones de tu mando**, PlayStation, Xbox o Switch, dibujados y nombrados en el menú.
+- **White Lily**, un pack de iconos blancos hecho por nosotros.
 
-### Arreglado
+| Estilos guardados | Los grupos en una ventana | Tu propio tema |
+| --- | --- | --- |
+| ![Tres estilos guardados](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/styles.jpg) | ![Los juegos marcados están en el grupo](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/library.jpg) | ![El editor de temas](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/theme-editor.jpg) |
 
-- **«Couldn't connect to server» en Spotify**: su servicio se quedaba sin memoria para conexiones nuevas. Actualiza también [nuestro Switify](https://github.com/cristowo/Switify/releases/latest/download/Switify-LilyPad.zip).
-- **El error de Spotify seguía en pantalla** después de reiniciarlo desde los ajustes, aunque ya funcionara.
-- **Algunas canciones de YouTube se rechazaban** y la música se paraba. Ahora lo vuelve a intentar solo.
+| Las carátulas de un juego | El fondo, encuadrado | Una carpeta con su logo |
+| --- | --- | --- |
+| ![Las carátulas de un juego, con sus botones](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/start-inside.jpg) | ![Encuadrar el fondo de un juego](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/crop.jpg) | ![Un estuche con seis juegos, con su logo en HOME](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/folder-logo.jpg) |
+
+**White Lily**, los iconos blancos nuevos:
+
+![Los iconos White Lily](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/icons-whitelily.jpg)
+
+### Más rápido y arreglado
+
+- **Al volver a HOME desde un juego**, su fondo está desde el principio y las demás carátulas empiezan a cargarse enseguida.
+- **Cambiar un fondo o un tema** ya no congela el menú.
+- **Las playlists largas de YouTube** no se abrían: el servicio se quedaba sin memoria con ellas, y perdía un poco más en cada intento.
+- **Mientras se inicia un juego**, solo se oyen sus propios sonidos.
+- Cuando YouTube rechaza una canción («confirma que no eres un bot»), el reproductor lo dice. Depende de ellos y suele pasarse al cabo de un rato.
 
 ### Instalar
 

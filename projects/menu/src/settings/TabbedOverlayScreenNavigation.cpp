@@ -52,13 +52,16 @@ std::string itemValueText(const TabbedOverlayScreen::SettingItem& item) {
             return std::to_string(pct) + " " + i18n.tr("accessibility.value.percent", "percent");
         }
         case TabbedOverlayScreen::ItemType::Selector: {
+            if (const auto* extra = item.focusedExtra()) return extra->note;
             if (item.options.empty())
                 return {};
             int idx = std::clamp(item.intVal, 0, (int)item.options.size() - 1);
             return item.options[(size_t)idx];
         }
         case TabbedOverlayScreen::ItemType::Action:
-            return item.effectiveButtonLabel();
+            if (const auto* extra = item.focusedExtra()) return extra->note;
+            return item.actionButtonFocus == 1 && item.hasSecondaryAction() ? item.secondaryButtonLabel
+                                                                            : item.effectiveButtonLabel();
         case TabbedOverlayScreen::ItemType::Info:
         case TabbedOverlayScreen::ItemType::Loading:
         case TabbedOverlayScreen::ItemType::Progress:
@@ -172,6 +175,15 @@ void TabbedOverlayScreen::currentAccessibilityParts(std::string& context,
 
     const auto& item = tab.items[(size_t)rawIdx];
     context = tab.name;
+    if (onGroups()) {
+        if (m_accessibilitySpeakPosition)
+            position = std::to_string(tab.group + 1) + " " + i18n.tr("accessibility.context.of", "of") + " "
+                     + std::to_string(tab.groupCount());
+        summary = item.options[static_cast<std::size_t>(tab.group)];
+        if (m_accessibilitySpeakHints)
+            summary += ". " + i18n.tr("accessibility.settings.groups_actions", "Left and right to change section. Down for its options.");
+        return;
+    }
     const int count = focusableCount();
     if (m_accessibilitySpeakPosition && count > 0) {
         position = std::to_string(m_contentIdx + 1) + " "
@@ -247,6 +259,10 @@ void TabbedOverlayScreen::setupActions() {
     addDirectionAction(nxui::FocusDirection::DOWN,  [this]() { onNavDown(); });
     addDirectionAction(nxui::FocusDirection::LEFT,  [this]() { onNavLeft(); });
     addDirectionAction(nxui::FocusDirection::RIGHT, [this]() { onNavRight(); });
+    for (const int dir : {-1, 1}) // the groups of the tab, from any of its rows
+        addAction(static_cast<std::uint64_t>(dir < 0 ? nxui::Button::ZL : nxui::Button::ZR), [this, dir]() {
+            if (m_active && !m_animating && !m_palette.isOpen() && groupedTab()) chooseGroup(groupedTab()->group + dir);
+        });
     // Settings / Theme Shop / Game / Folder: L/R jump tabs (portrait + landscape).
     addAction(static_cast<uint64_t>(nxui::Button::L), [this]() {
         if (!shoulderCyclesTopTabs() || m_palette.isOpen())
@@ -337,6 +353,7 @@ void TabbedOverlayScreen::onPressA() {
         return;
     }
 
+    if (onGroups()) return onNavDown(); // it is chosen already: to its rows
     if (!item.enabled)
         return;
 
@@ -353,12 +370,13 @@ void TabbedOverlayScreen::onPressA() {
         if (item.onChange) item.onChange(item);
         if (m_toggleSfxCb && !item.suppressToggleSfx) m_toggleSfxCb(item.boolVal);
         announceCurrentFocus();
-    } else if (item.type == ItemType::Selector) {
-        openDropdown(rawIdx);
-        if (m_activateSfxCb) m_activateSfxCb();
-        announceCurrentFocus();
-    } else if (item.type == ItemType::Action) {
-        if (item.actionButtonFocus == 1 && item.hasSecondaryAction()) {
+    } else if (item.hasButtons()) {
+        if (auto* extra = item.focusedExtra()) {
+            ++m_contentEditGen; // a value may change: drop older refreshes
+            extra->press(item);
+        } else if (item.type == ItemType::Selector) {
+            openDropdown(rawIdx);
+        } else if (item.actionButtonFocus == 1 && item.hasSecondaryAction()) {
             ++m_contentEditGen; // a value may change: drop older refreshes
             item.onSecondary(item);
         } else if (item.onChange) {
@@ -411,6 +429,23 @@ bool TabbedOverlayScreen::wantsFastNavRepeat() const {
     if (raw < 0 || raw >= (int)items.size())
         return false;
     return items[raw].type == ItemType::Slider;
+}
+
+int TabbedOverlayScreen::focusedButton() const {
+    if (m_tabIndex < 0 || m_tabIndex >= (int)m_tabs.size()) return 0;
+    const int raw = rawIndexFromFocusable(m_contentIdx);
+    const auto& items = m_tabs[m_tabIndex].items;
+    return raw >= 0 && raw < (int)items.size() && !items[raw].isChecks() ? items[raw].actionButtonFocus : 0;
+}
+
+void TabbedOverlayScreen::focusButton(int button) {
+    if (m_tabIndex < 0 || m_tabIndex >= (int)m_tabs.size()) return;
+    const int raw = rawIndexFromFocusable(m_contentIdx);
+    auto& items = m_tabs[m_tabIndex].items;
+    if (raw < 0 || raw >= (int)items.size() || items[raw].isChecks()) return;
+    auto& item = items[raw];
+    if (button == 1 ? item.hasSecondaryAction() : button >= 2 && button - 2 < (int)item.extras.size())
+        item.actionButtonFocus = button;
 }
 
 bool TabbedOverlayScreen::moveBetweenCheckLines(int dir) {
@@ -488,7 +523,7 @@ void TabbedOverlayScreen::onNavUp() {
             if (raw >= 0 && raw < (int)m_tabs[m_tabIndex].items.size()) {
                 auto& next = m_tabs[m_tabIndex].items[raw];
                 // A box column stays put from one checkbox row to the next.
-                next.actionButtonFocus = next.isChecks()
+                next.actionButtonFocus = onGroups() ? groupedTab()->group : next.isChecks()
                     ? next.checkEntered(prevFocus, true)
                     : (prevFocus == 1 && next.hasSecondaryAction()) ? 1 : 0;
             }
@@ -567,7 +602,7 @@ void TabbedOverlayScreen::onNavDown() {
             int raw = rawIndexFromFocusable(m_contentIdx);
             if (raw >= 0 && raw < (int)m_tabs[m_tabIndex].items.size()) {
                 const auto& before = m_tabs[m_tabIndex].items[raw];
-                prevFocus = before.isChecks() ? before.actionButtonFocus % before.columnsOfChecks()
+                prevFocus = onGroups() ? 0 : before.isChecks() ? before.actionButtonFocus % before.columnsOfChecks()
                                               : before.actionButtonFocus;
                 m_tabs[m_tabIndex].items[raw].actionButtonFocus = 0;
             }
@@ -634,6 +669,7 @@ void TabbedOverlayScreen::onNavLeft() {
     }
 
     auto& items = m_tabs[m_tabIndex].items;
+    if (onGroups() && chooseGroup(groupedTab()->group - 1)) return;
     int rawIdx = rawIndexFromFocusable(m_contentIdx);
     auto& item = items[rawIdx];
 
@@ -648,9 +684,8 @@ void TabbedOverlayScreen::onNavLeft() {
         --item.actionButtonFocus;
         if (m_navSfxCb) m_navSfxCb();
         announceCurrentFocus();
-    } else if (item.type == ItemType::Action && item.hasSecondaryAction()
-               && item.actionButtonFocus == 1) {
-        item.actionButtonFocus = 0;
+    } else if (item.hasButtons() && item.buttonBeside(-1) != item.actionButtonFocus) {
+        item.actionButtonFocus = item.buttonBeside(-1);
         if (m_navSfxCb) m_navSfxCb();
         announceCurrentFocus();
     } else if (!useTopTabRail()) {
@@ -706,6 +741,10 @@ void TabbedOverlayScreen::onNavRight() {
     }
 
     auto& items = m_tabs[m_tabIndex].items;
+    if (onGroups()) {
+        chooseGroup(groupedTab()->group + 1);
+        return;
+    }
     int rawIdx = rawIndexFromFocusable(m_contentIdx);
     auto& item = items[rawIdx];
 
@@ -722,12 +761,12 @@ void TabbedOverlayScreen::onNavRight() {
             if (m_navSfxCb) m_navSfxCb();
             announceCurrentFocus();
         }
-    } else if (item.type == ItemType::Action) {
+    } else if (item.hasButtons()) {
         // Right only moves between the row's buttons. Opening a selector or
         // running an action is A's job: doing it here made a held stick open
         // and close dropdowns (or fire the action) over and over.
-        if (item.hasSecondaryAction() && item.actionButtonFocus == 0) {
-            item.actionButtonFocus = 1;
+        if (item.buttonBeside(1) != item.actionButtonFocus) {
+            item.actionButtonFocus = item.buttonBeside(1);
             if (m_navSfxCb) m_navSfxCb();
             announceCurrentFocus();
         }
@@ -736,6 +775,10 @@ void TabbedOverlayScreen::onNavRight() {
 
 void TabbedOverlayScreen::scrollToFocused() {
     if (m_tabIndex < 0 || m_tabIndex >= (int)m_tabs.size()) return;
+    if (onGroups()) { // always in sight, and what it is of from its start
+        m_scrollTarget = 0.f;
+        return;
+    }
     auto& items = m_tabs[m_tabIndex].items;
     nxui::Rect cr = contentRect();
     constexpr float kContentTopPad = 16.f;
@@ -762,7 +805,7 @@ void TabbedOverlayScreen::scrollToFocused() {
         itemY += height;
     }
     if (itemY - m_scrollTarget < 0)
-        m_scrollTarget = itemY;
+        m_scrollTarget = itemY > kContentTopPad ? itemY : 0.f; // the first one, with the space over it
     if (itemY + focusedHeight - m_scrollTarget > cr.height)
         m_scrollTarget = itemY + focusedHeight - cr.height;
     float maxScroll = std::max(0.f, contentTotalHeight() + kContentTopPad - cr.height + 20.f);
@@ -1082,6 +1125,12 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
             return;
         }
 
+        if (const Tab* tab = groupedTab(); tab && sheetRect(panel).contains(tx, ty) && !cr.contains(tx, ty)) {
+            m_touchTarget = TouchTarget::Group;
+            m_touchHitIndex = tab->items.front().checkAt(tx, ty);
+            return;
+        }
+
         if (cr.contains(tx, ty) && m_tabIndex >= 0 && m_tabIndex < (int)m_tabs.size()) {
             m_touchTarget = TouchTarget::Content;
             m_touchHitIndex = findContentHit(tx, ty);
@@ -1294,6 +1343,14 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                 }
                 break;
 
+            case TouchTarget::Group: // at once, as the tabs
+                if (m_touchHitIndex < 0) break;
+                closeDropdown(true);
+                m_focusArea = FocusArea::Content;
+                m_contentIdx = 0;
+                chooseGroup(m_touchHitIndex);
+                break;
+
             case TouchTarget::Content:
                 if (m_touchHitIndex >= 0 && m_touchHitIndex < focusableCount()) {
                     if (m_touchDirectControl) {
@@ -1317,19 +1374,9 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                             ++m_contentEditGen; // a value may change: drop older refreshes
                             if (item.onChange) item.onChange(item);
                             if (m_toggleSfxCb && !item.suppressToggleSfx) m_toggleSfxCb(item.boolVal);
-                        } else if (item.type == ItemType::Selector) {
+                        } else if (item.hasButtons()) {
+                            item.actionButtonFocus = item.buttonAt(input.touchX(), input.touchY());
                             onPressA();
-                        } else if (item.type == ItemType::Action) {
-                            if (item.hasSecondaryAction()
-                                && item.secondaryHit.contains(input.touchX(), input.touchY())) {
-                                item.actionButtonFocus = 1;
-                                ++m_contentEditGen; // a value may change: drop older refreshes
-                                item.onSecondary(item);
-                                if (m_activateSfxCb) m_activateSfxCb();
-                            } else {
-                                item.actionButtonFocus = 0;
-                                onPressA();
-                            }
                         }
                     } else if (m_touchOnSelected) {
                         int rawIdx = rawIndexFromFocusable(m_touchHitIndex);
@@ -1339,15 +1386,9 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                                 item.actionButtonFocus = box;
                                 onPressA();
                             }
-                        } else if (item.type == ItemType::Action && item.hasSecondaryAction()
-                            && item.secondaryHit.contains(input.touchX(), input.touchY())) {
-                            item.actionButtonFocus = 1;
-                            ++m_contentEditGen; // a value may change: drop older refreshes
-                            item.onSecondary(item);
-                            if (m_activateSfxCb) m_activateSfxCb();
                         } else {
-                            if (item.type == ItemType::Action)
-                                item.actionButtonFocus = 0;
+                            if (item.hasButtons())
+                                item.actionButtonFocus = item.buttonAt(input.touchX(), input.touchY());
                             onPressA();
                         }
                     } else {
@@ -1477,6 +1518,7 @@ void TabbedOverlayScreen::onContentUpdate(float dt) {
     if (m_active && !m_animating && m_tabIndex >= 0 && m_tabIndex < (int)m_tabs.size()) {
         auto& tab = m_tabs[m_tabIndex];
         if (tab.onUpdate) tab.onUpdate(tab, *this);
+        if (groupedTab()) syncGroups(tab);
     }
 
     updateCustomContent(dt);

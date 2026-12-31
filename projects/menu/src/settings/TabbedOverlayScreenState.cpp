@@ -199,7 +199,7 @@ void TabbedOverlayScreen::warmup() {
 }
 
 bool TabbedOverlayScreen::itemFocusable(const SettingItem& item) const {
-    if (item.hidden || !item.enabled)
+    if (item.hidden || !item.enabled || (groupedTab() && groupedTab()->away(item)))
         return false;
     if (item.focusable())
         return true;
@@ -309,6 +309,41 @@ nxui::Rect TabbedOverlayScreen::contentRect() const {
 }
 
 nxui::Rect TabbedOverlayScreen::contentRect(const nxui::Rect& panel) const {
+    nxui::Rect rows = sheetRect(panel);
+    if (const Tab* tab = groupedTab()) {
+        const float kept = std::min(rows.height, 16.f + tab->pictureHeight + 12.f + kGroupsHeight + 4.f);
+        rows.y += kept;
+        rows.height -= kept;
+    }
+    return rows;
+}
+
+const TabbedOverlayScreen::Tab* TabbedOverlayScreen::groupedTab() const {
+    if (m_tabIndex < 0 || m_tabIndex >= static_cast<int>(m_tabs.size())) return nullptr;
+    const Tab& tab = m_tabs[static_cast<std::size_t>(m_tabIndex)];
+    return tab.hasGroups() && !tab.items.empty() ? &tab : nullptr;
+}
+
+bool TabbedOverlayScreen::onGroups() const {
+    return m_focusArea == FocusArea::Content && m_contentIdx == 0 && groupedTab();
+}
+
+bool TabbedOverlayScreen::chooseGroup(int group) {
+    if (!groupedTab() || group < 0 || group >= groupedTab()->groupCount() || group == groupedTab()->group) return false;
+    Tab& tab = m_tabs[static_cast<std::size_t>(m_tabIndex)];
+    closeDropdown(false);
+    m_tabSwitchDir = group > tab.group ? 1 : -1;
+    tab.group = group;
+    m_contentIdx = 0;
+    m_scrollY = m_scrollTarget = 0.f;
+    m_contentStaggerT = 0.f;
+    syncGroups(tab);
+    if (m_navSfxCb) m_navSfxCb();
+    announceCurrentFocus();
+    return true;
+}
+
+nxui::Rect TabbedOverlayScreen::sheetRect(const nxui::Rect& panel) const {
     const float headerH = overlayHeaderHeight();
     const float footerH = overlayFooterHeight();
     if (useTopTabRail()) {

@@ -19,7 +19,10 @@
 
 namespace {
 using Kind = SteamGridDbManager::ArtworkKind;
+// The last one has no button of its own: an icon is one more style of the square.
 constexpr Kind kKinds[] = {Kind::GridSquare, Kind::Poster, Kind::GridWide, Kind::Hero, Kind::Logo, Kind::Icon};
+constexpr int kButtons = 5;
+constexpr const char* kIcons = "icons";
 constexpr float kGap = 14.f, kGameRow = 72.f;
 constexpr float kText = 0.88f; // of the small font (18 px)
 constexpr float kSlow = 8.f;   // seconds: from then on it says that it can be left
@@ -27,6 +30,8 @@ constexpr float kSlow = 8.f;   // seconds: from then on it says that it can be l
 int indexOf(Kind kind) {
     return static_cast<int>(std::find(std::begin(kKinds), std::end(kKinds), kind) - std::begin(kKinds)) % 6;
 }
+
+int buttonOf(Kind kind) { return indexOf(kind) % kButtons; }
 
 // The tile of HOME that shows that kind.
 RowShape shapeOf(Kind kind) {
@@ -228,8 +233,10 @@ void SteamGridDbPickerScreen::setResult(BrowseResult result) {
 }
 
 void SteamGridDbPickerScreen::artChanged(std::optional<RowShape> shell) {
-    for (std::size_t i = 0; i < m_chosen.size(); ++i)
-        m_chosen[i] = SteamGridDbManager::chosenId(m_result.titleId, kKinds[i]);
+    const Kind square = SteamGridDbManager::squareFace(m_result.titleId);
+    for (std::size_t i = 0; i < m_chosen.size(); ++i) // (of two square ones, that on show)
+        m_chosen[i] = square != Kind::None && kKinds[i] == SteamGridDbManager::otherSquare(square)
+            ? 0 : SteamGridDbManager::chosenId(m_result.titleId, kKinds[i]);
     if (shell) m_look.shell = *shell;
     m_note.clear();
     m_changed = true;
@@ -304,7 +311,6 @@ std::string SteamGridDbPickerScreen::kindName(Kind kind) const {
     case Kind::GridWide: return i18n.tr("game.tile_wide", "Wide");
     case Kind::Hero:     return i18n.tr("artwork.background", "Background");
     case Kind::Logo:     return i18n.tr("game.steamgriddb.logo", "Logo");
-    case Kind::Icon:     return i18n.tr("artwork.icon", "Icon");
     default:             return i18n.tr("game.tile_square", "Square");
     }
 }
@@ -320,13 +326,26 @@ std::string SteamGridDbPickerScreen::styleName(const std::string& style) const {
     if (style == "white") return i18n.tr("artwork.style_white", "White");
     if (style == "black") return i18n.tr("artwork.style_black", "Black");
     if (style == "custom") return i18n.tr("artwork.style_custom", "Custom");
+    if (style == kIcons) return i18n.tr("artwork.style_icons", "Icons");
     return i18n.tr("artwork.style_all", "All");
 }
 
 std::vector<std::string> SteamGridDbPickerScreen::styles() const {
-    auto all = SteamGridDbManager::stylesOf(m_result.kind);
+    const bool square = buttonOf(m_result.kind) == 0;
+    auto all = SteamGridDbManager::stylesOf(square ? Kind::GridSquare : m_result.kind);
     all.insert(all.begin(), std::string());
+    if (square) all.push_back(kIcons);
     return all;
+}
+
+std::string SteamGridDbPickerScreen::styleNow() const {
+    return m_result.kind == Kind::Icon ? kIcons : m_result.style;
+}
+
+// Of the kind on show: a square one has two files.
+bool SteamGridDbPickerScreen::hasChosen() const {
+    const int button = buttonOf(m_result.kind);
+    return m_chosen[static_cast<std::size_t>(button)] != 0 || (button == 0 && m_chosen.back() != 0);
 }
 
 // ── The pictures of the page ──
@@ -454,7 +473,7 @@ void SteamGridDbPickerScreen::onUpdate(float dt) {
 // ── What the player does ──
 
 void SteamGridDbPickerScreen::setKind(int index) {
-    if (kKinds[index] == m_result.kind) return;
+    if (index == buttonOf(m_result.kind)) return;
     m_result.kind = kKinds[index];
     m_result.style.clear();
     m_styleHover = 0;
@@ -465,13 +484,14 @@ void SteamGridDbPickerScreen::setKind(int index) {
 }
 
 void SteamGridDbPickerScreen::stepKind(int delta) {
-    const int to = indexOf(m_result.kind) + delta;
-    if (to >= 0 && to < 6) setKind(to);
+    const int to = buttonOf(m_result.kind) + delta;
+    if (to >= 0 && to < kButtons) setKind(to);
 }
 
 void SteamGridDbPickerScreen::setStyle(const std::string& style) {
-    if (m_result.gameId == 0 || style == m_result.style) return;
-    m_result.style = style;
+    if (m_result.gameId == 0 || style == styleNow()) return;
+    if (buttonOf(m_result.kind) == 0) m_result.kind = style == kIcons ? Kind::Icon : Kind::GridSquare;
+    m_result.style = style == kIcons ? std::string() : style;
     load(0.f);
 }
 
@@ -514,7 +534,7 @@ void SteamGridDbPickerScreen::moveSelection(int dx, int dy) {
     const ImageStep step = stepImage(m_selected, imageCount(), c.columns, c.rows, dx, dy);
     if (step.styles) {
         const auto all = styles();
-        m_styleHover = static_cast<int>(std::find(all.begin(), all.end(), m_result.style) - all.begin());
+        m_styleHover = static_cast<int>(std::find(all.begin(), all.end(), styleNow()) - all.begin());
         m_inStyles = true;
     } else if (step.more) {
         loadMore();
@@ -532,7 +552,7 @@ void SteamGridDbPickerScreen::activateSelection() {
         load(0.f);
     } else if (m_inStyles) {
         const std::string style = styles()[static_cast<std::size_t>(m_styleHover)];
-        if (style == m_result.style && showsImages()) m_inStyles = false;
+        if (style == styleNow() && showsImages()) m_inStyles = false;
         else setStyle(style);
     } else if (canRetry()) {
         load(0.f);
@@ -548,7 +568,7 @@ void SteamGridDbPickerScreen::use() {
 }
 
 void SteamGridDbPickerScreen::remove() {
-    if (m_pickingGame || !m_look.removable || m_chosen[static_cast<std::size_t>(indexOf(m_result.kind))] == 0) return;
+    if (m_pickingGame || !m_look.removable || !hasChosen()) return;
     if (m_clearCb) m_clearCb(m_result.kind);
 }
 
@@ -584,7 +604,7 @@ void SteamGridDbPickerScreen::act(const Hit& hit) {
         if (hit.value == m_selected) activateSelection();
         else select(hit.value);
         break;
-    case Act::Kind: hit.value < 0 ? stepKind(-1) : hit.value > 5 ? stepKind(+1) : setKind(hit.value); break;
+    case Act::Kind: hit.value < 0 ? stepKind(-1) : hit.value >= kButtons ? stepKind(+1) : setKind(hit.value); break;
     case Act::Style:
         m_styleHover = hit.value;
         setStyle(styles()[static_cast<std::size_t>(hit.value)]);
@@ -638,35 +658,26 @@ void SteamGridDbPickerScreen::drawPill(nxui::Renderer& ren, const nxui::Rect& pi
 // A button and what it does, centred in its pill; how wide that is.
 float SteamGridDbPickerScreen::glyphText(nxui::Renderer& ren, const nxui::Rect& pill, nxui::Button button,
                                          const std::string& text, const nxui::Color& color, float scale, bool draw) {
-    const std::string glyph = m_glyph ? m_glyph(button) : std::string();
-    const auto icon = m_buttonFont ? m_buttonFont->measure(glyph) : nxui::Vec2{};
-    const auto size = m_smallFont->measure(text);
-    const float gap = text.empty() || icon.x <= 0.f ? 0.f : 8.f;
-    const float width = icon.x * scale + gap + size.x * scale;
-    if (!draw) return width;
-    float x = pill.center().x - width * 0.5f;
-    if (m_buttonFont) ren.drawText(glyph, {x, pill.center().y - icon.y * scale * 0.5f}, m_buttonFont, color, scale);
-    x += icon.x * scale + gap;
-    ren.drawText(text, {x, pill.center().y - size.y * scale * 0.5f}, m_smallFont, color, scale);
-    return width;
+    return settings::widgets::drawGlyphText(ren, pill, m_buttonFont, m_glyph ? m_glyph(button) : std::string(),
+                                            m_smallFont, text, color, scale, draw);
 }
 
 void SteamGridDbPickerScreen::drawKinds(nxui::Renderer& ren, const nxui::Rect& row) {
     constexpr float kSide = 40.f, kSpace = 8.f;
-    const float width = (row.width - 2.f * kSide - 7.f * kSpace) / 6.f;
+    const float width = (row.width - 2.f * kSide - (kButtons + 1) * kSpace) / kButtons;
     float widest = 1.f; // one size of text for all
     for (const Kind kind : kKinds) widest = std::max(widest, m_smallFont->measure(kindName(kind)).x);
     const float scale = std::min(kText, (width - 30.f) / widest);
     const nxui::Rect left{row.x, row.y, kSide, row.height}, right{row.right() - kSide, row.y, kSide, row.height};
-    const int at = indexOf(m_result.kind);
+    const int at = buttonOf(m_result.kind);
     glyphText(ren, left, nxui::Button::L, "", m_theme->textPrimary.withAlpha(at > 0 ? 1.f : 0.35f), 1.1f, true);
-    glyphText(ren, right, nxui::Button::R, "", m_theme->textPrimary.withAlpha(at < 5 ? 1.f : 0.35f), 1.1f, true);
+    glyphText(ren, right, nxui::Button::R, "", m_theme->textPrimary.withAlpha(at < kButtons - 1 ? 1.f : 0.35f), 1.1f, true);
     m_hits.push_back({left, Act::Kind, -1});
-    m_hits.push_back({right, Act::Kind, 6});
-    for (int i = 0; i < 6; ++i) {
+    m_hits.push_back({right, Act::Kind, kButtons});
+    for (int i = 0; i < kButtons; ++i) {
         const nxui::Rect pill{left.right() + kSpace + i * (width + kSpace), row.y, width, row.height};
         drawPill(ren, pill, kindName(kKinds[i]), i == at, false, scale);
-        if (m_chosen[static_cast<std::size_t>(i)] != 0) // the title has one
+        if (m_chosen[static_cast<std::size_t>(i)] != 0 || (i == 0 && m_chosen.back() != 0)) // the title has one
             ren.drawCircle({pill.right() - 10.f, pill.y + 10.f}, 3.5f,
                            i == at ? nxui::Color::white() : m_theme->cursorNormal, 20);
         m_hits.push_back({pill, Act::Kind, i});
@@ -692,8 +703,9 @@ void SteamGridDbPickerScreen::drawStyles(nxui::Renderer& ren, const nxui::Rect& 
                      m_smallFont, m_theme->textSecondary, kText);
     }
 
-    constexpr float kPad = 14.f, kSpace = 6.f;
+    constexpr float kSpace = 6.f;
     const auto all = styles();
+    const float kPad = all.size() > 6 ? 10.f : 14.f;
     float words = 0.f;
     for (const auto& style : all) words += m_smallFont->measure(styleName(style)).x;
     const float count = static_cast<float>(all.size());
@@ -702,7 +714,7 @@ void SteamGridDbPickerScreen::drawStyles(nxui::Renderer& ren, const nxui::Rect& 
     for (std::size_t i = 0; i < all.size(); ++i) {
         const std::string name = styleName(all[i]);
         const nxui::Rect pill{x, row.y, m_smallFont->measure(name).x * scale + kPad * 2.f, row.height};
-        drawPill(ren, pill, name, all[i] == m_result.style, m_inStyles && static_cast<int>(i) == m_styleHover, scale);
+        drawPill(ren, pill, name, all[i] == styleNow(), m_inStyles && static_cast<int>(i) == m_styleHover, scale);
         m_hits.push_back({pill, Act::Style, static_cast<int>(i)});
         x = pill.right() + kSpace;
     }
@@ -905,7 +917,7 @@ void SteamGridDbPickerScreen::drawFoot(nxui::Renderer& ren, const nxui::Rect& ro
     else // (it keeps its place while they load: a tap there must not find another)
         buttons.push_back({nxui::Button::A, Act::Use, newShell() ? i18n.tr("artwork.use_with_shell", "Use image and case")
                                                                  : i18n.tr("artwork.use", "Use this one"), showsImages()});
-    if (!m_pickingGame && m_look.removable && m_chosen[static_cast<std::size_t>(indexOf(m_result.kind))] != 0)
+    if (!m_pickingGame && m_look.removable && hasChosen())
         buttons.push_back({nxui::Button::Y, Act::Remove, i18n.tr("artwork.remove", "Remove mine")});
     buttons.push_back({nxui::Button::X, Act::Search, i18n.tr("hint.search", "Search")});
     buttons.push_back({nxui::Button::B, Act::Back, !m_changed && !m_pickingGame && !m_gameMatches.empty()

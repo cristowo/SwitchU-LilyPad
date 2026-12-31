@@ -4,6 +4,7 @@
 
 #include "core/DebugLog.hpp"
 
+#include <nxui/core/ReadFile.hpp>
 #include <fstream>
 #include <filesystem>
 #include <nxui/core/ThreadPool.hpp>
@@ -474,12 +475,7 @@ ThemeCatalogClient::Snapshot ThemeCatalogClient::loadCatalog(const std::string& 
     // appeared until the user hit Refresh.)
     constexpr const char* kCatalogDiskPath = "sdmc:/config/SwitchU/community_preview_cache/catalog_index.json";
     std::string diskBody;
-    {
-        std::ifstream in(kCatalogDiskPath, std::ios::binary);
-        if (in) {
-            diskBody.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        }
-    }
+    nxui::readFile(kCatalogDiskPath, diskBody);
 
     std::string body;
     try {

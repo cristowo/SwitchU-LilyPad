@@ -370,7 +370,7 @@ class Music {
         } else {
             ensureNetwork();
             if (!client.resolveAudioStream(track.id, stream) || !stream.url.starts_with("https://"))
-                throw std::runtime_error("Stream unavailable");
+                throw std::runtime_error(client.refused() ? "refused" : "Stream unavailable");
         }
         if (!openAudio()) throw std::runtime_error("Audio output unavailable");
         player.play(stream.url, stream.approxDurationMs ? stream.approxDurationMs : track.durationMs, stream.contentLength);

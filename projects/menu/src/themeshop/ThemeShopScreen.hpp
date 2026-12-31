@@ -2,6 +2,7 @@
 
 #include "ThemeCatalogClient.hpp"
 #include "settings/TabbedOverlayScreen.hpp"
+#include "settings/ArtworkPages.hpp"
 #include "core/AppLayoutMode.hpp"
 #include "core/Config.hpp"
 #include "sidebar/StripLayout.hpp"
@@ -133,7 +134,7 @@ public:
     void onSteamGridDbClearAll(VoidCb cb) { m_steamGridDbClearAllCb = std::move(cb); }
     void setSteamGridDbState(bool enabled, bool hasApiKey,
                              bool showInGrid = true,
-                             bool showInDynamicLine = true,
+                             bool rowBackgrounds = true,
                              bool showInFolders = true,
                              bool showLogoInDynamicLine = true,
                              int heroQuality = 2,
@@ -142,7 +143,7 @@ public:
         m_steamGridDbEnabled = enabled;
         m_steamGridDbHasApiKey = hasApiKey;
         m_steamGridDbShowInGrid = showInGrid;
-        m_steamGridDbShowInDynamicLine = showInDynamicLine;
+        m_rowBackgrounds = rowBackgrounds;
         m_steamGridDbShowInFolders = showInFolders;
         m_steamGridDbShowLogoInDynamicLine = showLogoInDynamicLine;
         m_steamGridDbHeroQuality = std::clamp(heroQuality, 0, 3);
@@ -170,6 +171,11 @@ public:
     void onRowPlaceChange(std::function<void(RowPlace)> cb) { m_rowPlaceCb = std::move(cb); }
     void onRowSizeChange(IntCb cb)       { m_rowSizeCb = std::move(cb); }
     void onRowPlayTimeChange(BoolCb cb)  { m_rowPlayTimeCb = std::move(cb); }
+    void onRowOpensChange(BoolCb cb)     { m_rowOpensCb = std::move(cb); }
+    void onRowNoBordersChange(BoolCb cb) { m_rowNoBordersCb = std::move(cb); }
+    void onLogoLookChange(std::function<void()> cb) { m_logoLookCb = std::move(cb); }
+    const LogoLook& logoLook() const { return m_logoLook; }
+    void setLogoLook(const LogoLook& look) { m_logoLook = look; }
     // HOME's saved looks, and which one is in use (-1: none).
     void setLooks(const std::vector<SavedLook>* looks, std::function<int()> inUse) {
         m_looks = looks;
@@ -247,10 +253,13 @@ public:
     }
     void setEndlessScrollState(bool enabled) { m_endlessScroll = enabled; }
     void setRowSidesLowState(bool enabled) { m_rowSidesLow = enabled; }
-    void setRowState(RowPlace place, int size, bool playTime) {
+    void setRowState(RowPlace place, int size, int shellSize, bool playTime, bool opens, bool noBorders) {
         m_rowPlace = place;
         m_rowSize = size;
+        m_shellSize = shellSize;
         m_rowPlayTime = playTime;
+        m_rowOpens = opens;
+        m_rowNoBorders = noBorders;
     }
 
     // Holds the lock screen, glass and orientation values. Set once, before the first tab.
@@ -292,7 +301,7 @@ public:
     // For the legend: a shelf of themes or icons is on show, and its pages
     // (ZL/ZR turn them when > 1).
     bool onShelf() const { return usesCustomContentLayout(); }
-    int shelfPageCount() const { return onShelf() && !m_detailOpen ? pageCount() : 1; }
+    int shelfPageCount() const { return groupedTab() ? groupedTab()->groupCount() : onShelf() && !m_detailOpen ? pageCount() : 1; }
 
     void setThemeShopState(const std::vector<ThemeShopEntry>& entries,
                            const std::string& activeId);
@@ -443,6 +452,7 @@ private:
     int pageCount() const;
     void setCurrentPage(int page);
     void stepPage(int delta);
+    ImageStep stepShelf(int dx, int dy); // as the pictures of Artwork
     void applySearchFilter();
     bool promptSearchQuery();
     int detailScreenshotCount() const;
@@ -574,7 +584,8 @@ private:
     BoolCb m_rowSidesLowCb;
     std::function<void(RowPlace)> m_rowPlaceCb;
     IntCb m_rowSizeCb, m_lookUseCb, m_lookDeleteCb;
-    BoolCb m_rowPlayTimeCb;
+    BoolCb m_rowPlayTimeCb, m_rowOpensCb, m_rowNoBordersCb;
+    std::function<void()> m_logoLookCb;
     VoidCb m_lookSaveCb;
     std::function<int()> m_lookInUse;
     VoidCb m_nextTrackCb;
@@ -624,7 +635,7 @@ private:
     std::function<void(const ShellColors&)> m_shellColorsCb;
     bool m_steamGridDbEnabled = true;
     bool m_steamGridDbShowInGrid = true;
-    bool m_steamGridDbShowInDynamicLine = true;
+    bool m_rowBackgrounds = true;
     bool m_steamGridDbShowInFolders = true;
     bool m_steamGridDbShowLogoInDynamicLine = true;
     int m_steamGridDbHeroQuality = 2;
@@ -637,8 +648,10 @@ private:
     bool m_endlessScroll = false;
     bool m_rowSidesLow = false;
     RowPlace m_rowPlace = RowPlace::Middle;
-    int m_rowSize = 100;
-    bool m_rowPlayTime = false;
+    int m_rowSize = 100, m_shellSize = 100;
+    int& sizeOfRow() { return isShell(m_rowShape) ? m_shellSize : m_rowSize; }
+    bool m_rowPlayTime = false, m_rowOpens = false, m_rowNoBorders = false;
+    LogoLook m_logoLook;
     const std::vector<SavedLook>* m_looks = nullptr;
     std::string m_searchQuery;
     CatalogSortMode m_catalogSortMode = CatalogSortMode::Newest;

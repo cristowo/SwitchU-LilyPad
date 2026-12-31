@@ -167,7 +167,9 @@ std::pair<std::string, std::string> WiiUMenuApp::widgetPicturePaths(const Widget
     const ArtKind wanted = photoArtKind(widget);
     for (const std::uint64_t id : {own, widget.gameId}) {
         if (id == 0) continue;
-        for (const ArtKind kind : {wanted, ArtKind::PosterWide, ArtKind::Hero, ArtKind::Poster, ArtKind::SquareCover, ArtKind::Icon})
+        const ArtKind alike = wanted == ArtKind::Icon ? ArtKind::SquareCover // a game has only one of them
+            : wanted == ArtKind::SquareCover ? ArtKind::Icon : wanted;
+        for (const ArtKind kind : {wanted, alike, ArtKind::PosterWide, ArtKind::Hero, ArtKind::Poster, ArtKind::SquareCover, ArtKind::Icon})
             if (paths.first.empty() && hasArt(id, kind)) paths.first = artPath(id, kind);
         if (widget.logo && paths.second.empty() && SteamGridDbManager::hasLogoFile(id))
             paths.second = SteamGridDbManager::logoPath(id);
@@ -1140,8 +1142,9 @@ bool WiiUMenuApp::widgetOnScreen(WidgetType type) const {
     const auto& icons = m_grid->allIcons();
     const bool row = m_appLayoutMode == AppLayoutMode::DynamicLine;
     const int perPage = std::max(1, m_grid->iconsPerPage());
-    const int start = row ? m_grid->focusedGlobalIndex() - 3 : m_grid->currentPage() * perPage;
-    const int end = row ? start + 7 : std::min(start + perPage, static_cast<int>(icons.size()));
+    const auto& frame = m_grid->rowFrame();
+    const int start = row ? m_grid->focusedGlobalIndex() + frame.lead() - frame.radius : m_grid->currentPage() * perPage;
+    const int end = row ? start + 2 * frame.radius + 1 : std::min(start + perPage, static_cast<int>(icons.size()));
     for (int i = start; i < end; ++i)
         if (const int index = row ? m_grid->rowIndex(i) : i; index >= 0)
         if (const auto& icon = icons[static_cast<std::size_t>(index)];

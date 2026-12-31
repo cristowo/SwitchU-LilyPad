@@ -56,6 +56,7 @@ void SteamGridDbBackdrop::setHeroCanvas(int width, int height) {
     if (w == 0 || h == 0) {
         // Off: drop heroes entirely.
         releaseGpuArtwork();
+        m_requestedTitleId = m_requestedLogoTitleId = 0; // the same game again: its logo
         m_waitForGpuBeforeUpload = true;
         return;
     }
@@ -256,6 +257,18 @@ bool SteamGridDbBackdrop::isArtworkBusy() const {
         || m_uploadStage > 0;
 }
 
+bool SteamGridDbBackdrop::settle() {
+    m_decodeDebounce = 0.f;
+    if (m_enabled && m_appliedGeneration != m_requestGeneration) return true;
+    const auto& shown = m_sets[static_cast<std::size_t>(m_current)];
+    if (shown.titleId != 0 && shown.titleId == m_requestedTitleId && (shown.hasHero || shown.hasLogo)) {
+        m_showPreviousDuringCrossfade = false;
+        m_fade.setImmediate(1.f);
+        m_artworkOpacity.setImmediate(1.f);
+    }
+    return false;
+}
+
 void SteamGridDbBackdrop::showTitle(std::uint64_t titleId, bool forceReload) {
     showArtwork(titleId, titleId, forceReload);
 }
@@ -372,7 +385,7 @@ void SteamGridDbBackdrop::showArtwork(std::uint64_t heroTitleId,
     const bool paired = (logoTitleId == 0 || logoTitleId == heroTitleId);
     // Cached presence: this runs on every focus move, and each uncached check
     // was an SD stat on the main thread.
-    const bool hasFiles = SteamGridDbManager::changesBackground(heroTitleId)
+    const bool hasFiles = (m_heroW > 0 && SteamGridDbManager::changesBackground(heroTitleId))
         || SteamGridDbManager::hasLogoFile(logoTitleId);
 
     if (forceReload) {
@@ -736,7 +749,8 @@ void SteamGridDbBackdrop::startPendingDecode(std::uint64_t heroTitleId,
     PendingDecode pending;
     pending.state = state;
     if (m_threadPool)
-        pending.future = m_threadPool->submit(std::move(work));
+        // The focused one goes before the covers waiting; the neighbours after.
+        pending.future = m_threadPool->submit(std::move(work), state->artwork.generation != 0);
     else
         pending.future = std::async(std::launch::async, std::move(work));
     m_pendingDecode = std::move(pending);
@@ -804,6 +818,15 @@ void SteamGridDbBackdrop::drawSet(nxui::Renderer& renderer,
         }
     }
 
+    drawLogo(renderer, set, alpha);
+}
+
+void SteamGridDbBackdrop::drawLogoOf(nxui::Renderer& renderer, std::uint64_t titleId, float alpha) const {
+    const auto& set = m_sets[static_cast<std::size_t>(m_current)];
+    if (m_enabled && titleId != 0 && set.logoTitleId == titleId) drawLogo(renderer, set, alpha);
+}
+
+void SteamGridDbBackdrop::drawLogo(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const {
     if (m_layoutMode != AppLayoutMode::DynamicLine) return;
 
     if (m_showLogo && set.hasLogo && set.logo.valid()) {

@@ -1403,6 +1403,7 @@ void WiiUMenuApp::wireFocusCallback() {
 bool WiiUMenuApp::isCurrentFocusableWidget(nxui::Widget* w) const {
     if (!w) return false;
     if (m_steamGridDbPicker && m_steamGridDbPicker.get() == w) return w->isFocusable();
+    if (m_heroCustomize && m_heroCustomize.get() == w) return w->isFocusable();
     if (m_textEntry && m_textEntry.get() == w) return w->isFocusable();
     if (m_quickSettings && m_quickSettings.get() == w) return w->isFocusable();
     if (m_widgetEdit && m_widgetEdit.get() == w) return w->isFocusable();
@@ -1907,7 +1908,7 @@ ColorPalette::Request WiiUMenuApp::gameLook(std::uint64_t titleId) {
         const RowShape art = artShapeOf(static_cast<RowShape>(shape));
         m_lookBack = LookBack{titleId, shape, color, static_cast<int>(gameShell(titleId).shell)};
         openSteamGridDbPicker(titleId, art == RowShape::Tall ? Kind::Poster : art == RowShape::Wide ? Kind::PosterWide
-            : GameOptionsScreen::faceOf(titleId, art) == Kind::Icon ? Kind::Icon : Kind::SquareCover);
+            : GameOptionsScreen::squareArtOf(titleId));
     };
     look.applyAll = [this, titleId](int shape, int color) {
         m_lookBack = LookBack{titleId, shape, color, static_cast<int>(gameShell(titleId).shell)};
@@ -2072,7 +2073,7 @@ ColorPalette::Request WiiUMenuApp::folderLook(std::uint32_t folderId) {
             preferSingleRowPosters() || switchu::widgets::isTallPosterGameTile(size) ? Kind::Poster
             : (m_appLayoutMode == AppLayoutMode::DynamicLine && rowShape() == RowShape::Wide)
                 || switchu::widgets::isLandscapeWideGameTile(size) ? Kind::PosterWide
-            : GameOptionsScreen::faceOf(pseudo, RowShape::Square) == Kind::Icon ? Kind::Icon : Kind::SquareCover, {});
+            : GameOptionsScreen::squareArtOf(pseudo), {});
     };
     look.applyAllKey = "palette.folders_all";
     look.applyAll = [this, folderId, pseudo](int style, int color) {
@@ -2177,21 +2178,26 @@ std::string WiiUMenuApp::lookName(const LookBack& look) {
 }
 
 void WiiUMenuApp::askWhichGetLook() {
-    const bool folder = isFolderTitleId(m_lookBack->titleId);
-    auto group = groupTitles(folder);
-    // (its options open from elsewhere too, for one that is not in the group)
-    if (group.size() < 2 || !std::binary_search(group.begin(), group.end(), m_lookBack->titleId)) {
+    auto scopes = groupScopes(m_lookBack->titleId);
+    if (scopes.empty()) {
         askLookForAll();
         return;
     }
     auto& i18n = nxui::I18n::instance();
-    m_dialog->show(i18n.tr("palette.scope_title", "Apply to which ones?"), lookName(*m_lookBack), {
-        {withName(i18n.tr("palette.scope_group", "Only \"%s\""), groupName(m_group)),
-         [this, group = std::move(group)]() { m_lookBack->only = group; askLookForAll(); }, true},
-        {folder ? i18n.tr("palette.scope_folders", "Every folder") : i18n.tr("palette.scope_games", "Every game"),
-         [this]() { askLookForAll(); }, true},
-        {i18n.tr("button.cancel", "Cancel"), [this]() { returnToLook(); }, true},
-    }, 0, [this]() { returnToLook(); });
+    std::vector<OverlayDialog::ButtonDef> buttons;
+    for (auto& scope : scopes)
+        buttons.push_back({withName(i18n.tr("palette.scope_group", "Only \"%s\""), groupName(scope.group)),
+                           [this, scope = std::move(scope)]() {
+                               m_lookBack->only = scope.titles;
+                               m_lookBack->group = scope.group;
+                               askLookForAll();
+                           }, true});
+    buttons.push_back({isFolderTitleId(m_lookBack->titleId) ? i18n.tr("palette.scope_folders", "Every folder")
+                                                           : i18n.tr("palette.scope_games", "Every game"),
+                       [this]() { askLookForAll(); }, true});
+    buttons.push_back({i18n.tr("button.cancel", "Cancel"), [this]() { returnToLook(); }, true});
+    m_dialog->show(i18n.tr("palette.scope_title", "Apply to which ones?"), lookName(*m_lookBack), std::move(buttons),
+                   0, [this]() { returnToLook(); });
     focusManager().setFocus(m_dialog.get());
 }
 
@@ -2207,7 +2213,7 @@ void WiiUMenuApp::setBoxInside(const std::vector<std::uint64_t>& titleIds, BoxIn
     queueConfigSave();
 }
 
-// What the box of this game has inside, for every game; in a group, or only for its own.
+// What the box of this game has inside, for every game or only those of a group it is in.
 void WiiUMenuApp::askBoxInsideForAll(std::uint64_t titleId) {
     auto& i18n = nxui::I18n::instance();
     const BoxInside inside = boxInside(titleId);
@@ -2217,11 +2223,12 @@ void WiiUMenuApp::askBoxInsideForAll(std::uint64_t titleId) {
             m_audio.playSfx(Sfx::ConfirmPositive);
         };
     };
-    auto group = groupTitles(false);
-    const bool ofGroup = group.size() > 1 && std::binary_search(group.begin(), group.end(), titleId);
+    auto scopes = groupScopes(titleId);
+    const bool ofGroup = !scopes.empty();
     std::vector<OverlayDialog::ButtonDef> buttons;
-    if (ofGroup)
-        buttons.push_back({withName(i18n.tr("palette.scope_group", "Only \"%s\""), groupName(m_group)), set(std::move(group)), true});
+    for (auto& scope : scopes)
+        buttons.push_back({withName(i18n.tr("palette.scope_group", "Only \"%s\""), groupName(scope.group)),
+                           set(std::move(scope.titles)), true});
     buttons.push_back({ofGroup ? i18n.tr("palette.scope_games", "Every game") : i18n.tr("palette.apply", "Apply"), set({}), true});
     buttons.push_back({i18n.tr("button.cancel", "Cancel"), []() {}, true});
     m_dialogReturnFocus = m_gameOptions.get();
@@ -2250,7 +2257,7 @@ void WiiUMenuApp::askLookForAll() {
         buttons.push_back({i18n.tr("palette.all_color", "Only the color"), apply(false, true)});
     }
     buttons.push_back({i18n.tr("button.cancel", "Cancel"), [this]() { returnToLook(); }});
-    m_dialog->show(group ? withName(i18n.tr("palette.group_title", "Apply to \"%s\"?"), groupName(m_group))
+    m_dialog->show(group ? withName(i18n.tr("palette.group_title", "Apply to \"%s\"?"), groupName(shown.group))
                    : folder ? i18n.tr("palette.folders_title", "Apply to every folder?")
                           : i18n.tr("palette.all_title", "Apply to every game?"),
                    lookName(shown) + ". " + (group ? (folder
@@ -2930,10 +2937,9 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
         ec.clear();
         game.hasLogoArt = std::filesystem::exists(
             SteamGridDbManager::logoPath(titleId), ec);
-        game.hasIconArt = SteamGridDbManager::hasIcon(titleId);
         game.hasPosterArt = SteamGridDbManager::hasPoster(titleId);
         game.hasPosterWideArt = SteamGridDbManager::hasGridWide(titleId);
-        game.hasSquareCoverArt = SteamGridDbManager::hasGridSquare(titleId);
+        game.hasSquareCoverArt = SteamGridDbManager::hasSquare(titleId);
         game.hasHeroPresentation = SteamGridDbManager::hasHeroPresentation(titleId);
     }
     m_gameOptions->setGame(game);
@@ -2943,7 +2949,7 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
         *bytes = queryApplicationSize(titleId);
     });
     m_gameOptions->setPreviewArt([this, titleId](GameOptionsScreen::ArtworkKind kind) {
-        return sizePreviewArt(titleId, kind);
+        return sizePreviewArt(titleId, artworkOf(titleId, kind));
     });
     m_gameOptions->onChooseCover([this, titleId](GameOptionsScreen::ArtworkKind kind) {
         using Kind = GameOptionsScreen::ArtworkKind;
@@ -2953,8 +2959,7 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
             SteamGridDbManager::setWideFace(titleId, wide);
             reloadTileArtwork(titleId, wide);
         } else {
-            SteamGridDbManager::setSquareFace(titleId, kind == Kind::SquareCover ? Manager::GridSquare
-                : kind == Kind::Icon ? Manager::Icon : Manager::None);
+            SteamGridDbManager::setSquareFace(titleId, kind == Kind::None ? Manager::None : Manager::GridSquare);
             reloadTileArtwork(titleId, Manager::GridSquare);
         }
     });
@@ -3079,26 +3084,12 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
         focusManager().setFocus(m_dialog.get());
     });
     m_gameOptions->onSelectArtwork([this, titleId](GameOptionsScreen::ArtworkKind kind) {
-        openSteamGridDbPicker(titleId, kind);
+        openSteamGridDbPicker(titleId, artworkOf(titleId, kind));
     });
     m_gameOptions->onClearArtwork([this, titleId](GameOptionsScreen::ArtworkKind kind) {
         clearSteamGridDbArtwork(titleId, kind);
     });
     m_gameOptions->onCustomizeHero([this]() { openHeroCustomize(); });
-    m_gameOptions->onClearHeroPresentation([this, titleId]() {
-        SteamGridDbManager::clearHeroPresentation(titleId);
-        SteamGridDbManager::clearHeroDecodeCaches(titleId);
-        if (m_steamGridDbBackdrop)
-            m_steamGridDbBackdrop->invalidateArtworkCaches();
-        showFocusedSteamGridDbArtwork(true);
-        m_audio.playSfx(Sfx::ConfirmPositive);
-        if (m_gameOptions && m_gameOptions->isActive()) {
-            refreshGameOptionsArt(titleId);
-            m_gameOptions->requestToast(nxui::I18n::instance().tr(
-                "game.steamgriddb.hero_presentation_cleared",
-                "Hero crop reset to default."), 2.6f);
-        }
-    });
     m_audio.playSfx(Sfx::ModalShow);
     m_gameOptionsTitleId = titleId;
     m_navigator.navigate(switchu::navigation::Route::GameOptions);
@@ -3206,8 +3197,7 @@ void WiiUMenuApp::refreshFolderOptions(std::uint32_t folderId) {
     else if (tile.columns == 2 && tile.rows == 2) info.tileSizeIndex = 3;
     else if (tile.columns == 2 && tile.rows == 3) info.tileSizeIndex = 4;
     else info.tileSizeIndex = 0;
-    info.hasCustomIcon = SteamGridDbManager::hasIcon(pseudo);
-    info.hasCustomSquareCover = SteamGridDbManager::hasGridSquare(pseudo);
+    info.hasCustomSquareCover = SteamGridDbManager::hasSquare(pseudo);
     info.hasCustomPoster = SteamGridDbManager::hasPoster(pseudo);
     info.hasCustomPosterWide = SteamGridDbManager::hasGridWide(pseudo);
     {
@@ -3224,15 +3214,18 @@ void WiiUMenuApp::refreshFolderOptions(std::uint32_t folderId) {
     m_folderOptions->setFolder(info);
 }
 
+// The options' "Square" image can be a cover or an icon.
+GameOptionsScreen::ArtworkKind WiiUMenuApp::artworkOf(std::uint64_t titleId, GameOptionsScreen::ArtworkKind kind) {
+    return kind == GameOptionsScreen::ArtworkKind::SquareCover ? GameOptionsScreen::squareArtOf(titleId) : kind;
+}
+
 // And which art the open options of a game have.
 void WiiUMenuApp::refreshGameOptionsArt(std::uint64_t titleId) {
-    std::error_code ec;
-    const bool hero = std::filesystem::exists(SteamGridDbManager::heroPath(titleId), ec);
-    const bool logo = std::filesystem::exists(SteamGridDbManager::logoPath(titleId), ec);
     m_gameOptions->refreshArtworkPresence(
-        hero, logo, SteamGridDbManager::hasIcon(titleId), SteamGridDbManager::hasPoster(titleId),
+        SteamGridDbManager::hasHeroFile(titleId), SteamGridDbManager::hasLogoFile(titleId),
+        SteamGridDbManager::hasPoster(titleId),
         SteamGridDbManager::hasGridWide(titleId), SteamGridDbManager::hasHeroPresentation(titleId),
-        SteamGridDbManager::hasGridSquare(titleId));
+        SteamGridDbManager::hasSquare(titleId));
 }
 
 void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
@@ -3244,7 +3237,7 @@ void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
     refreshFolderOptions(folderId);
     m_sizePreviewTitleId = 0; // its art is read again
     m_folderOptions->setPreviewArt([this, folderPseudo](GameOptionsScreen::ArtworkKind kind) {
-        return sizePreviewArt(folderPseudo, kind);
+        return sizePreviewArt(folderPseudo, artworkOf(folderPseudo, kind));
     });
     m_folderOptions->onOpen([this, folderId]() {
         if (m_folderOptions) m_folderOptions->hide();
@@ -3310,7 +3303,7 @@ void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
         showFocusedSteamGridDbArtwork(true);
     });
     m_folderOptions->onSelectArtwork([this, folderId, name](GameOptionsScreen::ArtworkKind kind) {
-        openSteamGridDbPickerForTitle(folderTitleId(folderId), name, kind, name);
+        openSteamGridDbPickerForTitle(folderTitleId(folderId), name, artworkOf(folderTitleId(folderId), kind), name);
     });
     m_folderOptions->onLogoFaceChange([this, folderId](bool enabled) {
         auto* folder = m_folderStore.find(folderId);
@@ -3325,16 +3318,6 @@ void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
     m_folderOptions->onCustomizeHero([this, folderId, name]() {
         openHeroCustomize(folderTitleId(folderId), name);
     });
-    m_folderOptions->onClearHeroPresentation(
-        [this, folderId]() {
-            SteamGridDbManager::clearHeroPresentation(folderTitleId(folderId));
-            SteamGridDbManager::clearHeroDecodeCaches(folderTitleId(folderId));
-            folderArtChanged(folderId);
-            if (m_folderOptions)
-                m_folderOptions->requestToast(nxui::I18n::instance().tr(
-                    "game.steamgriddb.hero_presentation_cleared",
-                    "Hero crop reset to default."), 2.6f);
-        });
     m_folderOptions->onOverrideTitleHeroesChange(
         [this, folderId](bool enabled) {
             if (!m_folderStore.setOverrideTitleHeroes(folderId, enabled)

@@ -50,7 +50,7 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
             flag = self.boolVal;
             if (screen.m_steamGridDbViewFlagsCb) {
                 screen.m_steamGridDbViewFlagsCb(screen.m_steamGridDbShowInGrid,
-                                                screen.m_steamGridDbShowInDynamicLine,
+                                                screen.m_rowBackgrounds,
                                                 screen.m_steamGridDbShowInFolders);
             }
         };
@@ -61,10 +61,6 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
                   "settings.steamgriddb.show_grid_desc",
                   "Behind the grid.",
                   screen.m_steamGridDbShowInGrid);
-    addViewToggle("settings.steamgriddb.show_line", "Show on single-row menu",
-                  "settings.steamgriddb.show_line_desc",
-                  "Behind the carousel.",
-                  screen.m_steamGridDbShowInDynamicLine);
     addViewToggle("settings.steamgriddb.show_folders", "Show inside folders",
                   "settings.steamgriddb.show_folders_desc",
                   "Inside open folders.",
@@ -180,7 +176,7 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     };
     auto& wanted = screen.m_steamGridDbScan;
     addBoxes(i18n.tr("settings.steamgriddb.scan_square", "Square tiles"),
-             i18n.tr("settings.steamgriddb.scan_square_desc", "1×1 and 2×2. With both, the cover is shown."),
+             i18n.tr("settings.steamgriddb.scan_square_desc", "1×1 and 2×2. With both, the icon only where there is no cover."),
              {{&wanted.square, 0xE3C6, i18n.tr("game.cover_square", "Square cover")},
               {&wanted.icon, 0xE3F4, i18n.tr("game.cover_icon", "Replacement icon")}});
     addBoxes(i18n.tr("settings.steamgriddb.scan_wide", "Wide tiles"),
@@ -283,12 +279,12 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
 
     tab.onUpdate = [](ThemeShopScreen::Tab& current, TabbedOverlayScreen& base) {
         auto& owner = static_cast<ThemeShopScreen&>(base);
-        // 0 section, 1 master, 2-6 views/quality/blur, 7 API key, then the download.
-        for (std::size_t i = 2; i <= 6; ++i)
+        // 0 section, 1 master, 2-5 views/quality/blur, 6 API key, then the download.
+        for (std::size_t i = 2; i <= 5; ++i)
             current.items[i].enabled = owner.m_steamGridDbEnabled;
-        current.items[6].enabled = owner.m_steamGridDbEnabled
+        current.items[5].enabled = owner.m_steamGridDbEnabled
             && owner.m_steamGridDbHeroQuality != 0;
-        current.items[7].description = owner.m_steamGridDbHasApiKey
+        current.items[6].description = owner.m_steamGridDbHasApiKey
             ? nxui::I18n::instance().tr("settings.steamgriddb.api_key_set", "Configured (hidden)")
             : nxui::I18n::instance().tr("settings.steamgriddb.api_key_missing", "Not configured");
     };

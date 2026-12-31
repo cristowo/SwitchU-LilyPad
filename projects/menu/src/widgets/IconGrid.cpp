@@ -91,7 +91,7 @@ bool IconGrid::isDynamicLineScrolling() const {
 float IconGrid::lineItemSpacing() const {
     // Drag/flick: blend focus + side steps so stick travel matches the shelf.
     const RowTile tile = rowTile(m_rowShape);
-    return (tile.stepFocus * 0.45f + tile.stepSide * 0.55f) * m_frame.steps;
+    return (tile.stepFocus * 0.45f + tile.stepSide * 0.55f) * m_frame.size;
 }
 
 float IconGrid::lineShelfCenterY() const {
@@ -114,7 +114,7 @@ float IconGrid::lineCarouselOffsetX(float d) const {
     rem -= take0;
     if (rem > 0.f)
         x += rem * tile.stepSide;
-    return sign * x * m_frame.steps;
+    return sign * x * m_frame.size;
 }
 
 void IconGrid::setLoops(bool loops) {
@@ -126,19 +126,20 @@ void IconGrid::setLoops(bool loops) {
     layoutLine();
 }
 
-void IconGrid::setRowPlace(RowPlace place, float top, float size) {
-    if (m_rowPlace == place && m_frame.top == top && m_rowSize == size) return;
+void IconGrid::setRowPlace(RowPlace place, float top, float size, bool opens) {
+    if (m_rowPlace == place && m_frame.top == top && m_rowSize == size && m_rowOpens == opens) return;
     const bool turned = switchu::row::sideOf(m_rowPlace) != switchu::row::sideOf(place);
     m_rowPlace = place;
     m_rowSize = size;
-    m_frame = switchu::row::frameOf(place, m_rowShape, top, size);
+    m_rowOpens = opens;
+    m_frame = switchu::row::frameOf(place, m_rowShape, top, size, opens);
     m_lineLayoutCacheCount = -1;
     if (turned && m_layoutMode == AppLayoutMode::DynamicLine && !m_allIcons.empty())
         layoutLine(); // which way the next one is
 }
 
 bool IconGrid::outOfRow(const nxui::Rect& rect, float distance, float opacity) const {
-    if (m_rowPlace == RowPlace::Middle) return distance > 4.5f;
+    if (m_rowPlace == RowPlace::Middle) return distance > static_cast<float>(m_frame.radius) + 0.5f;
     constexpr float kShade = 40.f; // its shadow, and the back of a turned one
     return opacity <= 0.f || rect.right() < -kShade || rect.x > switchu::row::kWidth + kShade;
 }
@@ -149,24 +150,49 @@ float IconGrid::rowAnchor() const {
     const float at = m_lineScrollOffset.value(), before = std::floor(at);
     const auto anchor = [&](int index) {
         const int real = rowCloses() ? switchu::loop::wrap(index, count) : std::clamp(index, 0, count - 1);
-        return switchu::row::anchorOf(m_frame, rowTileOf(*m_allIcons[static_cast<std::size_t>(real)]));
+        const auto& icon = *m_allIcons[static_cast<std::size_t>(real)];
+        return switchu::row::anchorOf(m_frame, rowTileOf(icon), openedOf(icon));
     };
     const float first = anchor(static_cast<int>(before));
     return at == before ? first : first + (anchor(static_cast<int>(before) + 1) - first) * (at - before);
 }
 
+float IconGrid::openedOf(const GlossyIcon& icon) const {
+    return icon.opens() ? switchu::row::openBy(m_frame, rowTileOf(icon)) : 0.f;
+}
+
+float IconGrid::openAmount(int index) const {
+    return opensOnRow(*m_allIcons[static_cast<std::size_t>(index)])
+        ? switchu::row::focusOf(rowOffsetTo(index)) * rowAmount() : 0.f;
+}
+
+float IconGrid::rowPush(float d) const {
+    if (!m_frame.open) return 0.f;
+    // Only the chosen one, or the two it is between, are open.
+    const float at = m_lineScrollOffset.value(), first = std::floor(at);
+    float push = 0.f;
+    for (const float game : {first, first + 1.f}) {
+        const int index = rowIndex(static_cast<int>(game));
+        const float from = game - at;
+        if (index < 0 || std::abs(d - from) < 0.5f) continue;
+        push += (d > from ? 1.f : -1.f) * openedOf(*m_allIcons[static_cast<std::size_t>(index)])
+            * switchu::row::kGrow * switchu::row::focusOf(from);
+    }
+    return push;
+}
+
 // With the others at one side only, more are seen ahead than behind.
 float IconGrid::rowSearch() const {
-    return m_frame.side ? m_lineScrollOffset.target() + rowLead() : m_lineScrollOffset.value();
+    return m_frame.side ? m_lineScrollOffset.target() + static_cast<float>(m_frame.lead()) : m_lineScrollOffset.value();
 }
 
 bool IconGrid::rowCloses() const {
-    return m_loops && static_cast<int>(m_allIcons.size()) >= switchu::loop::kMinRow;
+    return m_loops && static_cast<int>(m_allIcons.size()) >= switchu::loop::leastRow(m_frame.radius);
 }
 
 float IconGrid::rowOffsetTo(int index) const {
     const float d = static_cast<float>(index) - m_lineScrollOffset.value();
-    const float lead = static_cast<float>(rowLead());
+    const float lead = static_cast<float>(m_frame.lead());
     return rowCloses() ? switchu::loop::shortest(d - lead, static_cast<int>(m_allIcons.size())) + lead : d;
 }
 
@@ -610,9 +636,12 @@ IconGrid::ShellNow IconGrid::shellNow(const GlossyIcon& icon) const {
     return mine;
 }
 
-void IconGrid::dress(GlossyIcon& icon, float turn) const {
+void IconGrid::dress(GlossyIcon& icon, float turn, float open) const {
     const ShellNow now = shellNow(icon);
     icon.setCartridge(now.amount, turn, now.shape, now.color);
+    const bool framed = !m_rowFrameless || isShell(m_rowShape) || icon.isGifted()
+        || (icon.entryKind() != GridEntryKind::Application && icon.entryKind() != GridEntryKind::Folder);
+    icon.setRowLook(open, framed ? 0.f : std::max(0.f, rowAmount() * 2.f - 1.f)); // (out of its shell first)
 }
 
 IconGrid::Worn IconGrid::wornBy(GlossyIcon& icon) const {
@@ -664,8 +693,9 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
                                      float* outDistance) const {
     if (m_rowPlace != RowPlace::Middle && index >= 0 && index < (int)m_allIcons.size()) {
         const float d = rowOffsetTo(index);
-        const auto spot = switchu::row::spotOf(m_frame, rowTile(m_rowShape),
-                                               rowTileOf(*m_allIcons[(std::size_t)index]), d, rowAnchor());
+        const GlossyIcon& game = *m_allIcons[(std::size_t)index];
+        const auto spot = switchu::row::spotOf(m_frame, rowTile(m_rowShape), rowTileOf(game), d, rowAnchor(),
+                                               openedOf(game), rowPush(d));
         if (outScale) *outScale = spot.scale;
         if (outOpacity) *outOpacity = spot.alpha;
         if (outDistance) *outDistance = std::abs(d);
@@ -708,7 +738,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
             a = 0.88f;
         } else {
             s = sFar;
-            a = std::clamp(0.88f - (absD * m_frame.steps - 2.0f) * 1.6f, 0.f, 0.88f); // closer, more are seen
+            a = std::clamp(0.88f - (absD * m_frame.size - 2.0f) * 1.6f, 0.f, 0.88f); // closer, more are seen
         }
     } else {
         if (absD <= 2.0f) {
@@ -716,8 +746,9 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
             s = sNear + (sFar - sNear) * t;
             a = 0.90f;
         } else {
-            s = std::max(0.72f, sFar - (absD - 2.0f) * 0.08f);
-            a = std::max(0.0f, 0.84f - (absD - 2.0f) * 0.22f);
+            const float far = (absD - 2.0f) * m_frame.size; // closer, more are seen
+            s = std::max(0.72f, sFar - far * 0.08f);
+            a = std::max(0.0f, 0.84f - far * 0.22f);
         }
     }
 
@@ -725,7 +756,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
         a = std::min(1.f, a / 0.62f);
 
     s *= m_frame.size;
-    const float w = tile.width * s;
+    const float w = tile.width * s + (icon ? openedOf(*icon) * 2.f * focusBlend : 0.f);
     const float h = tile.height * s;
     float centerY = lineCenterY;
     // Landscape: focused posters and cartridges rise toward screen mid, and a widget
@@ -742,7 +773,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
         const float focusedCenterY = kTopPad + (screenH - kTopPad - kBottomPad) * 0.5f;
         centerY = lineCenterY + (focusedCenterY - lineCenterY) * focusBlend;
     }
-    const float x = centerX + lineCarouselOffsetX(d) - w * 0.5f;
+    const float x = centerX + lineCarouselOffsetX(d) + rowPush(d) - w * 0.5f;
     const float y = centerY - h * 0.5f;
 
     if (outScale) *outScale = s;
@@ -779,6 +810,21 @@ nxui::Rect IconGrid::focusedDisplayRect() const {
     if (auto* cur = m_focus.current())
         return cur->focusRect();
     return {};
+}
+
+std::vector<nxui::Rect> IconGrid::shownRects() const {
+    std::vector<nxui::Rect> rects;
+    if (m_layoutMode == AppLayoutMode::DynamicLine) {
+        for (int i = 0; i < static_cast<int>(m_allIcons.size()); ++i) {
+            float opacity = 1.f, distance = 0.f;
+            const nxui::Rect rect = dynamicIconRect(i, nullptr, &opacity, &distance);
+            if (!outOfRow(rect, distance, opacity)) rects.push_back(rect);
+        }
+        return rects;
+    }
+    for (const GlossyIcon* icon : pageIcons())
+        if (icon->isVisible() && icon->entryKind() != GridEntryKind::Empty) rects.push_back(icon->focusRect());
+    return rects;
 }
 
 bool IconGrid::focusGlobalIndex(int idx, bool instant, float durationSec, int dir) {
@@ -856,9 +902,9 @@ std::vector<GlossyIcon*> IconGrid::pageIcons() const {
     if (m_layoutMode == AppLayoutMode::DynamicLine) {
         int cur = focusedGlobalIndex();
         int center = cur >= 0 ? cur : 0;
-        center += switchu::row::shiftOf(4, rowLead());
-        int start = std::max(0, center - 4);
-        int end = std::min((int)m_allIcons.size(), center + 5);
+        center += m_frame.lead();
+        int start = std::max(0, center - m_frame.radius);
+        int end = std::min((int)m_allIcons.size(), center + m_frame.radius + 1);
         for (int i = start; i < end; ++i)
             out.push_back(m_allIcons[i].get());
         return out;
@@ -1308,7 +1354,7 @@ void IconGrid::renderDynamicLine(nxui::Renderer& ren) {
 
         icon->setRect(c.rect);
         icon->setOpacity(savedOp * c.a);
-        dress(*icon, cartridgeTurn(c.index));
+        dress(*icon, cartridgeTurn(c.index), openAmount(c.index));
         icon->render(ren);
         icon->setCartridge(0.f);
 
@@ -1359,7 +1405,7 @@ void IconGrid::renderLayoutMorph(nxui::Renderer& ren) {
         const float savedOp = icon->opacity();
         icon->setRect(nxui::Rect::lerp(gridRect, lineRect, t));
         icon->setOpacity(savedOp * nxui::lerpf(gridAlpha, lineAlpha, t));
-        dress(*icon, cartridgeTurn(c.index));
+        dress(*icon, cartridgeTurn(c.index), openAmount(c.index));
         icon->render(ren);
         icon->setCartridge(0.f);
         icon->setRect(savedRect);

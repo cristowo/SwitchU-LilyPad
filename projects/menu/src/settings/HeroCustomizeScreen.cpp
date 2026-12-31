@@ -1,48 +1,33 @@
 #include "HeroCustomizeScreen.hpp"
 
+#include "SettingItemWidgets.hpp"
+#include "widgets/ProfileDrawing.hpp"
+
 #include <nxui/core/I18n.hpp>
+#include <nxui/core/ImageDecode.hpp>
 #include <nxui/core/Renderer.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 
-constexpr float kPanelMargin = 32.f;
-constexpr float kPanelRadius = 26.f;
-constexpr float kTabWidth = 260.f;
-constexpr float kTabRowHeight = 58.f;
-constexpr float kTabRailInset = 14.f;
-constexpr float kTabCardGap = 8.f;
-constexpr float kInnerPad = 30.f;
-// Keep Save/Cancel above the universal legend capsules at the screen edge.
-constexpr float kLegendReserve = 52.f;
-constexpr float kZoomMin = 1.f;
-constexpr float kZoomMax = 2.5f;
+constexpr float kEdge = 24.f, kPillH = 44.f, kGap = 10.f;
+constexpr float kText = 0.88f;           // of the small font
+constexpr float kZoomMin = 1.f, kZoomMax = 2.5f;
+constexpr float kDead = 0.22f;           // of the sticks
+constexpr float kMoveSpeed = 700.f;      // pixels a second, with the stick all the way
+constexpr float kNudgeSpeed = 240.f;     // with the D-pad
+constexpr float kZoomSpeed = 1.6f;       // a second
 
-std::string ellipsize(nxui::Font* font, const std::string& text, float maxW, float scale) {
-    if (!font || text.empty() || maxW <= 1.f)
-        return text;
-    if (font->measure(text).x * scale <= maxW)
-        return text;
-    std::string out = text;
-    const std::string ellipsis = "...";
-    while (out.size() > 1) {
-        out.pop_back();
-        if (font->measure(out + ellipsis).x * scale <= maxW)
-            return out + ellipsis;
-    }
-    return ellipsis;
-}
-
-bool hit(const nxui::Rect& r, float x, float y) {
-    return x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom();
-}
+const nxui::Color kInk(1.f, 1.f, 1.f, 1.f); // over any picture, on its dark pills
 
 } // namespace
 
-HeroCustomizeScreen::HeroCustomizeScreen(nxui::GpuDevice& gpu, nxui::Renderer& renderer)
-    : m_gpu(gpu), m_renderer(renderer) {
+HeroCustomizeScreen::HeroCustomizeScreen(nxui::GpuDevice& gpu, nxui::Renderer& renderer,
+                                         nxui::ThreadPool& threadPool)
+    : m_gpu(gpu), m_renderer(renderer), m_threadPool(threadPool) {
     setRect({0.f, 0.f, m_canvasW, m_canvasH});
     setVisible(false);
     setFocusable(true);
@@ -52,62 +37,41 @@ HeroCustomizeScreen::HeroCustomizeScreen(nxui::GpuDevice& gpu, nxui::Renderer& r
     setBaseColor({0.f, 0.f, 0.f, 0.f});
     setBorderColor({0.f, 0.f, 0.f, 0.f});
 
-    auto addNav = [this](nxui::Button button, int dx, int dy) {
-        addAction(static_cast<std::uint64_t>(button), [this, dx, dy]() {
-            if (m_adjusting) return;
-            moveFocus(dx, dy);
-        });
+    const auto on = [this](nxui::Button button, std::function<void()> action) {
+        addAction(static_cast<std::uint64_t>(button), std::move(action));
     };
-    addNav(nxui::Button::DLeft, -1, 0);
-    addNav(nxui::Button::LStickL, -1, 0);
-    addNav(nxui::Button::DRight, 1, 0);
-    addNav(nxui::Button::LStickR, 1, 0);
-    addNav(nxui::Button::DUp, 0, -1);
-    addNav(nxui::Button::LStickU, 0, -1);
-    addNav(nxui::Button::DDown, 0, 1);
-    addNav(nxui::Button::LStickD, 0, 1);
-
-    addAction(static_cast<std::uint64_t>(nxui::Button::L), [this]() {
-        if (m_adjusting) return;
-        setPortraitSlot(false);
-    });
-    addAction(static_cast<std::uint64_t>(nxui::Button::R), [this]() {
-        if (m_adjusting) return;
-        setPortraitSlot(true);
-    });
-    addAction(static_cast<std::uint64_t>(nxui::Button::A), [this]() { activateFocused(); });
-    addAction(static_cast<std::uint64_t>(nxui::Button::B), [this]() {
-        if (m_adjusting)
-            endAdjustKeep(); // keep crop changes; leave adjust mode
-        else
-            cancelAndClose();
-    });
-    addAction(static_cast<std::uint64_t>(nxui::Button::Y), [this]() {
-        if (m_adjusting)
-            resetActiveSlot();
-    });
-    addAction(static_cast<std::uint64_t>(nxui::Button::X), [this]() {
-        if (m_adjusting)
-            toggleFit();
-    });
+    for (const auto button : {nxui::Button::DLeft, nxui::Button::DRight, nxui::Button::DUp, nxui::Button::DDown,
+                              nxui::Button::LStickL, nxui::Button::LStickR, nxui::Button::LStickU, nxui::Button::LStickD})
+        on(button, []() {}); // they move the picture (handleFrame), not the focus
+    on(nxui::Button::L, [this]() { act(Act::Landscape); });
+    on(nxui::Button::R, [this]() { act(Act::Portrait); });
+    on(nxui::Button::X, [this]() { act(Act::Fit); });
+    on(nxui::Button::Y, [this]() { act(Act::Reset); });
+    on(nxui::Button::A, [this]() { act(Act::Save); });
+    on(nxui::Button::B, [this]() { act(Act::Leave); });
 }
 
 void HeroCustomizeScreen::setCanvasSize(float width, float height) {
-    m_canvasW = std::max(1.f, width);
-    m_canvasH = std::max(1.f, height);
+    width = std::max(1.f, width);
+    height = std::max(1.f, height);
+    if (width == m_canvasW && height == m_canvasH) return;
+    m_canvasW = width;
+    m_canvasH = height;
     setRect({0.f, 0.f, m_canvasW, m_canvasH});
+    m_hits.clear();
+    m_tiles.clear(); // they were for the other way round
 }
 
-void HeroCustomizeScreen::show(std::uint64_t titleId, const std::string& title) {
+void HeroCustomizeScreen::show(std::uint64_t titleId, const std::string& title, std::vector<nxui::Rect> tiles) {
     m_titleId = titleId;
     m_title = title;
-    m_portraitSlot = m_canvasH > m_canvasW + 0.5f;
-    m_landscape = SteamGridDbManager::heroPresentation(titleId, false);
-    m_portrait = SteamGridDbManager::heroPresentation(titleId, true);
-    m_adjusting = false;
-    m_focus = FocusItem::Tabs; // start on Landscape / Portrait rail
-    m_sourceReady = false;
-    m_source = nxui::Texture{};
+    m_tiles = std::move(tiles);
+    m_portraitSlot = upright();
+    m_landscape = m_savedLandscape = SteamGridDbManager::heroPresentation(titleId, false);
+    m_portrait = m_savedPortrait = SteamGridDbManager::heroPresentation(titleId, true);
+    m_touch = Act::None;
+    m_pinch = 0.f;
+    m_hits.clear();
     loadSourceTexture();
     m_active = true;
     setVisible(true);
@@ -115,587 +79,318 @@ void HeroCustomizeScreen::show(std::uint64_t titleId, const std::string& title) 
 
 void HeroCustomizeScreen::hide() {
     m_active = false;
-    m_adjusting = false;
     setVisible(false);
+    m_picture.reset();
     m_source = nxui::Texture{};
     m_sourceReady = false;
-}
-
-HeroCustomizeScreen::Presentation& HeroCustomizeScreen::activeSlot() {
-    return m_portraitSlot ? m_portrait : m_landscape;
-}
-
-const HeroCustomizeScreen::Presentation& HeroCustomizeScreen::activeSlot() const {
-    return m_portraitSlot ? m_portrait : m_landscape;
+    m_tiles.clear();
 }
 
 void HeroCustomizeScreen::loadSourceTexture() {
     m_sourceReady = false;
-    if (m_titleId == 0) return;
     m_source = nxui::Texture{};
-    m_sourceReady = m_source.loadFromFile(
-        m_gpu, m_renderer, SteamGridDbManager::heroPath(m_titleId), 960);
+    if (m_titleId == 0) return;
+    m_picture = std::make_shared<Picture>();
+    m_threadPool.submit([picture = m_picture, path = SteamGridDbManager::heroPath(m_titleId)]() {
+        picture->rgba.reset(nxui::image::decodeFile(path.c_str(), 1280, picture->width, picture->height));
+        picture->ready.store(true);
+    }, true);
 }
 
-void HeroCustomizeScreen::setPortraitSlot(bool portrait) {
-    if (m_portraitSlot == portrait) return;
-    if (m_adjusting)
-        endAdjustKeep();
-    m_portraitSlot = portrait;
-}
+// ── What the player does ──
 
-void HeroCustomizeScreen::enterAdjust() {
-    m_adjusting = true;
-    m_focus = FocusItem::Preview;
-    m_touchPanActive = false;
-    m_pinchActive = false;
-}
-
-void HeroCustomizeScreen::endAdjustKeep() {
-    m_adjusting = false;
-    m_touchPanActive = false;
-    m_pinchActive = false;
-    m_focus = FocusItem::Preview;
-}
-
-void HeroCustomizeScreen::toggleFit() {
-    activeSlot().fill = !activeSlot().fill;
-}
-
-void HeroCustomizeScreen::resetActiveSlot() {
-    activeSlot() = Presentation{};
-}
-
-void HeroCustomizeScreen::activateFocused() {
-    if (m_adjusting) {
-        endAdjustKeep();
-        return;
-    }
-    switch (m_focus) {
-        case FocusItem::Tabs:
-            // Enter the pane (same idea as Theme Shop), don't flip Landscape/Portrait.
-            m_focus = FocusItem::Preview;
-            break;
-        case FocusItem::Preview:
-            enterAdjust();
-            break;
-        case FocusItem::Save:
-            saveAndClose();
-            break;
-        case FocusItem::Cancel:
-            cancelAndClose();
-            break;
-    }
-}
-
-void HeroCustomizeScreen::moveFocus(int dx, int dy) {
-    if (m_adjusting) return;
-
-    const bool topRail = isPortraitCanvas();
-
-    // Landscape left rail: Up/Down switch tabs; Right → pane; Left from pane → tabs.
-    if (!topRail) {
-        if (m_focus == FocusItem::Tabs) {
-            if (dx > 0) {
-                m_focus = FocusItem::Preview;
-                return;
-            }
-            if (dy < 0) setPortraitSlot(false); // Up → Landscape
-            if (dy > 0) setPortraitSlot(true);  // Down → Portrait
-            return;
-        }
-
-        if (dx < 0) {
-            // Only the leftmost pane controls jump back to tabs.
-            if (m_focus == FocusItem::Preview || m_focus == FocusItem::Save)
-                m_focus = FocusItem::Tabs;
-            else if (m_focus == FocusItem::Cancel)
-                m_focus = FocusItem::Save;
-            return;
-        }
-        if (dx > 0) {
-            if (m_focus == FocusItem::Preview)
-                m_focus = FocusItem::Save;
-            else if (m_focus == FocusItem::Save)
-                m_focus = FocusItem::Cancel;
-            return;
-        }
-        if (dy > 0) {
-            if (m_focus == FocusItem::Preview)
-                m_focus = FocusItem::Save;
-            else if (m_focus == FocusItem::Save)
-                m_focus = FocusItem::Cancel;
-            return;
-        }
-        if (dy < 0) {
-            if (m_focus == FocusItem::Cancel)
-                m_focus = FocusItem::Save;
-            else if (m_focus == FocusItem::Save)
-                m_focus = FocusItem::Preview;
-            return;
-        }
-        return;
-    }
-
-    // Portrait top rail (rough; polish later when testing Flip-Grip).
-    if (m_focus == FocusItem::Tabs) {
-        if (dx < 0) { setPortraitSlot(false); return; }
-        if (dx > 0) { setPortraitSlot(true); return; }
-        if (dy > 0) { m_focus = FocusItem::Preview; return; }
-        return;
-    }
-    if (dx != 0) {
-        if (m_focus == FocusItem::Preview) {
-            m_focus = dx < 0 ? FocusItem::Tabs : FocusItem::Save;
-            return;
-        }
-        if (m_focus == FocusItem::Save) {
-            m_focus = dx < 0 ? FocusItem::Preview : FocusItem::Cancel;
-            return;
-        }
-        if (m_focus == FocusItem::Cancel) {
-            if (dx < 0) m_focus = FocusItem::Save;
-            return;
-        }
-    }
-    if (dy < 0) {
-        if (m_focus == FocusItem::Preview)
-            m_focus = FocusItem::Tabs;
-        else
-            m_focus = FocusItem::Preview;
-    } else if (dy > 0) {
-        if (m_focus == FocusItem::Tabs)
-            m_focus = FocusItem::Preview;
-        else if (m_focus == FocusItem::Preview)
-            m_focus = FocusItem::Save;
-        else if (m_focus == FocusItem::Save)
-            m_focus = FocusItem::Cancel;
+void HeroCustomizeScreen::act(Act act) {
+    switch (act) {
+    case Act::Landscape: m_portraitSlot = false; break;
+    case Act::Portrait: m_portraitSlot = true; break;
+    case Act::Fit: slot().fill = !slot().fill; break;
+    case Act::Reset: slot() = {}; break;
+    case Act::Save: saveAndClose(); break;
+    case Act::Leave:
+        if (changed() && m_askLeaveCb) m_askLeaveCb();
+        else close();
+        break;
+    default: break;
     }
 }
 
 void HeroCustomizeScreen::saveAndClose() {
-    if (m_adjusting)
-        endAdjustKeep();
-    if (m_titleId != 0) {
-        SteamGridDbManager::saveHeroPresentation(m_titleId, false, m_landscape);
-        SteamGridDbManager::saveHeroPresentation(m_titleId, true, m_portrait);
-        SteamGridDbManager::clearHeroDecodeCaches(m_titleId);
-        if (m_savedCb)
-            m_savedCb(m_titleId);
-    }
-    hide();
-    if (m_closedCb)
-        m_closedCb();
-}
-
-void HeroCustomizeScreen::cancelAndClose() {
-    // Discard unsaved edits (reload from disk next open).
-    m_adjusting = false;
-    hide();
-    if (m_closedCb)
-        m_closedCb();
-}
-
-nxui::Rect HeroCustomizeScreen::panelRect() const {
-    // Match Theme Shop / Settings landscape panel (margin 32 all around).
-    const bool portrait = m_canvasH > m_canvasW + 0.5f;
-    if (portrait) {
-        constexpr float kMarginX = 16.f;
-        constexpr float kMarginY = 28.f;
-        return {kMarginX, kMarginY,
-                m_canvasW - 2.f * kMarginX,
-                m_canvasH - 2.f * kMarginY};
-    }
-    return {kPanelMargin, kPanelMargin,
-            m_canvasW - 2.f * kPanelMargin,
-            m_canvasH - 2.f * kPanelMargin};
-}
-
-nxui::Rect HeroCustomizeScreen::tabsRect(const nxui::Rect& panel) const {
-    const bool topRail = m_canvasH > m_canvasW + 0.5f;
-    const float headerH = 86.f;
-    if (topRail) {
-        return {panel.x + kInnerPad * 0.4f,
-                panel.y + headerH,
-                panel.width - kInnerPad * 0.8f,
-                kTabRowHeight + kTabRailInset};
-    }
-    return {panel.x + 18.f,
-            panel.y + headerH,
-            kTabWidth,
-            panel.height - headerH - 24.f - kLegendReserve};
-}
-
-nxui::Rect HeroCustomizeScreen::contentRect(const nxui::Rect& panel) const {
-    const bool topRail = m_canvasH > m_canvasW + 0.5f;
-    const float headerH = 86.f;
-    const nxui::Rect tabs = tabsRect(panel);
-    if (topRail) {
-        const float top = tabs.bottom() + 12.f;
-        return {panel.x + kInnerPad,
-                top,
-                panel.width - kInnerPad * 2.f,
-                panel.bottom() - 24.f - kLegendReserve - top};
-    }
-    return {tabs.right() + 18.f,
-            panel.y + headerH,
-            panel.right() - 24.f - (tabs.right() + 18.f),
-            panel.height - headerH - 24.f - kLegendReserve};
-}
-
-nxui::Rect HeroCustomizeScreen::legendFooterRect() const {
-    const nxui::Rect content = contentRect(panelRect());
-    // Strip under the content pane (same reserve as contentRect's bottom pad).
-    return {content.x, content.bottom(), content.width, kLegendReserve};
-}
-
-nxui::Rect HeroCustomizeScreen::previewFrame(const nxui::Rect& content) const {
-    // Save/Cancel band under the preview; Fit/Fill is X in the legend (no pill).
-    const float buttonBand = 72.f;
-    const float adjustBand = 28.f;
-    const float availH = std::max(120.f, content.height - buttonBand - adjustBand);
-    const float availW = content.width;
-    const float aspect = m_portraitSlot ? (9.f / 16.f) : (16.f / 9.f);
-    float w = availW;
-    float h = w / aspect;
-    if (h > availH) {
-        h = availH;
-        w = h * aspect;
-    }
-    const float x = content.x + (content.width - w) * 0.5f;
-    // Landscape preview on a tall canvas looks better vertically centered;
-    // portrait previews already fill most of the band.
-    const float y = (isPortraitCanvas() && !m_portraitSlot)
-        ? content.y + (availH - h) * 0.5f
-        : content.y;
-    return {x, y, w, h};
-}
-
-nxui::Rect HeroCustomizeScreen::saveButtonRect(const nxui::Rect& content) const {
-    const float btnW = 150.f;
-    const float btnH = 48.f;
-    const float y = content.bottom() - btnH;
-    return {content.right() - btnW * 2.f - 12.f, y, btnW, btnH};
-}
-
-nxui::Rect HeroCustomizeScreen::cancelButtonRect(const nxui::Rect& content) const {
-    const float btnW = 150.f;
-    const float btnH = 48.f;
-    const float y = content.bottom() - btnH;
-    return {content.right() - btnW, y, btnW, btnH};
-}
-
-nxui::Rect HeroCustomizeScreen::focusRectFor(FocusItem item) const {
-    const nxui::Rect panel = panelRect();
-    const nxui::Rect tabs = tabsRect(panel);
-    const nxui::Rect content = contentRect(panel);
-    const bool topRail = m_canvasH > m_canvasW + 0.5f;
-    const float tabH = kTabRowHeight - kTabCardGap;
-    switch (item) {
-        case FocusItem::Tabs: {
-            if (topRail) {
-                const float gap = 8.f;
-                const float tabW = (tabs.width - kTabRailInset * 2.f - gap) * 0.5f;
-                const float x = tabs.x + kTabRailInset
-                    + (m_portraitSlot ? (tabW + gap) : 0.f);
-                return {x, tabs.y + kTabRailInset, tabW, tabH};
-            }
-            const float y = tabs.y + kTabRailInset
-                + (m_portraitSlot ? (tabH + kTabCardGap) : 0.f);
-            return {tabs.x + kTabRailInset, y,
-                    tabs.width - kTabRailInset * 2.f, tabH};
+    if (m_titleId != 0 && changed()) {
+        if (m_landscape == Presentation{} && m_portrait == Presentation{}) { // as if never cropped
+            SteamGridDbManager::clearHeroPresentation(m_titleId);
+        } else {
+            SteamGridDbManager::saveHeroPresentation(m_titleId, false, m_landscape);
+            SteamGridDbManager::saveHeroPresentation(m_titleId, true, m_portrait);
         }
-        case FocusItem::Preview:
-            return previewFrame(content).expanded(4.f);
-        case FocusItem::Save:
-            return saveButtonRect(content).expanded(2.f);
-        case FocusItem::Cancel:
-            return cancelButtonRect(content).expanded(2.f);
+        m_threadPool.submit([id = m_titleId]() { SteamGridDbManager::clearHeroDecodeCaches(id); }, true);
+        if (m_savedCb) m_savedCb(m_titleId);
     }
-    return content;
+    close();
 }
 
-nxui::Rect HeroCustomizeScreen::mappedRect(const nxui::Texture& texture,
-                                           const nxui::Rect& area,
-                                           bool fill, float focusX, float focusY,
-                                           float zoom) {
-    if (!texture.valid()) return area;
-    focusX = std::clamp(focusX, 0.f, 1.f);
-    focusY = std::clamp(focusY, 0.f, 1.f);
-    zoom = std::clamp(zoom, kZoomMin, kZoomMax);
-    const float scaleX = area.width / texture.width();
-    const float scaleY = area.height / texture.height();
-    const float scale = (fill ? std::max(scaleX, scaleY) : std::min(scaleX, scaleY)) * zoom;
-    const float w = texture.width() * scale;
-    const float h = texture.height() * scale;
-    return {area.x + (area.width - w) * focusX, area.y + (area.height - h) * focusY, w, h};
+void HeroCustomizeScreen::close() {
+    hide();
+    if (m_closedCb) m_closedCb();
 }
 
-void HeroCustomizeScreen::drawTab(nxui::Renderer& ren, const nxui::Rect& r,
-                                  const std::string& label, bool selected,
-                                  bool focused) const {
-    if (!m_theme) return;
-    const auto bg = selected
-        ? m_theme->panelBase.withAlpha(0.98f)
-        : m_theme->panelBorder.withAlpha(0.18f);
-    ren.drawRoundedRect(r, bg, 16.f);
-    ren.drawRoundedRectOutline(r, m_theme->panelBorder.withAlpha(selected ? 0.40f : 0.22f),
-                               16.f, 1.f);
-    if (selected) {
-        ren.drawRoundedRect({r.x + 8.f, r.y + 10.f, 4.f, r.height - 20.f},
-                            m_theme->cursorNormal.withAlpha(0.95f), 2.f);
-    }
-    if (focused) {
-        ren.drawRoundedRectOutline(r.expanded(2.f), m_theme->cursorNormal, 18.f, 2.2f);
-    }
-    if (m_font) {
-        const float scale = 0.82f;
-        const float tw = m_font->measure(label).x * scale;
-        ren.drawText(label,
-                     {r.x + (r.width - tw) * 0.5f + (selected ? 4.f : 0.f),
-                      r.y + (r.height - 18.f) * 0.5f},
-                     m_font, m_theme->textPrimary, scale);
-    }
+void HeroCustomizeScreen::move(float dx, float dy) {
+    if (!m_sourceReady) return;
+    const nxui::Rect area = frame(), picture = pictureRect();
+    // Its place is a fraction of what is left over, that is negative when it is
+    // the picture that is larger.
+    const auto step = [](float& focus, float pixels, float room) {
+        if (std::abs(room) >= 1.f) focus = std::clamp(focus + pixels / room, 0.f, 1.f);
+    };
+    step(slot().focusX, dx, area.width - picture.width);
+    step(slot().focusY, dy, area.height - picture.height);
 }
 
-void HeroCustomizeScreen::drawActionButton(nxui::Renderer& ren, const nxui::Rect& r,
-                                           const std::string& label, bool focused,
-                                           bool primary) const {
-    if (!m_theme) return;
-    const auto bg = primary
-        ? m_theme->cursorNormal.withAlpha(focused ? 0.95f : 0.78f)
-        : m_theme->panelBorder.withAlpha(focused ? 0.42f : 0.24f);
-    ren.drawRoundedRect(r, bg, 14.f);
-    if (focused)
-        ren.drawRoundedRectOutline(r.expanded(2.f), m_theme->cursorNormal, 16.f, 2.f);
-    if (m_font) {
-        const float scale = 0.8f;
-        const float tw = m_font->measure(label).x * scale;
-        ren.drawText(label,
-                     {r.x + (r.width - tw) * 0.5f, r.y + (r.height - 18.f) * 0.5f},
-                     m_font, m_theme->textPrimary, scale);
-    }
+void HeroCustomizeScreen::zoomAt(float y) {
+    const nxui::Rect bar = zoomBar();
+    slot().setActiveZoom(kZoomMin + (kZoomMax - kZoomMin) * std::clamp((bar.bottom() - y) / bar.height, 0.f, 1.f));
 }
 
 void HeroCustomizeScreen::handleFrame(nxui::Input& input) {
     if (!m_active) return;
 
-    const nxui::Rect panel = panelRect();
-    const nxui::Rect tabs = tabsRect(panel);
-    const nxui::Rect content = contentRect(panel);
-    const nxui::Rect frame = previewFrame(content);
+    // The stick goes to a part of the picture; one with room to spare, that way.
+    const auto look = [this](float dx, float dy) {
+        const nxui::Rect area = frame(), picture = pictureRect();
+        move(picture.width > area.width ? -dx : dx, picture.height > area.height ? -dy : dy);
+    };
+    const float lx = input.leftStickX(), ly = input.leftStickY();
+    if (std::hypot(lx, ly) > kDead) look(lx * kMoveSpeed * m_dt, -ly * kMoveSpeed * m_dt);
+    const float nudge = kNudgeSpeed * m_dt;
+    look(nudge * static_cast<float>(input.isHeld(nxui::Button::DRight) - input.isHeld(nxui::Button::DLeft)),
+         nudge * static_cast<float>(input.isHeld(nxui::Button::DDown) - input.isHeld(nxui::Button::DUp)));
+    if (const float ry = input.rightStickY(); std::abs(ry) > kDead)
+        slot().setActiveZoom(slot().activeZoom() + ry * kZoomSpeed * m_dt);
 
-    if (m_adjusting) {
-        constexpr float kDead = 0.22f;
-        const float lx = input.leftStickX();
-        const float ly = input.leftStickY();
-        if (std::abs(lx) > kDead || std::abs(ly) > kDead) {
-            auto& slot = activeSlot();
-            // ~1.4 focus units/sec at full stick (was 0.55 — felt sluggish).
-            const float speed = 1.4f * (1.f / 60.f);
-            slot.focusX = std::clamp(slot.focusX + lx * speed, 0.f, 1.f);
-            slot.focusY = std::clamp(slot.focusY - ly * speed, 0.f, 1.f);
-        }
-        // Right stick Y zooms (up = in).
-        const float ry = input.rightStickY();
-        if (std::abs(ry) > kDead) {
-            auto& slot = activeSlot();
-            // ~2.2 zoom units/sec at full stick (was 0.9).
-            const float zoomSpeed = 2.2f * (1.f / 60.f);
-            slot.setActiveZoom(slot.activeZoom() + ry * zoomSpeed);
-        }
-        // D-pad nudges while adjusting (held for continuous crawl).
-        auto& slot = activeSlot();
-        constexpr float n = 0.028f;
-        if (input.isHeld(nxui::Button::DLeft))  slot.focusX = std::clamp(slot.focusX - n, 0.f, 1.f);
-        if (input.isHeld(nxui::Button::DRight)) slot.focusX = std::clamp(slot.focusX + n, 0.f, 1.f);
-        if (input.isHeld(nxui::Button::DUp))    slot.focusY = std::clamp(slot.focusY - n, 0.f, 1.f);
-        if (input.isHeld(nxui::Button::DDown))  slot.focusY = std::clamp(slot.focusY + n, 0.f, 1.f);
-
-        // Touch: pinch zoom (2 fingers) or drag pan (1 finger on the preview).
-        const int touchCount = input.touchCount();
-        if (touchCount >= 2) {
-            const float x0 = input.touchPointX(0);
-            const float y0 = input.touchPointY(0);
-            const float x1 = input.touchPointX(1);
-            const float y1 = input.touchPointY(1);
-            const float dist = std::hypot(x1 - x0, y1 - y0);
-            m_touchPanActive = false;
-            if (!m_pinchActive || m_pinchLastDist < 1.f) {
-                m_pinchActive = true;
-                m_pinchLastDist = dist;
-            } else if (dist > 1.f) {
-                slot.setActiveZoom(slot.activeZoom() * (dist / m_pinchLastDist));
-                m_pinchLastDist = dist;
-            }
-        } else {
-            m_pinchActive = false;
-            m_pinchLastDist = 0.f;
-            if (touchCount == 1 && input.isTouching()) {
-                const float tx = input.touchX();
-                const float ty = input.touchY();
-                if (input.touchDown()) {
-                    if (hit(frame, tx, ty)) {
-                        m_touchPanActive = true;
-                        m_touchLastX = tx;
-                        m_touchLastY = ty;
-                    } else {
-                        m_touchPanActive = false;
-                    }
-                } else if (m_touchPanActive) {
-                    const float dx = (tx - m_touchLastX) / std::max(1.f, frame.width);
-                    const float dy = (ty - m_touchLastY) / std::max(1.f, frame.height);
-                    // Drag the image with the finger (focus moves opposite).
-                    slot.focusX = std::clamp(slot.focusX - dx, 0.f, 1.f);
-                    slot.focusY = std::clamp(slot.focusY - dy, 0.f, 1.f);
-                    m_touchLastX = tx;
-                    m_touchLastY = ty;
-                }
-            } else {
-                m_touchPanActive = false;
-            }
-        }
-    } else {
-        m_touchPanActive = false;
-        m_pinchActive = false;
-    }
-
-    if (!input.touchDown()) return;
-    // Don't steal UI taps while a pan/pinch gesture owns the contact.
-    if (m_touchPanActive || m_pinchActive) return;
-
-    const float tx = input.touchX();
-    const float ty = input.touchY();
-    const bool topRail = m_canvasH > m_canvasW + 0.5f;
-    const float tabH = kTabRowHeight - kTabCardGap;
-
-    if (topRail) {
-        const float gap = 8.f;
-        const float tabW = (tabs.width - kTabRailInset * 2.f - gap) * 0.5f;
-        const nxui::Rect land{tabs.x + kTabRailInset, tabs.y + kTabRailInset, tabW, tabH};
-        const nxui::Rect port{land.right() + gap, land.y, tabW, tabH};
-        if (hit(land, tx, ty)) { setPortraitSlot(false); m_focus = FocusItem::Tabs; return; }
-        if (hit(port, tx, ty)) { setPortraitSlot(true); m_focus = FocusItem::Tabs; return; }
-    } else {
-        const nxui::Rect land{tabs.x + kTabRailInset, tabs.y + kTabRailInset,
-                              tabs.width - kTabRailInset * 2.f, tabH};
-        const nxui::Rect port{land.x, land.bottom() + kTabCardGap, land.width, tabH};
-        if (hit(land, tx, ty)) { setPortraitSlot(false); m_focus = FocusItem::Tabs; return; }
-        if (hit(port, tx, ty)) { setPortraitSlot(true); m_focus = FocusItem::Tabs; return; }
-    }
-
-    if (hit(saveButtonRect(content), tx, ty)) {
-        if (!m_adjusting) saveAndClose();
+    if (input.touchCount() >= 2) {
+        const float apart = std::hypot(input.touchPointX(1) - input.touchPointX(0),
+                                       input.touchPointY(1) - input.touchPointY(0));
+        if (m_pinch > 1.f && apart > 1.f) slot().setActiveZoom(slot().activeZoom() * apart / m_pinch);
+        m_pinch = apart;
+        m_touch = Act::None; // the finger that stays does not move it
         return;
     }
-    if (hit(cancelButtonRect(content), tx, ty)) {
-        cancelAndClose(); // discards unsaved edits
-        return;
+    m_pinch = 0.f;
+    const float x = input.touchX(), y = input.touchY();
+    if (input.touchDown()) {
+        m_touch = hitAt(x, y);
+    } else if (m_touch == Act::Move && input.isTouching()) {
+        move(x - m_touchX, y - m_touchY); // with the finger
     }
+    if (m_touch == Act::Zoom && input.isTouching()) zoomAt(y);
+    m_touchX = x;
+    m_touchY = y;
+    if (input.touchUp()) {
+        const Act pressed = std::exchange(m_touch, Act::None);
+        if (pressed != Act::Move && pressed != Act::Zoom && pressed == hitAt(x, y)) act(pressed);
+    }
+}
 
-    if (!m_adjusting && hit(frame, tx, ty)) {
-        m_focus = FocusItem::Preview;
-        enterAdjust();
-    }
+HeroCustomizeScreen::Act HeroCustomizeScreen::hitAt(float x, float y) const {
+    for (const Hit& hit : m_hits)
+        if (hit.area.contains(x, y)) return hit.act;
+    return frame().contains(x, y) ? Act::Move : Act::None;
 }
 
 void HeroCustomizeScreen::onUpdate(float dt) {
     if (!m_active) return;
-    m_uiTime += dt;
+    m_dt = std::min(dt, 0.05f);
+    if (m_picture && m_picture->ready.load()) {
+        m_sourceReady = m_picture->rgba
+            && m_source.loadFromPixels(m_gpu, m_renderer, m_picture->rgba.get(),
+                                       m_picture->width, m_picture->height);
+        m_picture.reset();
+    }
 }
 
-void HeroCustomizeScreen::onRender(nxui::Renderer& renderer) {
-    if (!m_active || !m_theme) return;
+// ── How it looks ──
+
+// The whole screen or, for the crop of the other way round, one of that shape.
+nxui::Rect HeroCustomizeScreen::frame() const {
+    if (wholeScreen()) return {0.f, 0.f, m_canvasW, m_canvasH};
+    const float margin = upright() ? 112.f : kEdge + kPillH + 16.f; // clear of the zoom bar, or the pills
+    const float aspect = m_portraitSlot ? 9.f / 16.f : 16.f / 9.f;
+    const float w = std::min(m_canvasW - 2.f * margin, (m_canvasH - 2.f * margin) * aspect), h = w / aspect;
+    return {(m_canvasW - w) * 0.5f, (m_canvasH - h) * 0.5f, w, h};
+}
+
+nxui::Rect HeroCustomizeScreen::zoomBar() const {
+    constexpr float kHeight = 220.f, kWidth = 6.f;
+    return {m_canvasW - 72.f, (m_canvasH - kHeight) * 0.5f, kWidth, kHeight};
+}
+
+// As SteamGridDbBackdrop bakes it.
+nxui::Rect HeroCustomizeScreen::pictureRect() const {
+    const nxui::Rect area = frame();
+    if (!m_source.valid()) return area;
+    const auto& now = slot();
+    const float scaleX = area.width / m_source.width(), scaleY = area.height / m_source.height();
+    const float scale = (now.fill ? std::max(scaleX, scaleY) : std::min(scaleX, scaleY)) * now.activeZoom();
+    const float w = m_source.width() * scale, h = m_source.height() * scale;
+    return {area.x + (area.width - w) * now.focusX, area.y + (area.height - h) * now.focusY, w, h};
+}
+
+void HeroCustomizeScreen::drawPill(nxui::Renderer& ren, const nxui::Rect& pill, bool on, float opacity) const {
+    ren.drawRoundedRect(pill, on ? m_theme->cursorNormal.withAlpha(0.95f * opacity)
+                                 : nxui::Color(0.f, 0.f, 0.f, 0.58f * opacity), pill.height * 0.5f);
+    if (!on) ren.drawRoundedRectOutline(pill, kInk.withAlpha(0.28f * opacity), pill.height * 0.5f, 1.f);
+}
+
+// What it is, and the two crops it has.
+void HeroCustomizeScreen::drawTop(nxui::Renderer& ren) {
+    using settings::widgets::drawGlyphText;
     auto& i18n = nxui::I18n::instance();
+    const std::string names[] = {i18n.tr("game.steamgriddb.hero_slot_landscape", "Landscape"),
+                                 i18n.tr("game.steamgriddb.hero_slot_portrait", "Portrait")};
+    constexpr float kSide = 40.f;
+    const float half = std::max(130.f, std::max(m_smallFont->measure(names[0]).x, m_smallFont->measure(names[1]).x) * kText + 36.f);
+    const nxui::Rect tabs{m_canvasW * 0.5f - half, upright() ? kEdge + 64.f : kEdge, half * 2.f, kPillH};
+    drawPill(ren, tabs, false);
+    for (int i = 0; i < 2; ++i) {
+        const nxui::Rect tab{tabs.x + half * static_cast<float>(i), tabs.y, half, kPillH};
+        const bool on = m_portraitSlot == (i == 1);
+        if (on) drawPill(ren, tab.shrunk(4.f), true);
+        const nxui::Rect side{i == 0 ? tabs.x - kSide - 4.f : tabs.right() + 4.f, tabs.y, kSide, kPillH};
+        drawGlyphText(ren, side, m_buttonFont, glyph(i == 0 ? nxui::Button::L : nxui::Button::R), m_smallFont, "",
+                      kInk.withAlpha(on ? 0.4f : 1.f), 1.1f, true);
+        drawGlyphText(ren, tab, nullptr, "", m_smallFont, names[i],
+                      on ? switchu::ui::inkOn(m_theme->cursorNormal, 1.f) : kInk, kText, true);
+        const Act act = i == 0 ? Act::Landscape : Act::Portrait;
+        m_hits.push_back({tab, act});
+        m_hits.push_back({side, act});
+    }
 
-    renderer.drawRect(rect(), nxui::Color(0.f, 0.f, 0.f, 0.55f));
+    // Its name, in what is left beside them.
+    const float room = (upright() ? m_canvasW : tabs.x - kSide - 20.f) - 2.f * kEdge;
+    const std::string title = settings::widgets::fitTextToWidth(
+        m_font, i18n.tr("game.steamgriddb.customize_hero", "Crop"), 0.9f, room);
+    const std::string name = settings::widgets::fitTextToWidth(m_smallFont, m_title, 0.8f, room);
+    const float width = std::max(m_font->measure(title).x * 0.9f, m_smallFont->measure(name).x * 0.8f);
+    ren.drawRoundedRect({kEdge - 12.f, kEdge - 6.f, width + 24.f, 60.f}, nxui::Color(0.f, 0.f, 0.f, 0.45f), 14.f);
+    ren.drawText(title, {kEdge, kEdge}, m_font, kInk, 0.9f);
+    ren.drawText(name, {kEdge, kEdge + 28.f}, m_smallFont, kInk.withAlpha(0.8f), 0.8f);
+}
 
-    const nxui::Rect panel = panelRect();
-    renderer.drawRoundedRect({panel.x, panel.y + 7.f, panel.width, panel.height},
-                             nxui::Color(0.f, 0.f, 0.f, 0.20f), kPanelRadius);
-    renderer.drawRoundedRect(panel, m_theme->panelBase.withAlpha(0.98f), kPanelRadius);
-    renderer.drawRoundedRectOutline(panel.shrunk(1.f),
-                                    m_theme->panelBorder.withAlpha(0.34f),
-                                    kPanelRadius - 1.f, 1.4f);
+// The buttons, for the touch screen too: what they do to the picture at the left,
+// the way out at the right and the sticks between them.
+void HeroCustomizeScreen::drawFoot(nxui::Renderer& ren) {
+    using settings::widgets::drawGlyphText;
+    auto& i18n = nxui::I18n::instance();
+    struct Button { nxui::Button button; Act act; std::string text; float width = 0.f; };
+    Button buttons[] = {
+        {nxui::Button::X, Act::Fit, slot().fill ? i18n.tr("game.steamgriddb.crop_whole", "Whole")
+                                                : i18n.tr("game.steamgriddb.crop_fill", "Fill")},
+        {nxui::Button::Y, Act::Reset, i18n.tr("hint.reset", "Reset")},
+        {nxui::Button::B, Act::Leave, i18n.tr("hint.back", "Back")},
+        {nxui::Button::A, Act::Save, i18n.tr("button.save", "Save")}};
+    const Button sticks[] = {{nxui::Button::LStick, Act::None, i18n.tr("hint.pan", "Pan")},
+                             {nxui::Button::RStick, Act::None, i18n.tr("hint.zoom", "Zoom")}};
+    constexpr float kPad = 16.f, kBetween = 20.f;
+    const auto widthOf = [&](const Button& b, float scale) {
+        return drawGlyphText(ren, {}, m_buttonFont, glyph(b.button), m_smallFont, b.text, {}, scale, false);
+    };
+    float words = 0.f;
+    for (const auto& b : buttons) words += widthOf(b, 1.f);
+    const float sticksWords = widthOf(sticks[0], 1.f) + widthOf(sticks[1], 1.f);
+    const bool above = upright(); // the sticks, for want of room beside
+    const float room = m_canvasW - 2.f * kEdge - 8.f * kPad - 2.f * kGap - (above ? kBetween : 2.f * kPad + 3.f * kBetween);
+    const float scale = std::min(kText, room / (above ? words : words + sticksWords));
+    for (auto& b : buttons) b.width = widthOf(b, scale) + 2.f * kPad;
 
-    if (m_font) {
-        const std::string heading = i18n.tr("game.steamgriddb.customize_hero", "Customize Hero");
-        renderer.drawText(heading, {panel.x + kInnerPad, panel.y + 28.f}, m_font,
-                          m_theme->textPrimary, 1.0f);
-        if (!m_title.empty()) {
-            const std::string title = ellipsize(m_font, m_title, panel.width - kInnerPad * 2.f, 0.72f);
-            renderer.drawText(title, {panel.x + kInnerPad, panel.y + 58.f}, m_font,
-                              m_theme->textSecondary, 0.72f);
+    const float y = m_canvasH - kEdge - kPillH;
+    const float right = m_canvasW - kEdge - buttons[3].width;
+    const float xs[] = {kEdge, kEdge + buttons[0].width + kGap, right - kGap - buttons[2].width, right};
+    for (int i = 0; i < 4; ++i) {
+        const auto& b = buttons[i];
+        const nxui::Rect pill{xs[i], y, b.width, kPillH};
+        const bool save = b.act == Act::Save, can = b.act != Act::Reset || slot() != Presentation{};
+        drawPill(ren, pill, save);
+        drawGlyphText(ren, pill, m_buttonFont, glyph(b.button), m_smallFont, b.text,
+                      (save ? switchu::ui::inkOn(m_theme->cursorNormal, 1.f) : kInk).withAlpha(can ? 1.f : 0.4f), scale, true);
+        m_hits.push_back({pill, b.act});
+    }
+    const float moves = widthOf(sticks[0], scale), zooms = widthOf(sticks[1], scale);
+    const float all = moves + kBetween + zooms + 2.f * kPad;
+    const float from = xs[1] + buttons[1].width, to = xs[2];
+    const nxui::Rect said{above ? (m_canvasW - all) * 0.5f : (from + to - all) * 0.5f, above ? y - kGap - kPillH : y, all, kPillH};
+    drawPill(ren, said, false, 0.8f);
+    drawGlyphText(ren, {said.x + kPad, said.y, moves, said.height}, m_buttonFont, glyph(sticks[0].button), m_smallFont,
+                  sticks[0].text, kInk, scale, true);
+    drawGlyphText(ren, {said.right() - kPad - zooms, said.y, zooms, said.height}, m_buttonFont, glyph(sticks[1].button),
+                  m_smallFont, sticks[1].text, kInk, scale, true);
+}
+
+// Toward where it can still go.
+void HeroCustomizeScreen::drawArrows(nxui::Renderer& ren) const {
+    const nxui::Rect area = frame(), picture = pictureRect();
+    const auto& now = slot();
+    const auto arrow = [&](nxui::Vec2 tip, nxui::Vec2 dir) {
+        const nxui::Vec2 side{-dir.y, dir.x};
+        const auto end = [&](float way) {
+            return nxui::Vec2{tip.x - dir.x * 11.f + side.x * 13.f * way, tip.y - dir.y * 11.f + side.y * 13.f * way};
+        };
+        for (const auto& [color, thick] : {std::pair(nxui::Color(0.f, 0.f, 0.f, 0.5f), 8.f), std::pair(kInk, 4.f)}) {
+            ren.drawLine(end(-1.f), tip, color, thick);
+            ren.drawLine(tip, end(1.f), color, thick);
         }
+    };
+    // Clear of the buttons over it.
+    const bool whole = wholeScreen();
+    const float top = whole ? kEdge + kPillH + (upright() ? 64.f : 0.f) + 18.f : 16.f;
+    const float bottom = whole ? kEdge + kPillH + (upright() ? kGap + kPillH : 0.f) + 18.f : 16.f;
+    const nxui::Vec2 c = area.center();
+    constexpr float kEnd = 0.001f;
+    if (std::abs(area.width - picture.width) >= 1.f) {
+        if (now.focusX > kEnd) arrow({area.x + 16.f, c.y}, {-1.f, 0.f});
+        if (now.focusX < 1.f - kEnd) arrow({area.right() - 16.f, c.y}, {1.f, 0.f});
     }
-
-    const nxui::Rect tabs = tabsRect(panel);
-    const bool topRail = m_canvasH > m_canvasW + 0.5f;
-    const float tabH = kTabRowHeight - kTabCardGap;
-    // Tab rail card backdrop (Theme Shop style).
-    renderer.drawRoundedRect(tabs, m_theme->panelBase.withAlpha(
-        m_theme->mode == nxui::ThemeMode::Dark ? 0.94f : 0.96f), topRail ? 20.f : 24.f);
-    renderer.drawRoundedRectOutline(tabs, m_theme->panelBorder.withAlpha(0.30f),
-                                    topRail ? 20.f : 24.f, 1.f);
-
-    const std::string landLabel = i18n.tr("game.steamgriddb.hero_slot_landscape", "Landscape");
-    const std::string portLabel = i18n.tr("game.steamgriddb.hero_slot_portrait", "Portrait");
-    if (topRail) {
-        const float gap = 8.f;
-        const float tabW = (tabs.width - kTabRailInset * 2.f - gap) * 0.5f;
-        const nxui::Rect land{tabs.x + kTabRailInset, tabs.y + kTabRailInset, tabW, tabH};
-        const nxui::Rect port{land.right() + gap, land.y, tabW, tabH};
-        drawTab(renderer, land, landLabel, !m_portraitSlot,
-                m_focus == FocusItem::Tabs && !m_portraitSlot && !m_adjusting);
-        drawTab(renderer, port, portLabel, m_portraitSlot,
-                m_focus == FocusItem::Tabs && m_portraitSlot && !m_adjusting);
-    } else {
-        const nxui::Rect land{tabs.x + kTabRailInset, tabs.y + kTabRailInset,
-                              tabs.width - kTabRailInset * 2.f, tabH};
-        const nxui::Rect port{land.x, land.bottom() + kTabCardGap, land.width, tabH};
-        drawTab(renderer, land, landLabel, !m_portraitSlot,
-                m_focus == FocusItem::Tabs && !m_portraitSlot && !m_adjusting);
-        drawTab(renderer, port, portLabel, m_portraitSlot,
-                m_focus == FocusItem::Tabs && m_portraitSlot && !m_adjusting);
+    if (std::abs(area.height - picture.height) >= 1.f) {
+        if (now.focusY > kEnd) arrow({c.x, area.y + top}, {0.f, -1.f});
+        if (now.focusY < 1.f - kEnd) arrow({c.x, area.bottom() - bottom}, {0.f, 1.f});
     }
+}
 
-    const nxui::Rect content = contentRect(panel);
-    const nxui::Rect frame = previewFrame(content);
-    renderer.drawRoundedRect(frame, nxui::Color(0.f, 0.f, 0.f, 0.55f), 12.f);
-    renderer.pushClipRect(frame);
-    const auto& slot = activeSlot();
-    if (m_sourceReady && m_source.valid()) {
-        renderer.drawTexture(&m_source,
-                             mappedRect(m_source, frame, slot.fill, slot.focusX, slot.focusY,
-                                        slot.activeZoom()),
-                             nxui::Color::white());
-    } else if (m_smallFont) {
-        const std::string missing = i18n.tr("game.steamgriddb.hero_missing", "No hero image");
-        const float tw = m_smallFont->measure(missing).x * 0.85f;
-        renderer.drawText(missing,
-                          {frame.x + (frame.width - tw) * 0.5f, frame.y + frame.height * 0.5f - 8.f},
-                          m_smallFont, m_theme->textSecondary, 0.85f);
+void HeroCustomizeScreen::onRender(nxui::Renderer& ren) {
+    if (!m_active || !m_theme || !m_font || !m_smallFont) return;
+    m_hits.clear();
+    const bool whole = wholeScreen();
+    const nxui::Rect area = frame();
+    ren.drawRect(rect(), whole ? nxui::Color(0.f, 0.f, 0.f, 1.f) : m_theme->panelBase.withAlpha(1.f));
+    if (!whole) ren.drawRect(area, nxui::Color(0.f, 0.f, 0.f, 1.f));
+    if (m_sourceReady) {
+        ren.pushClipRect(area);
+        ren.drawTexture(&m_source, pictureRect(), nxui::Color::white());
+        ren.popClipRect();
+    } else if (!m_picture) {
+        settings::widgets::drawGlyphText(ren, area, nullptr, "", m_smallFont, nxui::I18n::instance().tr(
+            "game.steamgriddb.hero_missing", "No hero image"), kInk, kText, true);
     }
-    renderer.popClipRect();
-
-    const bool previewFocused = (m_focus == FocusItem::Preview && !m_adjusting)
-        || m_adjusting;
-    if (previewFocused) {
-        const float pulse = m_adjusting
-            ? (0.75f + 0.25f * std::sin(m_uiTime * 5.f))
-            : 1.f;
-        renderer.drawRoundedRectOutline(frame.expanded(3.f),
-                                        m_theme->cursorNormal.withAlpha(pulse), 14.f, 2.4f);
-    } else {
-        renderer.drawRoundedRectOutline(frame, m_theme->panelBorder.withAlpha(0.55f), 12.f, 1.5f);
+    if (whole) { // what HOME has over it
+        ren.drawGradientRect(area, nxui::Color(0.f, 0.f, 0.f, 0.04f), nxui::Color(0.f, 0.f, 0.f, 0.46f));
+        for (const auto& tile : m_tiles) {
+            const float radius = std::min(tile.width, tile.height) * 0.08f;
+            ren.drawRoundedRect(tile, kInk.withAlpha(0.16f), radius);
+            ren.drawRoundedRectOutline(tile, kInk.withAlpha(0.7f), radius, 1.5f);
+        }
+        if (m_logo) m_logo(ren, m_titleId, 0.75f);
     }
+    if (m_sourceReady) drawArrows(ren);
 
-    // Fit/Fill: X in the universal legend while adjusting (no on-canvas pill).
+    const nxui::Rect bar = zoomBar();
+    const nxui::Rect back{bar.center().x - 32.f, bar.y - 50.f, 64.f, bar.height + 70.f};
+    const float t = (slot().activeZoom() - kZoomMin) / (kZoomMax - kZoomMin), y = bar.bottom() - bar.height * t;
+    ren.drawRoundedRect(back, nxui::Color(0.f, 0.f, 0.f, 0.45f), 18.f);
+    settings::widgets::drawGlyphText(ren, {back.x, back.y + 6.f, back.width, 30.f}, nullptr, "", m_smallFont,
+        std::to_string(static_cast<int>(std::lround(slot().activeZoom() * 100.f))) + "%", kInk, 0.8f, true);
+    ren.drawRoundedRect(bar, kInk.withAlpha(0.35f), 3.f);
+    ren.drawRoundedRect({bar.x, y, bar.width, bar.bottom() - y}, m_theme->cursorNormal, 3.f);
+    ren.drawCircle({bar.center().x, y}, 11.f, kInk);
+    m_hits.push_back({back, Act::Zoom});
 
-    drawActionButton(renderer, saveButtonRect(content),
-                     i18n.tr("button.save", "Save"),
-                     m_focus == FocusItem::Save && !m_adjusting, true);
-    drawActionButton(renderer, cancelButtonRect(content),
-                     i18n.tr("button.cancel", "Cancel"),
-                     m_focus == FocusItem::Cancel && !m_adjusting, false);
+    drawTop(ren);
+    drawFoot(ren);
 }

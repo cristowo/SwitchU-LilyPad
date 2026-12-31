@@ -37,6 +37,11 @@ the logo of their game on the spine.
 | ![The one-row view, with games in boxes and cartridges](screenshots/row.jpg) | ![Games standing on shelves](screenshots/shelf.jpg) | ![The window that sets the shape and colour of a game](screenshots/look.jpg) |
 | With the covers at the sides turned. | Everything standing, with widgets and pins in between. | Shape, colour and cover, for one game or for all. |
 
+**The row, your way.** The chosen game at the left, in the middle, at the right, higher or lower; its logo, big or small, near or far; and
+behind it, the background of each game. In *Customize* → *One-row view*, with a drawing that changes as you choose:
+
+<p align="center"><img src="screenshots/row-places.jpg" width="100%" alt="Four places for the chosen game in the one-row view, with its logo and its background"/></p>
+
 Rather have the classic look? The usual grid is still there, and each view keeps its own order. Hold **−** to switch, and untick the views you
 don't use in *Customize* → *HOME menu* → *Views in use*.
 
@@ -57,23 +62,32 @@ Each game leaves HOME in its own way. Choose one for cartridges, one for boxes a
 | Spins and clicks in | Into the box | Through its hole |
 
 There are a few more. You choose them in *Customize* → *HOME menu* → *When a game starts*, and whether a box has a cartridge or a disc
-inside, in the options of each game (**+**) → *Artwork*.
+inside, in the options of each game (**X**) → *Artwork*. The button beside it does the same for every game, or only for those of a group.
 
 | The animations | What is in the box |
 | --- | --- |
-| ![Choosing the animation of cartridges, boxes and discs, and how the screen closes](screenshots/start-options.jpg) | ![Choosing a cartridge or a disc for the inside of a box](screenshots/start-inside.jpg) |
+| ![Choosing the animation of cartridges, boxes and discs, and how the screen closes](screenshots/start-options.jpg) | ![The artwork of a game: a cartridge or a disc inside its box, its background and its logo](screenshots/start-inside.jpg) |
 
 ## 🗂️ Groups and folders
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="With R, HOME goes from All to a group with your apps"/></p>
 
-A **group** is a way of looking at HOME: **L** and **R** go from *All* to "Action", "Two players" or whatever you make. Nothing changes place,
-and a game can be in several at once. [All the rules](docs/GROUPS.md).
+A **group** is a way of looking at HOME: **L** and **R** go from *All* to "Action", "Two players" or whatever you make, and their names are
+at the bottom, to touch them. Nothing changes place, and a game can be in several at once. [All the rules](docs/GROUPS.md).
+
+| **+** → *Groups*: tick what goes in each |
+| --- |
+| ![The window of the groups: the games with a tick are in it](screenshots/library.jpg) |
+| Each with its icon and its place, and what is hidden from each view, all in one window. **+** → *Find a game* goes straight to one. |
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="A classic folder, a closed card case, an open one and a 3D folder"/></p>
 
 A **folder** does put games away. It can be classic, a 3D folder or a card case with a lid, which opens as you reach it and has a slot
 for each game. [This is the inside](screenshots/case.jpg).
+
+<p align="center"><img src="screenshots/folder-logo.jpg" width="80%" alt="A case with six games in the one-row view, with its own logo and background"/></p>
+
+It can have its own logo and background too, shown on HOME like those of a game.
 
 ## 🧩 Make it yours
 
@@ -87,10 +101,15 @@ own PNG, photo frames and your playlists as records.
 | ![Choosing the cover of a game, seen on its box](screenshots/artwork.jpg) | ![Customize, by sections and with a preview](screenshots/customize.jpg) | ![The options of a game](screenshots/game-options.jpg) |
 | SteamGridDB images, seen on their box before you choose. Or every game in one go. | By sections, with a drawing of what each setting does. | Move, rename, hide or put it in the side panel. **+** opens the HOME menu. |
 
+| Saved styles | The background, framed | Your own theme |
+| --- | --- | --- |
+| ![Three saved styles, each with a drawing of its view](screenshots/styles.jpg) | ![Framing the background of a game, with the tiles of HOME on top](screenshots/crop.jpg) | ![The theme editor, with a small HOME that changes as you choose](screenshots/theme-editor.jpg) |
+| Up to 8: view, order, covers, colours, folders and backgrounds. One touch, and all of it changes. | Move it and zoom, with the sticks or two fingers, seeing where the games and the logo go. | From any other: colours, background, particles and sound. [How it is done](docs/THEMES.md). |
+
 - **One colour palette** in every menu, with *My colors*, and the option of covers, folders and frames following the theme's colour.
 - **Five themes of our own**, the ponds: moonlit, golden, rainy, green and snowy. They can change by themselves with the time of day.
-- **Make your own theme** from any other: colours, background, particles and sound, with a live preview. [How it is done](docs/THEMES.md).
 - **A search field** in Settings and Customize: press **X**, type "dim" or "cover" and go straight to the option.
+- **The buttons of your controller**: with a PlayStation or Xbox one, the menu draws and names its buttons, as in some of these captures. Or choose them in *Settings → Controllers*.
 - **A backup** of your settings, order, groups, folders, widgets and playlists, in **Settings → System**.
 - **Battery saver** in one touch: no glass, reflections or movement, and fewer frames while you do nothing.
 - **HOME in portrait** for a Flip Grip: [see it](screenshots/portrait.jpg).
@@ -116,6 +135,8 @@ Spotify and YouTube also inside games.
 | ![The turntable on the lock screen](screenshots/lock-album.jpg) | ![Quick settings with music, brightness and power](screenshots/quick-settings.jpg) | ![Music settings: icon on HOME, screen off and no auto-sleep](screenshots/music-options.jpg) |
 
 - **YouTube Music with no account**: save public playlists or paste your links in `config/SwitchU/ytmusic/links.txt`.
+- **"Confirm you're not a bot"**: YouTube sometimes says this and refuses a song. It is up to them and usually goes away after a while; another
+  song may play meanwhile.
 - **Real spectrum bars**, search, playlists and a queue (**Y** moves songs).
 - **Sleep timer** (**L3** in the player): from 15 minutes, or when the song ends. The music fades out and, if you want, the console sleeps.
 - **You choose what the lock screen shows**: turntable, cassette, disc or a record with its sleeve.
@@ -133,6 +154,10 @@ A frog, a water lily and an icon for every corner: side panel, top bar, battery 
 - **Change them as you like** with the icon editor, on the console itself:
 
 <p align="center"><img src="screenshots/icon-editor.jpg" width="60%" alt="The icon editor"/></p>
+
+**Would you rather have them in white?** White Lily, our other pack, is also included:
+
+<p align="center"><img src="screenshots/icons-whitelily.jpg" width="100%" alt="The icons of the White Lily pack, in plain white"/></p>
 
 ## 📺 IPTV Player, in the side panel
 

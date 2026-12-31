@@ -1,5 +1,6 @@
 #include "ThemePreset.hpp"
 #include "Config.hpp"
+#include <nxui/core/ReadFile.hpp>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -557,8 +558,8 @@ void readThemeColors(const nlohmann::json& j, ThemeColorSet& colors) {
 }
 
 bool loadJsonFile(const std::string& path, nlohmann::json& j) {
-    std::ifstream f(path);
-    if (!f.is_open())
+    auto f = nxui::openText(path);
+    if (!f)
         return false;
 
     try {

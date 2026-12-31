@@ -50,20 +50,13 @@ size_t CurlWriteCallback(void* contents, size_t size, size_t nmemb, void* userp)
   return totalSize;
 }
 
-// A playlist page (up to 2 MB) as a full DOM does not fit the module's 8 MB
-// heap. Parse it without what no reader here looks at (each row's menu, the
-// accessibility labels, tracking), and let the text go first.
-json parseLean(std::string& text) {
-  static const json::parser_callback_t skip = [](int, json::parse_event_t event, json& parsed) {
-    if (event != json::parse_event_t::key) return true;
-    const auto& key = parsed.get_ref<const std::string&>();
-    return key != "menu" && key != "trackingParams" && key != "clickTrackingParams" &&
-           key != "accessibility" && key != "accessibilityData" && key != "frameworkUpdates" &&
-           key != "responseContext" && key != "loggingDirectives";
-  };
-  json parsed = json::parse(text, skip);
-  std::string().swap(text);
-  return parsed;
+size_t CurlPageCallback(void* contents, size_t size, size_t nmemb, void* userp) {
+  const size_t total = size * nmemb;
+  try {
+    return page::append(*static_cast<page::Text*>(userp), static_cast<const char*>(contents), total) ? total : 0;
+  } catch (const std::bad_alloc&) {
+    return 0; // through curl it would leave its handle and the headers behind, each time
+  }
 }
 
 // Búsqueda recursiva robusta de videoId en cualquier nivel del JSON
@@ -476,7 +469,7 @@ void YtMusicClient::ensureVisitorData() {
   }
 }
 
-std::string YtMusicClient::postInnerTube(const std::string& endpoint,
+page::Text YtMusicClient::postInnerTube(const std::string& endpoint,
                                          const std::string& jsonBody,
                                          const std::string& baseHost,
                                          const std::string& userAgentOverride,
@@ -484,12 +477,12 @@ std::string YtMusicClient::postInnerTube(const std::string& endpoint,
   CURL* curl = curl_easy_init();
   if (!curl) {
     nxlog::push("postInnerTube: curl_easy_init failed!");
-    return "";
+    return {};
   }
 
   const bool isTvClient = (jsonBody.find("\"TVHTML5\"") != std::string::npos);
   const std::string effectiveHost = isTvClient ? "https://www.youtube.com" : baseHost;
-  std::string responseStr;
+  page::Text responseStr;
   std::string url = (endpoint.rfind("http", 0) == 0) ? endpoint : (effectiveHost + "/youtubei/v1/" + endpoint);
   char errorBuffer[CURL_ERROR_SIZE] = {0};
 
@@ -530,7 +523,7 @@ std::string YtMusicClient::postInnerTube(const std::string& endpoint,
   curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, 15000L);
   curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 
-  curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CurlWriteCallback);
+  curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CurlPageCallback);
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseStr);
 
   switube::native::configure(curl, switube::native::cancel);
@@ -546,19 +539,21 @@ std::string YtMusicClient::postInnerTube(const std::string& endpoint,
   if (res != CURLE_OK) {
     nxlog::pushf("postInnerTube failed (code %d): %s (detail: %s)",
                  static_cast<int>(res), curl_easy_strerror(res), errorBuffer);
-    return "";
+    if (res == CURLE_WRITE_ERROR) throw std::bad_alloc(); // no room for it: said as that
+    return {};
   }
 
   nxlog::pushf("postInnerTube success: HTTP %ld, %zu bytes received", httpCode, responseStr.size());
 
   // Capturar visitorData de la respuesta si aún no la tenemos (sin parsear todo el JSON para no agotar el heap)
   if (visitorData_.empty() && responseStr.size() > 50) {
-    size_t vpos = responseStr.find("\"visitorData\":\"");
-    if (vpos != std::string::npos) {
-      vpos += 15;
-      size_t vend = responseStr.find('"', vpos);
-      if (vend != std::string::npos && vend > vpos) {
-        visitorData_ = responseStr.substr(vpos, vend - vpos);
+    constexpr std::string_view key = "\"visitorData\":\"";
+    auto from = std::search(responseStr.begin(), responseStr.end(), key.begin(), key.end());
+    if (from != responseStr.end()) {
+      from += key.size();
+      const auto to = std::find(from, responseStr.end(), '"');
+      if (to != responseStr.end() && to != from) {
+        visitorData_.assign(from, to);
         nxlog::pushf("postInnerTube: captured visitorData (%zu chars)", visitorData_.size());
       }
     }
@@ -573,6 +568,7 @@ bool YtMusicClient::resolveAudioStream(const std::string& videoId, AudioStreamUr
     return false;
   }
 
+  refused_ = false;
   auto attemptResolve = [this, &videoId, &outStream]() -> bool {
     ensureVisitorData();
 
@@ -600,15 +596,16 @@ bool YtMusicClient::resolveAudioStream(const std::string& videoId, AudioStreamUr
     };
 
     std::string visionUa = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
-    std::string resp = postInnerTube("player", payload.dump(), "https://www.youtube.com", visionUa, false);
+    page::Text resp = postInnerTube("player", payload.dump(), "https://www.youtube.com", visionUa, false);
     if (resp.empty()) return false;
 
     try {
-      auto j = json::parse(resp);
+      auto j = page::parse(resp);
       if (!j.contains("streamingData")) {
         std::string status = j.value("playabilityStatus", json::object()).value("status", "UNKNOWN");
         std::string reason = j.value("playabilityStatus", json::object()).value("reason", "");
         nxlog::pushf("resolveAudioStream: no streamingData (status: %s, reason: %s)", status.c_str(), reason.c_str());
+        refused_ = reason.find("not a bot") != std::string::npos;
         return false;
       }
 
@@ -681,6 +678,7 @@ bool YtMusicClient::resolveAudioStream(const std::string& videoId, AudioStreamUr
 
   nxlog::pushf("resolveAudioStream: requesting stream for videoId '%s' (VisionOS)...", videoId.c_str());
   if (attemptResolve()) return true;
+  if (refused_) return false; // it asks for a person to sign in: not insisting
 
   // Si VisionOS falló, probar con cliente ANDROID_VR
   auto attemptAndroidVr = [this, &videoId, &outStream]() -> bool {
@@ -702,11 +700,11 @@ bool YtMusicClient::resolveAudioStream(const std::string& videoId, AudioStreamUr
         {"racyCheckOk", true}
     };
     std::string vrUa = "Mozilla/5.0 (Linux; Android 12; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
-    std::string resp = postInnerTube("player", payload.dump(), "https://www.youtube.com", vrUa, false);
+    page::Text resp = postInnerTube("player", payload.dump(), "https://www.youtube.com", vrUa, false);
     if (resp.empty()) return false;
 
     try {
-      auto j = json::parse(resp);
+      auto j = page::parse(resp);
       if (!j.contains("streamingData")) return false;
       const auto& formats = j["streamingData"]["adaptiveFormats"];
       for (const auto& fmt : formats) {
@@ -782,10 +780,10 @@ bool YtMusicClient::getPlaylistTracks(const std::string& browseId,
       payload["browseId"] = browseId;
     }
 
-    std::string resp = postInnerTube(endpoint, payload.dump());
+    page::Text resp = postInnerTube(endpoint, payload.dump());
     if (!resp.empty()) {
       try {
-        auto j = parseLean(resp);
+        auto j = page::parseLean(resp);
 
         std::string nextTok = findPlaylistContinuation(j);
         if (!nextTok.empty() && nextTok != rawWrTok) {
@@ -951,10 +949,10 @@ bool YtMusicClient::getPlaylistTracks(const std::string& browseId,
       tvPayload["browseId"] = tvBrowseId;
     }
 
-    std::string tvResp = postInnerTube("browse", tvPayload.dump());
+    page::Text tvResp = postInnerTube("browse", tvPayload.dump());
     if (!tvResp.empty()) {
       try {
-        auto tj = parseLean(tvResp);
+        auto tj = page::parseLean(tvResp);
         std::string nextTok = findContinuationToken(tj);
         if (!nextTok.empty() && nextTok != rawTvTok) {
           outContinuationToken = "TV:" + nextTok;
@@ -1006,11 +1004,11 @@ bool YtMusicClient::getArtistPage(const std::string& artistBrowseId, YtArtistPag
       {"browseId", artistBrowseId}
   };
 
-  std::string resp = postInnerTube("browse", payload.dump());
+  page::Text resp = postInnerTube("browse", payload.dump());
   if (resp.empty()) return false;
 
   try {
-    auto j = json::parse(resp);
+    auto j = page::parse(resp);
 
     // 1. Cabecera (Header: nombre, foto, suscriptores)
     const json* headerObj = nullptr;
@@ -1295,11 +1293,11 @@ bool YtMusicClient::searchTracks(const std::string& query,
     nxlog::pushf("searchTracks: fetching next page with continuation token (%zu chars)...", continuationToken.size());
   }
 
-  std::string resp = postInnerTube(endpoint, payload.dump());
+  page::Text resp = postInnerTube(endpoint, payload.dump());
   if (resp.empty()) return false;
 
   try {
-    auto j = json::parse(resp);
+    auto j = page::parse(resp);
 
     // Extraer token de continuación si existe
     std::string nextTok = findContinuationToken(j);
@@ -1689,11 +1687,11 @@ bool YtMusicClient::getHomeFeed(std::vector<YtShelf>& outShelves,
           {"browseId", browseId}
       };
 
-      std::string resp = postInnerTube("browse", payload.dump());
+      page::Text resp = postInnerTube("browse", payload.dump());
       if (resp.empty()) return;
 
       try {
-        auto j = json::parse(resp);
+        auto j = page::parse(resp);
         if (j.contains("contents")) {
           auto singleCol = j["contents"].value("singleColumnBrowseResultsRenderer", json::object());
           if (singleCol.contains("tabs") && !singleCol["tabs"].empty()) {
@@ -1728,11 +1726,11 @@ bool YtMusicClient::getHomeFeed(std::vector<YtShelf>& outShelves,
       std::string prevTok = ctok;
       ctok.clear();
 
-      std::string contResp = postInnerTube(endpoint, contPayload.dump());
+      page::Text contResp = postInnerTube(endpoint, contPayload.dump());
       if (contResp.empty()) break;
 
       try {
-        auto cj = json::parse(contResp);
+        auto cj = page::parse(contResp);
         if (cj.contains("continuationContents") &&
             cj["continuationContents"].contains("sectionListContinuation")) {
           const auto& slc = cj["continuationContents"]["sectionListContinuation"];
