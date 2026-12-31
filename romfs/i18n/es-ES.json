@@ -880,7 +880,7 @@
       "allow_section": "Qué puede cambiar un tema",
       "auto_section": "Tema automático",
       "row_section": "Vista de una fila",
-      "row_shape_desc": "Sin una carátula de esa forma se ve el icono. Por juego: mantén [[R]] sobre cada uno.",
+      "row_shape_desc": "Sin una carátula de esa forma se ve el icono. Por juego: mantén [[L]] sobre cada uno.",
       "row_shape": "Forma de las carátulas",
       "strip_center": "Hacia el centro",
       "strip_middle": "Centrados",
@@ -984,7 +984,9 @@
     "select": "Seleccionar",
     "skip": "Saltar",
     "shell_shape": "Forma",
-    "hold_look": "Mantén: aspecto"
+    "hold_look": "Mantén: aspecto",
+    "hold_quicksettings": "Mantén: ajustes rápidos",
+    "look": "Aspecto"
   },
   "accessibility": {
     "themeshop": {
@@ -1129,7 +1131,7 @@
     "test_label": "Prueba",
     "buttons": {
       "title": "Botones del HOME",
-      "body": "[[+]]  Menú: vista, orden, grupos, crear\n[[X]]  Opciones · [[Y]]  Mover\n[[-]]  Orden · mantener: vista\n[[L]]  Ajustes rápidos\n[[R]]  Grupo · mantener: forma y color\n[[ZL]] / [[ZR]]  Página"
+      "body": "[[+]]  Menú: vista, orden, grupos, crear\n[[X]]  Opciones · [[Y]]  Mover\n[[-]]  Orden · mantener: vista\n[[L]]  Grupo · mantener: forma y color\n[[R]]  Grupo · mantener: ajustes rápidos\n[[ZL]] / [[ZR]]  Página"
     }
   },
   "text_entry": {
@@ -1246,7 +1248,7 @@
     "size": "Cuadrícula de la carpeta",
     "grid_home": "Igual que HOME",
     "style": "Estilo de carpeta",
-    "style_desc": "Las que no tienen uno propio (mantén [[R]] sobre una carpeta).",
+    "style_desc": "Las que no tienen uno propio (mantén [[L]] sobre una carpeta).",
     "style_classic": "Clásico",
     "style_simple": "Simple",
     "style_minimal": "Minimalista",
@@ -1814,8 +1816,6 @@
   "groups": {
     "title": "Grupos",
     "all": "Todo",
-    "hint": "Grupo",
-    "hint_look": "Grupo · mantén: aspecto",
     "new": "Nuevo grupo",
     "name": "Nombre del grupo",
     "apps": "Elegir apps",

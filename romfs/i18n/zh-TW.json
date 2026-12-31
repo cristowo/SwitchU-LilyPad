@@ -231,7 +231,7 @@
     },
     "buttons": {
       "title": "HOME 按鍵",
-      "body": "[[+]]  選單：檢視、排序、群組、新增\n[[X]]  選項 · [[Y]]  移動\n[[-]]  排序 · 長按：檢視\n[[L]]  快速設定\n[[R]]  群組 · 長按：形狀和顏色\n[[ZL]] / [[ZR]]  翻頁"
+      "body": "[[+]]  選單：檢視、排序、群組、新增\n[[X]]  選項 · [[Y]]  移動\n[[-]]  排序 · 長按：檢視\n[[L]]  群組 · 長按：形狀和顏色\n[[R]]  群組 · 長按：快速設定\n[[ZL]] / [[ZR]]  翻頁"
     }
   },
   "sidebar": {
@@ -294,7 +294,9 @@
     "close": "關閉",
     "open": "開啟",
     "reset": "重設",
-    "select": "選擇"
+    "select": "選擇",
+    "hold_quicksettings": "長按：快速設定",
+    "look": "外觀"
   },
   "settings": {
     "tabs": {
@@ -893,7 +895,7 @@
     "color_gray": "灰色",
     "size": "資料夾大小",
     "style": "資料夾樣式",
-    "style_desc": "沒有單獨樣式的資料夾（在資料夾上按住 [[R]]）。",
+    "style_desc": "沒有單獨樣式的資料夾（在資料夾上按住 [[L]]）。",
     "style_classic": "經典",
     "style_simple": "簡約",
     "style_minimal": "極簡",
@@ -1230,7 +1232,7 @@
       "sides_low": "兩側封面放低",
       "sides_low_desc": "選取的封面會高出其他封面。",
       "sides_low_logo": "顯示標誌時已是如此。",
-      "row_shape_desc": "沒有該形狀封面的遊戲會顯示圖示。依遊戲：在遊戲上按住 [[R]]。",
+      "row_shape_desc": "沒有該形狀封面的遊戲會顯示圖示。依遊戲：在遊戲上按住 [[L]]。",
       "both_section": "所有檢視",
       "allow_section": "主題可變更的內容",
       "auto_section": "自動主題",
@@ -1544,8 +1546,6 @@
   "groups": {
     "title": "群組",
     "all": "全部",
-    "hint": "群組",
-    "hint_look": "群組 · 長按：外觀",
     "new": "新增群組",
     "name": "群組名稱",
     "apps": "選擇應用程式",

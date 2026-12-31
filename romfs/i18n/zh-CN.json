@@ -231,7 +231,7 @@
     },
     "buttons": {
       "title": "HOME 按键",
-      "body": "[[+]]  菜单：视图、排序、分组、新建\n[[X]]  选项 · [[Y]]  移动\n[[-]]  排序 · 长按：视图\n[[L]]  快捷设置\n[[R]]  分组 · 长按：形状和颜色\n[[ZL]] / [[ZR]]  翻页"
+      "body": "[[+]]  菜单：视图、排序、分组、新建\n[[X]]  选项 · [[Y]]  移动\n[[-]]  排序 · 长按：视图\n[[L]]  分组 · 长按：形状和颜色\n[[R]]  分组 · 长按：快捷设置\n[[ZL]] / [[ZR]]  翻页"
     }
   },
   "sidebar": {
@@ -294,7 +294,9 @@
     "close": "关闭",
     "open": "打开",
     "reset": "重置",
-    "select": "选择"
+    "select": "选择",
+    "hold_quicksettings": "长按：快捷设置",
+    "look": "外观"
   },
   "settings": {
     "tabs": {
@@ -893,7 +895,7 @@
     "color_gray": "灰色",
     "size": "文件夹大小",
     "style": "文件夹样式",
-    "style_desc": "没有单独样式的文件夹（在文件夹上按住 [[R]]）。",
+    "style_desc": "没有单独样式的文件夹（在文件夹上按住 [[L]]）。",
     "style_classic": "经典",
     "style_simple": "简约",
     "style_minimal": "极简",
@@ -1230,7 +1232,7 @@
       "sides_low": "两侧封面放低",
       "sides_low_desc": "选中的封面会高出其他封面。",
       "sides_low_logo": "显示徽标时已是如此。",
-      "row_shape_desc": "没有该形状封面的游戏显示图标。按游戏：在游戏上按住 [[R]]。",
+      "row_shape_desc": "没有该形状封面的游戏显示图标。按游戏：在游戏上按住 [[L]]。",
       "both_section": "所有视图",
       "allow_section": "主题可更改的内容",
       "auto_section": "自动主题",
@@ -1544,8 +1546,6 @@
   "groups": {
     "title": "分组",
     "all": "全部",
-    "hint": "分组",
-    "hint_look": "分组 · 长按：外观",
     "new": "新建分组",
     "name": "分组名称",
     "apps": "选择应用",

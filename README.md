@@ -32,7 +32,7 @@ Fourteen shapes drawn by us: cartridges, boxes and a disc. Each game wears its o
 the one of the theme. The chosen game sways and shines, and the **right stick** turns it around: boxes carry
 the logo of their game on the spine.
 
-| One row | The shelves | Hold **R** to change it |
+| One row | The shelves | Hold **L** to change it |
 | --- | --- | --- |
 | ![The one-row view, with games in boxes and cartridges](screenshots/row.jpg) | ![Games standing on shelves](screenshots/shelf.jpg) | ![The window that sets the shape and colour of a game](screenshots/look.jpg) |
 | With the covers at the sides turned. | Everything standing, with widgets and pins in between. | Shape, colour and cover, for one game or for all. |
@@ -67,7 +67,7 @@ inside, in the options of each game (**+**) → *Artwork*.
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="With R, HOME goes from All to a group with your apps"/></p>
 
-A **group** is a way of looking at HOME: **R** goes from *All* to "Action", "Two players" or whatever you make. Nothing changes place,
+A **group** is a way of looking at HOME: **L** and **R** go from *All* to "Action", "Two players" or whatever you make. Nothing changes place,
 and a game can be in several at once. [All the rules](docs/GROUPS.md).
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="A classic folder, a closed card case, an open one and a 3D folder"/></p>

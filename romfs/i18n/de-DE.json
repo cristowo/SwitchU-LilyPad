@@ -26,7 +26,7 @@
     "override_title_heroes_desc": "Statt ihrer eigenen.",
     "logo_face": "Auf dem Ordner zeigen",
     "logo_face_desc": "Statt der Cover.",
-    "style_desc": "Ordner ohne eigenen Stil ([[R]] auf einem Ordner halten).",
+    "style_desc": "Ordner ohne eigenen Stil ([[L]] auf einem Ordner halten).",
     "style_3d": "3D-Ordner",
     "inside": "Innen",
     "style_case_square": "Quadratische Kartenhülle",
@@ -840,7 +840,7 @@
       "sides_low": "Seitliche Cover tiefer",
       "sides_low_desc": "Das ausgewählte steht über den anderen.",
       "sides_low_logo": "Mit dem Logo ist das bereits so.",
-      "row_shape_desc": "Ohne Cover in dieser Form erscheint das Symbol. Pro Spiel: [[R]] auf dem Spiel halten.",
+      "row_shape_desc": "Ohne Cover in dieser Form erscheint das Symbol. Pro Spiel: [[L]] auf dem Spiel halten.",
       "battery_saver": "Energiesparmodus",
       "battery_saver_desc": "Cover bleiben. Kein Glas, keine Spiegelungen oder Bewegung und weniger Bilder, solange du nichts tust. Auch in den Schnelleinstellungen.",
       "both_section": "In jeder Ansicht",
@@ -1011,7 +1011,9 @@
     "shift": "Umschalten",
     "size": "Größe",
     "style": "Stil",
-    "zoom": "Zoom"
+    "zoom": "Zoom",
+    "hold_quicksettings": "Halten: Schnelleinstellungen",
+    "look": "Aussehen"
   },
   "accessibility": {
     "speech": {
@@ -1154,7 +1156,7 @@
     },
     "buttons": {
       "title": "HOME-Tasten",
-      "body": "[[+]]  Menü: Ansicht, Ordnung, Gruppen, Neu\n[[X]]  Optionen · [[Y]]  Bewegen\n[[-]]  Ordnung · halten: Ansicht\n[[L]]  Schnelleinstellungen\n[[R]]  Gruppe · halten: Form und Farbe\n[[ZL]] / [[ZR]]  Seite"
+      "body": "[[+]]  Menü: Ansicht, Ordnung, Gruppen, Neu\n[[X]]  Optionen · [[Y]]  Bewegen\n[[-]]  Ordnung · halten: Ansicht\n[[L]]  Gruppe · halten: Form und Farbe\n[[R]]  Gruppe · halten: Schnelleinstellungen\n[[ZL]] / [[ZR]]  Seite"
     },
     "header": "SwitchU-Tutorial",
     "test_label": "Test"
@@ -1578,8 +1580,6 @@
   "groups": {
     "title": "Gruppen",
     "all": "Alles",
-    "hint": "Gruppe",
-    "hint_look": "Gruppe · halten: Aussehen",
     "new": "Neue Gruppe",
     "name": "Name der Gruppe",
     "apps": "Apps auswählen",

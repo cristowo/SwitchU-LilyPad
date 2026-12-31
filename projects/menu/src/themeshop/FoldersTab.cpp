@@ -97,7 +97,7 @@ ThemeShopScreen::Tab themeshop::tabs::FoldersTab::build(ThemeShopScreen& screen)
     {
         SettingItem it;
         it.label = i18n.tr("folder.style", "Folder style");
-        it.description = i18n.tr("folder.style_desc", "Those without one of their own (hold R on a folder).");
+        it.description = i18n.tr("folder.style_desc", "Those without one of their own (hold L on a folder).");
         it.type = ItemType::Selector;
         for (const auto& each : switchu::folders::kFolderStylesShown) it.options.push_back(i18n.tr(each.key, each.name));
         it.intVal = switchu::folders::folderStylePlace(screen.m_folderStyle);

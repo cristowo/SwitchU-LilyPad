@@ -164,7 +164,7 @@
     },
     "buttons": {
       "title": "Boutons du HOME",
-      "body": "[[+]]  Menu : vue, ordre, groupes, créer\n[[X]]  Options · [[Y]]  Déplacer\n[[-]]  Ordre · maintenir : vue\n[[L]]  Paramètres rapides\n[[R]]  Groupe · maintenir : forme et couleur\n[[ZL]] / [[ZR]]  Page"
+      "body": "[[+]]  Menu : vue, ordre, groupes, créer\n[[X]]  Options · [[Y]]  Déplacer\n[[-]]  Ordre · maintenir : vue\n[[L]]  Groupe · maintenir : forme et couleur\n[[R]]  Groupe · maintenir : paramètres rapides\n[[ZL]] / [[ZR]]  Page"
     }
   },
   "sidebar": {
@@ -227,7 +227,9 @@
     "close": "Fermer",
     "open": "Ouvrir",
     "reset": "Réinitialiser",
-    "select": "Sélectionner"
+    "select": "Sélectionner",
+    "hold_quicksettings": "Maintenir : paramètres rapides",
+    "look": "Apparence"
   },
   "settings": {
     "tabs": {
@@ -831,7 +833,7 @@
     "override_title_heroes_desc": "Au lieu du leur.",
     "logo_face": "Afficher sur le dossier",
     "logo_face_desc": "Au lieu des jaquettes.",
-    "style_desc": "Ceux sans style propre (maintenez [[R]] sur un dossier).",
+    "style_desc": "Ceux sans style propre (maintenez [[L]] sur un dossier).",
     "style_3d": "Dossier 3D",
     "inside": "À l'intérieur",
     "style_case_square": "Étui carré",
@@ -1149,7 +1151,7 @@
       "sides_low": "Jaquettes latérales plus basses",
       "sides_low_desc": "La sélection se détache au-dessus des autres.",
       "sides_low_logo": "C'est déjà le cas avec le logo.",
-      "row_shape_desc": "Sans jaquette de cette forme, l'icône s'affiche. Par jeu : maintenez [[R]] sur chacun.",
+      "row_shape_desc": "Sans jaquette de cette forme, l'icône s'affiche. Par jeu : maintenez [[L]] sur chacun.",
       "battery_saver": "Économie de batterie",
       "battery_saver_desc": "Les jaquettes restent. Ni verre, ni reflets, ni mouvement, et moins d'images quand vous ne faites rien. Aussi dans les réglages rapides.",
       "both_section": "Dans toutes les vues",
@@ -1604,8 +1606,6 @@
   "groups": {
     "title": "Groupes",
     "all": "Tout",
-    "hint": "Groupe",
-    "hint_look": "Groupe · maintenir : aspect",
     "new": "Nouveau groupe",
     "name": "Nom du groupe",
     "apps": "Choisir les applis",

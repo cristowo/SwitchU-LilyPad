@@ -1703,8 +1703,8 @@ void WiiUMenuApp::armHomeChordShortcut(HomeChordShortcut which) {
 
     nxui::Button self = nxui::Button::L;
     switch (which) {
-        case HomeChordShortcut::QuickSettings: self = nxui::Button::L; break;
-        case HomeChordShortcut::QuickLook:     self = nxui::Button::R; break;
+        case HomeChordShortcut::QuickSettings: self = nxui::Button::R; break;
+        case HomeChordShortcut::QuickLook:     self = nxui::Button::L; break;
         case HomeChordShortcut::EditMove:      self = nxui::Button::Y; break;
         case HomeChordShortcut::Activate:      self = nxui::Button::A; break;
         case HomeChordShortcut::PagePrev:      self = nxui::Button::ZL; break;
@@ -2123,8 +2123,6 @@ void WiiUMenuApp::openGameLook(std::uint64_t titleId, AppConfig::GameShell shown
                 settleShellCells();
                 updateCursor();
             }
-        } else if (home && app().input().isHeld(nxui::Button::R)) {
-            tryActivateFocusedHomeIcon(); // R still down since HOME: a slow title override (R + A)
         }
     });
 }
@@ -2329,6 +2327,8 @@ void WiiUMenuApp::returnToLook() {
 
 void WiiUMenuApp::tickHomeChordShortcutGuards(float dt) {
     auto& input = app().input();
+    m_quickSettingsByR &= input.isHeld(nxui::Button::R);
+    m_titleOverrideWaits &= input.isHeld(nxui::Button::R);
 
     // Leave HOME / overlays: drop any armed HOME chord action.
     // Edit-move / page / activate stay valid while rearranging; cancel only
@@ -2354,7 +2354,7 @@ void WiiUMenuApp::tickHomeChordShortcutGuards(float dt) {
 
     // Shoulder/face: fire only on a clean short release. Holding past
     // kHomeChordTapMaxSec (or with companions) treats the button as a modifier
-    // for Sphaira / Ultrahand / HOS — never opens Quick Settings mid-hold.
+    // for Sphaira / Ultrahand / HOS.
     auto settleTapOnly = [&](HomeChordShortcut which, nxui::Button self, auto&& fire) {
         float& pendingSec = m_pendingHomeChordSec[static_cast<std::size_t>(which)];
         if (pendingSec < 0.f)
@@ -2396,27 +2396,38 @@ void WiiUMenuApp::tickHomeChordShortcutGuards(float dt) {
         }
     };
 
-    settleTapOnly(HomeChordShortcut::QuickSettings, nxui::Button::L, [this]() {
-        if (m_editMode || m_navigator.route() != switchu::navigation::Route::Home ||
-            focusRoot() != &rootBox())
-            return;
-        openQuickSettings();
-    });
-    // R: held alone. With A right after, it is Atmosphere's title override.
-    if (float& held = m_pendingHomeChordSec[static_cast<std::size_t>(HomeChordShortcut::QuickLook)]; held >= 0.f) {
-        if (homeChordHasCompanions(input, nxui::Button::R)) {
-            held = -1.f;
-        } else if (!input.isHeld(nxui::Button::R)) { // let go at once: the next group
-            if (std::exchange(held, -1.f) < kHomeChordTapMaxSec && groupSwitchAvailable()) {
-                nextGroup();
-                return;
-            }
-        } else if ((held += dt) >= kQuickLookHoldSec) {
-            held = -1.f;
-            openQuickLook();
-            return;
-        }
+    if (std::exchange(m_titleOverrideWaits, false)) {
+        tryActivateFocusedHomeIcon();
+        return;
     }
+    // L and R: let go at once, the group before or after; held alone, what each
+    // opens. Without groups to go to, a tap opens it too.
+    const auto settleShoulder = [&](HomeChordShortcut which, nxui::Button self, int by, auto&& open) {
+        float& held = m_pendingHomeChordSec[static_cast<std::size_t>(which)];
+        if (held < 0.f) return false;
+        if (homeChordHasCompanions(input, self)) {
+            held = -1.f;
+            return false;
+        }
+        if (input.isHeld(self)) {
+            if ((held += dt) < kQuickLookHoldSec) return false;
+            held = -1.f;
+            open();
+            return true;
+        }
+        if (std::exchange(held, -1.f) >= kHomeChordTapMaxSec) return false;
+        if (groupSwitchAvailable()) stepGroup(by);
+        else open();
+        return true;
+    };
+    if (settleShoulder(HomeChordShortcut::QuickLook, nxui::Button::L, -1, [this]() { openQuickLook(); })
+        || settleShoulder(HomeChordShortcut::QuickSettings, nxui::Button::R, 1, [this, &input]() {
+               const auto* on = focusManager().current();
+               const bool game = on && on->tag() == "glossy_icon";
+               openQuickSettings();
+               m_quickSettingsByR = game && input.isHeld(nxui::Button::R);
+           }))
+        return;
     settleTapOnly(HomeChordShortcut::EditMove, nxui::Button::Y, [this]() {
         if (menuOverHome() ||
             (m_dialog && m_dialog->isActive()) ||
@@ -2567,7 +2578,7 @@ void WiiUMenuApp::wireGlobalActions() {
             closeFolder(false, true);
     });
 
-    root.addAction(static_cast<uint64_t>(nxui::Button::L), [this]() {
+    root.addAction(static_cast<uint64_t>(nxui::Button::R), [this]() {
         if (m_editMode || m_navigator.route() != switchu::navigation::Route::Home ||
             focusRoot() != &rootBox())
             return;
@@ -2594,7 +2605,7 @@ void WiiUMenuApp::wireGlobalActions() {
         m_accessibility.repeatLastAnnouncement();
     });
 
-    root.addAction(static_cast<uint64_t>(nxui::Button::R), [this]() {
+    root.addAction(static_cast<uint64_t>(nxui::Button::L), [this]() {
         if (quickLookIndex() >= 0 || groupSwitchAvailable()) armHomeChordShortcut(HomeChordShortcut::QuickLook);
     });
 
@@ -3730,12 +3741,17 @@ void WiiUMenuApp::handleTouch() {
             return;
         }
 
-        // The name of the group: the next one, as R.
+        // The name of a group, or the L and R beside them.
         if (m_touchGroup) {
             m_touchGroup = false;
-            if (std::abs(input.touchDeltaX()) < 20.f && std::abs(input.touchDeltaY()) < 20.f
-                && groupSwitchAvailable())
-                nextGroup();
+            const auto at = m_pageIndicator->groupAt(input.touchX(), input.touchY());
+            if (at && std::abs(input.touchDeltaX()) < 20.f && std::abs(input.touchDeltaY()) < 20.f
+                && groupSwitchAvailable()) {
+                if (*at == PageIndicator::kPrevious || *at == PageIndicator::kNext)
+                    stepGroup(*at == PageIndicator::kNext ? 1 : -1);
+                else
+                    showGroup(*at);
+            }
             return;
         }
 

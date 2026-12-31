@@ -318,7 +318,7 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
     };
     addShapes(0, kFirstShell, i18n.tr("themeshop.options.row_shape", "Cover shape"),
               i18n.tr("themeshop.options.row_shape_desc",
-                      "A game without a cover of that shape shows its icon. Per game: hold R over each one."));
+                      "A game without a cover of that shape shows its icon. Per game: hold L over each one."));
     addShapes(1, 4, i18n.tr("game.row_3d", "3D covers"),
               i18n.tr("game.row_3d_desc",
                       "Move them with the right stick."));

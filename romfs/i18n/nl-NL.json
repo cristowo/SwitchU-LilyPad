@@ -26,7 +26,7 @@
     "override_title_heroes_desc": "In plaats van hun eigen.",
     "logo_face": "Op de map tonen",
     "logo_face_desc": "In plaats van de covers.",
-    "style_desc": "Mappen zonder eigen stijl (houd [[R]] op een map ingedrukt).",
+    "style_desc": "Mappen zonder eigen stijl (houd [[L]] op een map ingedrukt).",
     "style_3d": "3D-map",
     "inside": "Binnenin",
     "style_case_square": "Vierkant kaartetui",
@@ -840,7 +840,7 @@
       "sides_low": "Covers opzij lager",
       "sides_low_desc": "De gekozen cover steekt boven de rest uit.",
       "sides_low_logo": "Met het logo is dit al zo.",
-      "row_shape_desc": "Zonder cover in die vorm zie je het pictogram. Per game: houd [[R]] ingedrukt op elke game.",
+      "row_shape_desc": "Zonder cover in die vorm zie je het pictogram. Per game: houd [[L]] ingedrukt op elke game.",
       "battery_saver": "Batterijbesparing",
       "battery_saver_desc": "Covers blijven. Geen glas, reflecties of beweging en minder beelden als je niets doet. Ook in Snelle instellingen.",
       "both_section": "In elke weergave",
@@ -1011,7 +1011,9 @@
     "size": "Grootte",
     "style": "Stijl",
     "zoom": "Zoom",
-    "reset": "Herstellen"
+    "reset": "Herstellen",
+    "hold_quicksettings": "Vasthouden: snelle instellingen",
+    "look": "Uiterlijk"
   },
   "accessibility": {
     "speech": {
@@ -1154,7 +1156,7 @@
     },
     "buttons": {
       "title": "HOME-knoppen",
-      "body": "[[+]]  Menu: weergave, volgorde, groepen, nieuw\n[[X]]  Opties · [[Y]]  Verplaatsen\n[[-]]  Volgorde · vasthouden: weergave\n[[L]]  Snelle instellingen\n[[R]]  Groep · vasthouden: vorm en kleur\n[[ZL]] / [[ZR]]  Pagina"
+      "body": "[[+]]  Menu: weergave, volgorde, groepen, nieuw\n[[X]]  Opties · [[Y]]  Verplaatsen\n[[-]]  Volgorde · vasthouden: weergave\n[[L]]  Groep · vasthouden: vorm en kleur\n[[R]]  Groep · vasthouden: snelle instellingen\n[[ZL]] / [[ZR]]  Pagina"
     },
     "header": "SwitchU-tutorial",
     "test_label": "Test"
@@ -1578,8 +1580,6 @@
   "groups": {
     "title": "Groepen",
     "all": "Alles",
-    "hint": "Groep",
-    "hint_look": "Groep · houd: uiterlijk",
     "new": "Nieuwe groep",
     "name": "Naam van de groep",
     "apps": "Apps kiezen",

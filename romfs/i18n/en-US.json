@@ -180,7 +180,7 @@
     },
     "buttons": {
       "title": "HOME buttons",
-      "body": "[[+]]  Menu: view, order, groups, create\n[[X]]  Options · [[Y]]  Move\n[[-]]  Order · hold: view\n[[L]]  Quick Settings\n[[R]]  Group · hold: shape and color\n[[ZL]] / [[ZR]]  Page"
+      "body": "[[+]]  Menu: view, order, groups, create\n[[X]]  Options · [[Y]]  Move\n[[-]]  Order · hold: view\n[[L]]  Group · hold: shape and color\n[[R]]  Group · hold: quick settings\n[[ZL]] / [[ZR]]  Page"
     }
   },
   "sidebar": {
@@ -232,7 +232,9 @@
     "close": "Close",
     "hold_close": "Hold close",
     "shell_shape": "Shape",
-    "hold_look": "Hold: look"
+    "hold_look": "Hold: look",
+    "hold_quicksettings": "Hold: quick settings",
+    "look": "Look"
   },
   "settings": {
     "moved": "Now in Customize.",
@@ -813,7 +815,7 @@
     "size": "Folder grid",
     "grid_home": "Same as HOME",
     "style": "Folder style",
-    "style_desc": "Those without one of their own (hold [[R]] on a folder).",
+    "style_desc": "Those without one of their own (hold [[L]] on a folder).",
     "style_classic": "Classic",
     "style_simple": "Simple",
     "style_minimal": "Minimal",
@@ -1115,7 +1117,7 @@
       "allow_section": "What a theme can change",
       "auto_section": "Automatic theme",
       "row_section": "One-row view",
-      "row_shape_desc": "A game without a cover of that shape shows its icon. Per game: hold [[R]] over each one.",
+      "row_shape_desc": "A game without a cover of that shape shows its icon. Per game: hold [[L]] over each one.",
       "row_shape": "Cover shape",
       "strip_center": "To the centre",
       "strip_middle": "Centred",
@@ -1653,8 +1655,6 @@
   "groups": {
     "title": "Groups",
     "all": "All",
-    "hint": "Group",
-    "hint_look": "Group · hold: look",
     "new": "New group",
     "name": "Name of the group",
     "apps": "Choose apps",

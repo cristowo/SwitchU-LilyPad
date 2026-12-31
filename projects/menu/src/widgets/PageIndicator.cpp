@@ -1,4 +1,5 @@
 #include "PageIndicator.hpp"
+#include "ProfileDrawing.hpp"
 #include <nxui/core/Renderer.hpp>
 #include <algorithm>
 #include <cmath>
@@ -7,15 +8,112 @@ PageIndicator::PageIndicator() {
     setPadding(10.f, 18.f, 10.f, 18.f);
 }
 
-void PageIndicator::setLabel(const std::string& label) {
-    if (label == m_label) return;
-    m_label = label;
-    m_geometryReady = false;
+void PageIndicator::setGroups(std::vector<Group> groups, int current) {
+    if (groups == m_groups) {
+        if (current == m_group) return;
+        const float glide = groupGlide();
+        const int from = groupIndex();
+        if (from >= 0) { // from where it is by now
+            const auto& cell = m_groupCells[static_cast<std::size_t>(from)];
+            m_groupFromX += (cell.x - m_groupFromX) * glide;
+            m_groupFromW += (cell.width - m_groupFromW) * glide;
+            m_groupFromScroll += (groupScroll(from) - m_groupFromScroll) * glide;
+        }
+        m_group = current;
+        m_groupT = 0.f;
+        return;
+    }
+    m_groups = std::move(groups);
+    m_group = current;
+    m_groupT = 1.f;
     updateGeometryFromContent();
 }
 
-float PageIndicator::labelWidth() const {
-    return m_font && !m_label.empty() ? std::min(kLabelMaxW, m_font->measure(m_label).x * kLabelScale) : 0.f;
+void PageIndicator::layoutGroups() {
+    m_groupCells.clear();
+    m_groupsShown = 0.f;
+    float x = 0.f;
+    for (const auto& group : m_groups) {
+        const float text = m_font ? std::min(kNameMaxW, m_font->measure(group.name).x * kNameScale) : 0.f;
+        m_groupCells.push_back({x, 0.f, text + kNamePad * 2.f, kNameH});
+        m_groupsShown = m_groupCells.back().right();
+        x = m_groupsShown + kNameGap;
+    }
+    m_groupsShown = std::min({m_groupsShown, kNamesMaxW, std::max(1.f, m_layoutWidth - 160.f)});
+}
+
+int PageIndicator::groupIndex() const {
+    const auto at = std::find_if(m_groups.begin(), m_groups.end(), [this](const Group& group) { return group.id == m_group; });
+    return at == m_groups.end() ? -1 : static_cast<int>(at - m_groups.begin());
+}
+
+float PageIndicator::groupGlide() const {
+    const float left = 1.f - std::clamp(m_groupT, 0.f, 1.f);
+    return 1.f - left * left * left;
+}
+
+float PageIndicator::groupScroll(int index) const {
+    if (index < 0 || index >= static_cast<int>(m_groupCells.size())) return 0.f;
+    const auto& cell = m_groupCells[static_cast<std::size_t>(index)];
+    return std::clamp(cell.x + (cell.width - m_groupsShown) * 0.5f, 0.f,
+                      std::max(0.f, m_groupCells.back().right() - m_groupsShown));
+}
+
+nxui::Rect PageIndicator::groupsRect() const {
+    return {m_rect.x + (m_rect.width - m_groupsShown) * 0.5f, m_rect.y + (kLineH - kNameH) * 0.5f, m_groupsShown, kNameH};
+}
+
+std::optional<int> PageIndicator::groupAt(float x, float y) const {
+    const nxui::Rect names = groupsRect();
+    if (m_groups.empty() || y < names.y - 14.f || y > names.bottom() + 14.f) return std::nullopt;
+    if (x < names.x) return x > names.x - kShoulderW - 20.f ? std::optional(kPrevious) : std::nullopt;
+    if (x > names.right()) return x < names.right() + kShoulderW + 20.f ? std::optional(kNext) : std::nullopt;
+    const float at = x - names.x + groupScroll(groupIndex());
+    for (std::size_t i = 0; i < m_groupCells.size(); ++i)
+        if (at <= m_groupCells[i].right() + kNameGap * 0.5f) return m_groups[i].id;
+    return std::nullopt;
+}
+
+void PageIndicator::renderGroups(nxui::Renderer& ren) {
+    const int current = groupIndex();
+    if (current < 0 || !m_font) return;
+    const nxui::Rect names = groupsRect();
+    const nxui::Color ink = m_theme ? m_theme->textPrimary : nxui::Color::white();
+    const nxui::Color lit = (m_theme ? m_theme->pageIndicatorActive : nxui::Color::white()).withAlpha(1.f);
+    const float glide = groupGlide();
+    const auto& to = m_groupCells[static_cast<std::size_t>(current)];
+    const float scroll = m_groupFromScroll + (groupScroll(current) - m_groupFromScroll) * glide;
+    const float litX = m_groupFromX + (to.x - m_groupFromX) * glide;
+    const float litW = m_groupFromW + (to.width - m_groupFromW) * glide;
+
+    ren.pushClipRect(names);
+    ren.drawRoundedRect({names.x + litX - scroll, names.y, litW, kNameH}, lit.withAlpha(0.92f * m_opacity), kNameH * 0.5f);
+    for (std::size_t i = 0; i < m_groups.size(); ++i) {
+        const auto& cell = m_groupCells[i];
+        const float x = cell.x - scroll;
+        // One that is cut at either end is not shown, rather than half a word.
+        const float cut = std::max({0.f, -x, x + cell.width - m_groupsShown});
+        const float alpha = std::clamp(1.f - cut / 24.f, 0.f, 1.f);
+        if (alpha <= 0.f) continue;
+        const float under = std::clamp((std::min(cell.right(), litX + litW) - std::max(cell.x, litX)) / cell.width, 0.f, 1.f);
+        const nxui::Vec2 size = m_font->measure(m_groups[i].name);
+        const float scale = size.x > 0.f ? (cell.width - kNamePad * 2.f) / size.x : kNameScale;
+        ren.drawText(m_groups[i].name, {names.x + x + kNamePad, names.y + (kNameH - size.y * scale) * 0.5f}, m_font,
+                     nxui::Color::lerp(ink.withAlpha(0.80f), switchu::ui::inkOn(lit, 1.f), under).withAlpha(
+                         (0.80f + 0.20f * under) * alpha * m_opacity), scale);
+    }
+    ren.popClipRect();
+
+    if (!m_buttonFont || !m_buttonGlyph) return;
+    for (const bool right : {false, true}) {
+        const std::string glyph = m_buttonGlyph(right);
+        const nxui::Vec2 size = m_buttonFont->measure(glyph);
+        if (size.y <= 0.f) continue;
+        const float scale = 17.f / size.y;
+        const float middle = right ? names.right() + kShoulderW * 0.5f + 2.f : names.x - kShoulderW * 0.5f - 2.f;
+        ren.drawText(glyph, {middle - size.x * scale * 0.5f, names.y + (kNameH - size.y * scale) * 0.5f}, m_buttonFont,
+                     ink.withAlpha(0.90f * m_opacity), scale);
+    }
 }
 
 void PageIndicator::setPageCount(int total) {
@@ -37,7 +135,7 @@ void PageIndicator::setCurrentPage(int page) {
 
 void PageIndicator::placeOnCanvas(float canvasWidth, float y) {
     m_layoutWidth = std::max(1.f, canvasWidth);
-    m_rect.y = y;
+    m_bottom = y + kLineH;
     // Width/height come from sizeToFit; force a re-fit even when page count
     // is unchanged (orientation cycling used to leave a full-strip pill).
     m_geometryReady = false;
@@ -46,25 +144,21 @@ void PageIndicator::placeOnCanvas(float canvasWidth, float y) {
 
 void PageIndicator::setEditing(bool editing) {
     if (editing == m_editing) return;
-    const float bottom = m_rect.y + m_rect.height;
     m_editing = editing;
     if (!editing) m_maps.clear();
     m_geometryReady = false;
     updateGeometryFromContent();
-    m_rect.y = bottom - m_rect.height;
 }
 
 void PageIndicator::setPageMaps(int columns, int rows,
                                 std::vector<std::vector<MiniTile>> pages) {
     const bool resize = pages.size() != m_maps.size() && m_editing;
-    const float bottom = m_rect.y + m_rect.height;
     m_mapColumns = std::max(1, columns);
     m_mapRows = std::max(1, rows);
     m_maps = std::move(pages);
     if (resize || (m_editing && !m_geometryReady)) {
         m_geometryReady = false;
         updateGeometryFromContent();
-        m_rect.y = bottom - m_rect.height;
     }
 }
 
@@ -137,36 +231,31 @@ void PageIndicator::onUpdate(float dt) {
     m_editT = m_editing ? m_editT + dt : 0.f;
     if (m_popT < kDotPopDuration)
         m_popT = std::min(kDotPopDuration, m_popT + dt);
+    m_groupT = std::min(1.f, m_groupT + dt / kGroupGlide);
 }
 
 void PageIndicator::updateGeometryFromContent() {
     if (m_rect.width > 0.f)
         m_layoutWidth = std::max(m_layoutWidth, m_rect.width);
 
-    float topY = m_rect.y;
+    layoutGroups();
     sizeToFit();
     setCornerRadius(m_rect.height * 0.5f);
     m_rect.x = (m_layoutWidth - m_rect.width) * 0.5f;
-    m_rect.y = topY;
+    m_rect.y = m_bottom - m_rect.height; // it grows upward
     m_geometryReady = true;
 }
 
 void PageIndicator::onContentRender(nxui::Renderer& ren) {
     nxui::Rect cr = contentRect();
-    if (m_total <= 1 && m_label.empty()) return;
+    if (m_total <= 1 && m_groups.empty()) return;
     if (showingMaps()) {
         renderMaps(ren);
         return;
     }
-    if (const float width = labelWidth(); width > 0.f) {
-        const nxui::Vec2 size = m_font->measure(m_label);
-        const float scale = width / size.x;
-        const nxui::Color ink = m_theme ? m_theme->textPrimary : nxui::Color::white();
-        ren.drawText(m_label, {cr.x, cr.y + (cr.height - size.y * scale) * 0.5f}, m_font,
-                     ink.withAlpha(0.94f * m_opacity), scale);
+    if (!m_groups.empty()) {
+        renderGroups(ren);
         if (m_total <= 1) return;
-        cr.x += width + kLabelGap;
-        cr.width -= width + kLabelGap;
     }
 
     constexpr float dotR = 4.f;
@@ -174,7 +263,7 @@ void PageIndicator::onContentRender(nxui::Renderer& ren) {
 
     float dotsW = m_total * dotR * 2.f + (m_total - 1) * gap;
     float startX = cr.x + (cr.width - dotsW) * 0.5f;
-    float cy = cr.y + cr.height * 0.5f;
+    float cy = m_groups.empty() ? cr.y + cr.height * 0.5f : m_rect.bottom() - 8.f;
     float op = m_opacity;
 
     nxui::Color inactive = m_theme ? m_theme->pageIndicator : nxui::Color(1.f, 1.f, 1.f, 0.35f);
@@ -225,8 +314,8 @@ void PageIndicator::onContentRender(nxui::Renderer& ren) {
 }
 
 nxui::Vec2 PageIndicator::computeContentSize() const {
-    const float label = labelWidth();
-    if (m_total <= 1) return {label, label > 0.f ? 8.f : 0.f};
+    const float names = m_groups.empty() ? 0.f : m_groupsShown + kShoulderW * 2.f;
+    if (m_total <= 1) return {names, names > 0.f ? 8.f : 0.f};
     if (showingMaps()) {
         const float w = miniWidth();
         const float count = static_cast<float>(m_maps.size());
@@ -239,5 +328,5 @@ nxui::Vec2 PageIndicator::computeContentSize() const {
 
     float dotsW = m_total * dotR * 2.f + (m_total - 1) * gap;
     float dotsH = dotR * 2.f;
-    return {dotsW + (label > 0.f ? label + kLabelGap : 0.f), dotsH};
+    return {std::max(dotsW, names), dotsH + raised()};
 }

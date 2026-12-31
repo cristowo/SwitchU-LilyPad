@@ -1,5 +1,5 @@
 // WiiUMenuApp: the groups of HOME. Each shows only what the player put in it, in
-// the view in use; R, or a touch on its name, goes to the next one.
+// the view in use; L and R, or a touch on a name, go from one to another.
 
 #include "WiiUMenuApp.hpp"
 #include "DebugLog.hpp"
@@ -95,18 +95,31 @@ bool WiiUMenuApp::groupSwitchAvailable() {
         || focusRoot() != &rootBox() || m_grid->isLayoutMorphing()
         || m_layoutTransition.kind != LayoutTransitionKind::Idle)
         return false;
-    return m_group >= 0 || std::any_of(m_config.groups.begin(), m_config.groups.end(), [this](const auto& group) {
-        return std::any_of(group.titles.begin(), group.titles.end(), [this](auto id) { return groupShows(id); });
-    });
+    if (m_group >= 0) return true;
+    for (int i = 0; i < static_cast<int>(m_config.groups.size()); ++i)
+        if (!groupEmpty(i)) return true;
+    return false;
 }
 
-void WiiUMenuApp::nextGroup() {
-    int next = m_group + 1;
-    for (; next < static_cast<int>(m_config.groups.size()); ++next) { // the empty ones are passed by
-        const auto& titles = m_config.groups[static_cast<std::size_t>(next)].titles;
-        if (std::any_of(titles.begin(), titles.end(), [this](auto id) { return groupShows(id); })) break;
-    }
-    setGroup(next < static_cast<int>(m_config.groups.size()) ? next : -1);
+bool WiiUMenuApp::groupEmpty(int group) const {
+    const auto& titles = m_config.groups[static_cast<std::size_t>(group)].titles;
+    return std::none_of(titles.begin(), titles.end(), [this](auto id) { return groupShows(id); });
+}
+
+void WiiUMenuApp::stepGroup(int by) { // All is between the last and the first
+    const int count = static_cast<int>(m_config.groups.size());
+    int next = m_group;
+    do {
+        next += by;
+        if (next >= count) next = -1;
+        if (next < -1) next = count - 1;
+    } while (next >= 0 && groupEmpty(next));
+    showGroup(next);
+}
+
+void WiiUMenuApp::showGroup(int group) {
+    if (group == m_group || group >= static_cast<int>(m_config.groups.size())) return;
+    setGroup(group);
     m_audio.playSfx(Sfx::PageChange);
     m_accessibility.announce(groupName(m_group), true, true);
 }
@@ -153,6 +166,7 @@ void WiiUMenuApp::setInGroup(std::uint64_t id, int group, bool in) {
     std::erase(titles, id);
     if (in) titles.push_back(id);
     m_groupsDirty |= group == m_group;
+    syncPageIndicator(); // (one that was empty until now, or is from now on)
     queueConfigSave();
 }
 
@@ -274,6 +288,7 @@ void WiiUMenuApp::showGroupMenu(int group, int selected) {
         std::swap(m_config.groups[static_cast<std::size_t>(group)], m_config.groups[static_cast<std::size_t>(group + by)]);
         if (m_group == group) m_group += by;
         else if (m_group == group + by) m_group = group;
+        syncPageIndicator();
         queueConfigSave();
         showGroupsMenu(group + by); // where its new place is seen
     };

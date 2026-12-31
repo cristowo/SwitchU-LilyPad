@@ -2206,7 +2206,9 @@ void WiiUMenuApp::placeTitlePill() {
     const float y = m_homeLayout.isPortrait()
         ? (m_homeLayout.pageIndicator().y - HomeLayoutMetrics::kPortraitTitleAboveDots)
         : 630.f;
-    m_titlePill->setPosition(m_titlePill->rect().x, y);
+    // The groups over the page dots take some of the room between them.
+    const float raised = m_pageIndicator && m_pageIndicator->raised() > 0.f ? 8.f : 0.f;
+    m_titlePill->setPosition(m_titlePill->rect().x, y - raised);
     m_titlePill->relayoutForCanvas();
 }
 
@@ -5627,14 +5629,21 @@ nxui::Rect WiiUMenuApp::folderTileRect(std::uint32_t folderId) const {
 void WiiUMenuApp::syncPageIndicator() {
     if (!m_pageIndicator || !m_grid)
         return;
-    // The name of the group on screen, once there are any.
-    const bool grouped = m_openFolderId == 0 && !m_pageMoveMode && !m_config.groups.empty();
-    m_pageIndicator->setLabel(grouped ? groupName(m_group) : std::string());
+    // The groups there are to go to, once there are any.
+    std::vector<PageIndicator::Group> groups;
+    if (m_openFolderId == 0 && !m_pageMoveMode)
+        for (int i = 0; i < static_cast<int>(m_config.groups.size()); ++i)
+            if (i == m_group || !groupEmpty(i)) groups.push_back({i, groupName(i)});
+    const bool grouped = !groups.empty();
+    if (grouped) groups.insert(groups.begin(), {-1, groupName(-1)});
+    const float raised = m_pageIndicator->raised();
+    m_pageIndicator->setGroups(std::move(groups), m_group);
     const int total = m_appLayoutMode == AppLayoutMode::DynamicLine ? 1 : m_grid->totalPages();
     m_pageIndicator->setVisible((total > 1 || grouped) // a lone page would draw an empty pill
                                 && !settingsLikeWindowActive());
     m_pageIndicator->setPageCount(total);
     m_pageIndicator->setCurrentPage(m_grid->currentPage());
+    if (raised != m_pageIndicator->raised()) placeTitlePill();
 }
 
 bool WiiUMenuApp::canChangeView() const {
@@ -9054,6 +9063,7 @@ void WiiUMenuApp::buildGrid() {
     m_pageIndicator->placeOnCanvas(1280.f, 685.f);
     m_pageIndicator->setTheme(&m_theme);
     m_pageIndicator->setFont(&m_fontSmall);
+    m_pageIndicator->setButtons(&m_fontIcons, [](bool right) { return buttonGlyph(right ? nxui::Button::R : nxui::Button::L); });
     m_pageIndicator->setForceLiquidGlass(true);
     m_pageIndicator->setBlurEnabled(false);
 
@@ -13472,17 +13482,15 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         return hints;
     }
 
+    // With groups L and R go through them (the bar says so), and these are held.
+    const bool groups = groupSwitchAvailable();
     if (m_openFolderId != 0)
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
     else
-        add(buttonGlyph(nxui::Button::L),
-            i18n.tr("quicksettings.hint_shortcut", "Quick Settings"));
-
-    if (const bool look = quickLookIndex() >= 0; groupSwitchAvailable())
-        add(buttonGlyph(nxui::Button::R), look ? i18n.tr("groups.hint_look", "Group \xC2\xB7 hold: look")
-                                               : i18n.tr("groups.hint", "Group"));
-    else if (look)
-        add(buttonGlyph(nxui::Button::R), i18n.tr("hint.hold_look", "Hold: look"));
+        add(buttonGlyph(nxui::Button::R), groups ? i18n.tr("hint.hold_quicksettings", "Hold: quick settings")
+                                                 : i18n.tr("quicksettings.hint_shortcut", "Quick Settings"));
+    if (quickLookIndex() >= 0)
+        add(buttonGlyph(nxui::Button::L), groups ? i18n.tr("hint.hold_look", "Hold: look") : i18n.tr("hint.look", "Look"));
 
     nxui::Widget* cur = focusManager().current();
     if (m_sidebar.isPanelButton(cur)) {

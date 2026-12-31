@@ -26,7 +26,7 @@
     "override_title_heroes_desc": "Al posto del loro.",
     "logo_face": "Mostra sulla cartella",
     "logo_face_desc": "Al posto delle copertine.",
-    "style_desc": "Quelle senza uno proprio (tieni premuto [[R]] su una cartella).",
+    "style_desc": "Quelle senza uno proprio (tieni premuto [[L]] su una cartella).",
     "style_3d": "Cartella 3D",
     "inside": "All'interno",
     "style_case_square": "Custodia quadrata",
@@ -840,7 +840,7 @@
       "sides_low": "Copertine laterali più in basso",
       "sides_low_desc": "Quella scelta spicca sopra le altre.",
       "sides_low_logo": "Con il logo è già così.",
-      "row_shape_desc": "Senza una copertina di quella forma si vede l'icona. Per gioco: tieni premuto [[R]] su ognuno.",
+      "row_shape_desc": "Senza una copertina di quella forma si vede l'icona. Per gioco: tieni premuto [[L]] su ognuno.",
       "battery_saver": "Risparmio batteria",
       "battery_saver_desc": "Le copertine restano. Niente vetro, riflessi o movimento e meno fotogrammi quando non fai nulla. Anche nelle impostazioni rapide.",
       "both_section": "In tutte le viste",
@@ -969,7 +969,7 @@
     "sort_alpha": "A-Z",
     "sort_recent": "Recenti",
     "shell_shape": "Forma",
-    "hold_look": "Tieni premuto: aspetto",
+    "hold_look": "Tieni: aspetto",
     "clear": "Cancella",
     "caret": "Cursore",
     "choose_game": "Scegli il gioco",
@@ -1011,7 +1011,9 @@
     "size": "Dimensione",
     "style": "Stile",
     "zoom": "Zoom",
-    "reset": "Ripristina"
+    "reset": "Ripristina",
+    "hold_quicksettings": "Tieni: impostazioni rapide",
+    "look": "Aspetto"
   },
   "accessibility": {
     "speech": {
@@ -1154,7 +1156,7 @@
     },
     "buttons": {
       "title": "Pulsanti di HOME",
-      "body": "[[+]]  Menu: vista, ordine, gruppi, crea\n[[X]]  Opzioni · [[Y]]  Sposta\n[[-]]  Ordine · tieni premuto: vista\n[[L]]  Impostazioni rapide\n[[R]]  Gruppo · tieni premuto: forma e colore\n[[ZL]] / [[ZR]]  Pagina"
+      "body": "[[+]]  Menu: vista, ordine, gruppi, crea\n[[X]]  Opzioni · [[Y]]  Sposta\n[[-]]  Ordine · tieni premuto: vista\n[[L]]  Gruppo · tieni premuto: forma e colore\n[[R]]  Gruppo · tieni premuto: impostazioni rapide\n[[ZL]] / [[ZR]]  Pagina"
     },
     "header": "Tutorial di SwitchU",
     "test_label": "Test"
@@ -1578,8 +1580,6 @@
   "groups": {
     "title": "Gruppi",
     "all": "Tutto",
-    "hint": "Gruppo",
-    "hint_look": "Gruppo · tieni: aspetto",
     "new": "Nuovo gruppo",
     "name": "Nome del gruppo",
     "apps": "Scegli le app",

@@ -26,7 +26,7 @@
     "override_title_heroes_desc": "Em vez do de cada um.",
     "logo_face": "Mostrar na pasta",
     "logo_face_desc": "Em vez das capas.",
-    "style_desc": "As que não têm um próprio (segure [[R]] sobre uma pasta).",
+    "style_desc": "As que não têm um próprio (segure [[L]] sobre uma pasta).",
     "style_3d": "Pasta 3D",
     "inside": "Por dentro",
     "style_case_square": "Estojo quadrado",
@@ -840,7 +840,7 @@
       "sides_low": "Capas laterais mais baixas",
       "sides_low_desc": "A escolhida se destaca acima das outras.",
       "sides_low_logo": "Com o logo já ficam assim.",
-      "row_shape_desc": "Sem uma capa desse formato aparece o ícone. Por jogo: segure [[R]] sobre cada um.",
+      "row_shape_desc": "Sem uma capa desse formato aparece o ícone. Por jogo: segure [[L]] sobre cada um.",
       "battery_saver": "Economia de bateria",
       "battery_saver_desc": "As capas ficam. Sem vidro, reflexos nem movimento, e menos quadros enquanto você não faz nada. Também nas configurações rápidas.",
       "both_section": "Em todas as visualizações",
@@ -1011,7 +1011,9 @@
     "size": "Tamanho",
     "style": "Estilo",
     "zoom": "Zoom",
-    "reset": "Redefinir"
+    "reset": "Redefinir",
+    "hold_quicksettings": "Segurar: config. rápidas",
+    "look": "Aparência"
   },
   "accessibility": {
     "speech": {
@@ -1154,7 +1156,7 @@
     },
     "buttons": {
       "title": "Botões do HOME",
-      "body": "[[+]]  Menu: visualização, ordem, grupos, criar\n[[X]]  Opções · [[Y]]  Mover\n[[-]]  Ordem · segurar: visualização\n[[L]]  Config. Rápidas\n[[R]]  Grupo · segurar: forma e cor\n[[ZL]] / [[ZR]]  Página"
+      "body": "[[+]]  Menu: visualização, ordem, grupos, criar\n[[X]]  Opções · [[Y]]  Mover\n[[-]]  Ordem · segurar: visualização\n[[L]]  Grupo · segurar: forma e cor\n[[R]]  Grupo · segurar: config. rápidas\n[[ZL]] / [[ZR]]  Página"
     },
     "header": "Tutorial do SwitchU",
     "test_label": "Testar"
@@ -1578,8 +1580,6 @@
   "groups": {
     "title": "Grupos",
     "all": "Tudo",
-    "hint": "Grupo",
-    "hint_look": "Grupo · segure: aparência",
     "new": "Novo grupo",
     "name": "Nome do grupo",
     "apps": "Escolher apps",

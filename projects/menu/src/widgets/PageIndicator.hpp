@@ -4,6 +4,8 @@
 #include <nxui/core/Font.hpp>
 
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,8 +15,18 @@ public:
 
     void setTheme(const nxui::Theme* theme) { m_theme = theme; }
     void setFont(nxui::Font* font) { m_font = font; }
-    // Before the dots, or alone with one page: the group of HOME on screen.
-    void setLabel(const std::string& label);
+    // Over the dots, or alone with one page: the groups of HOME between L and R,
+    // the one on screen lit. Those that do not fit slide as they are gone through.
+    struct Group { int id = -1; std::string name; bool operator==(const Group&) const = default; };
+    void setGroups(std::vector<Group> groups, int current);
+    void setButtons(nxui::Font* font, std::function<std::string(bool right)> glyph) {
+        m_buttonFont = font;
+        m_buttonGlyph = std::move(glyph);
+    }
+    static constexpr int kPrevious = -3, kNext = -2; // L and R
+    std::optional<int> groupAt(float x, float y) const; // or the id of a group
+    // How much higher it is than with one line.
+    float raised() const { return !m_groups.empty() && m_total > 1 && !showingMaps() ? kDotsLine : 0.f; }
     void setPageCount(int total);
     void setCurrentPage(int page);
     // Keep the glass pill sized to the dots; only the canvas width / Y move.
@@ -45,8 +57,13 @@ private:
     void updateGeometryFromContent();
     bool showingMaps() const { return m_editing && !m_maps.empty(); }
     float miniWidth() const;
-    float labelWidth() const;
     void renderMaps(nxui::Renderer& ren);
+    void layoutGroups();
+    void renderGroups(nxui::Renderer& ren);
+    int groupIndex() const;
+    float groupGlide() const; // 0..1, from the one before
+    float groupScroll(int index) const; // with that one in the middle, if it can be
+    nxui::Rect groupsRect() const; // the names, between L and R
 
     // Soft pop on the newly active dot when the page changes, so the pill
     // echoes the sliding page instead of silently re-colouring.
@@ -64,7 +81,14 @@ private:
     bool m_geometryReady = false;
     const nxui::Theme* m_theme = nullptr;
     nxui::Font* m_font = nullptr;
-    std::string m_label;
+    nxui::Font* m_buttonFont = nullptr;
+    std::function<std::string(bool)> m_buttonGlyph;
+    std::vector<Group> m_groups;
+    std::vector<nxui::Rect> m_groupCells; // from the start of the names
+    int m_group = -1;
+    float m_groupsShown = 0.f; // of the names' width
+    float m_groupT = 1.f, m_groupFromX = 0.f, m_groupFromW = 0.f, m_groupFromScroll = 0.f;
+    float m_bottom = 713.f;
     std::vector<std::vector<MiniTile>> m_maps;
     int m_mapColumns = 1;
     int m_mapRows = 1;
@@ -73,7 +97,14 @@ private:
     static constexpr float kMiniMinW = 26.f;
     static constexpr float kMiniGap = 8.f;
     static constexpr float kStripMaxW = 900.f;
-    static constexpr float kLabelScale = 0.72f;
-    static constexpr float kLabelMaxW = 180.f;
-    static constexpr float kLabelGap = 14.f; // to the dots
+    static constexpr float kLineH = 28.f;    // the pill, with one line
+    static constexpr float kDotsLine = 10.f; // more, with the dots under the groups
+    static constexpr float kNameScale = 0.72f;
+    static constexpr float kNameMaxW = 150.f;
+    static constexpr float kNamePad = 10.f;
+    static constexpr float kNameGap = 2.f;
+    static constexpr float kNameH = 20.f;
+    static constexpr float kNamesMaxW = 480.f; // clear of the hints either side
+    static constexpr float kShoulderW = 26.f;
+    static constexpr float kGroupGlide = 0.22f;
 };

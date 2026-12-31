@@ -23,10 +23,11 @@ A group is **a way of looking at HOME**: it shows only what you put in it. It mo
 
 | Rule | |
 | --- | --- |
-| With a controller | **R** goes to the next one. After the last it returns to "All". |
-| By touch | The group's name, at the bottom. |
-| Holding R | Still opens the look of the game. R + A still belongs to Atmosphère. |
-| Empty groups | R skips them. |
+| With a controller | **R** goes to the next one and **L** to the one before. After the last comes "All". |
+| By touch | Any name in the bar at the bottom, or the L and R beside them. |
+| Holding them | **L** opens the look of the game and **R** the quick settings. R + A still belongs to Atmosphère. |
+| Without groups | A tap on L or R opens the same as holding it. |
+| Empty groups | They are skipped, and are not in the bar. |
 | The selector | Stays on the same game if the new group has it; if not, on its folder; if not, on the first one. |
 | When it does not change | With a folder open, a game in hand, while moving pages or with a window on top. |
 

@@ -1871,7 +1871,7 @@ void QuickSettingsOverlay::setupNavigationActions() {
     });
 
     addAction(static_cast<uint64_t>(nxui::Button::A), [this]() {
-        if (!m_active) return;
+        if (!m_active || (m_callbacks.titleOverride && m_callbacks.titleOverride())) return;
         if (m_player) { playerActivate(); return; }
         if (m_coverFullscreen) {
             if (m_coverFsPlaylistOpen && m_coverFsPlaylistFocused) {

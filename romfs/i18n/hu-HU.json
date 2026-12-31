@@ -231,7 +231,7 @@
     },
     "buttons": {
       "title": "HOME gombok",
-      "body": "[[+]]  Menü: nézet, sorrend, csoportok, új\n[[X]]  Beállítások · [[Y]]  Mozgatás\n[[-]]  Sorrend · nyomva tartva: nézet\n[[L]]  Gyorsbeállítások\n[[R]]  Csoport · nyomva tartva: forma és szín\n[[ZL]] / [[ZR]]  Oldal"
+      "body": "[[+]]  Menü: nézet, sorrend, csoportok, új\n[[X]]  Beállítások · [[Y]]  Mozgatás\n[[-]]  Sorrend · nyomva tartva: nézet\n[[L]]  Csoport · nyomva tartva: forma és szín\n[[R]]  Csoport · nyomva tartva: gyorsbeállítások\n[[ZL]] / [[ZR]]  Oldal"
     }
   },
   "sidebar": {
@@ -294,7 +294,9 @@
     "zoom": "Nagyítás",
     "open": "Megnyitás",
     "reset": "Visszaállítás",
-    "select": "Kiválasztás"
+    "select": "Kiválasztás",
+    "hold_quicksettings": "Tartva: gyorsbeállítások",
+    "look": "Megjelenés"
   },
   "settings": {
     "tabs": {
@@ -893,7 +895,7 @@
     "color_gray": "Szürke",
     "size": "Mappa mérete",
     "style": "Mappa stílusa",
-    "style_desc": "Amelyiknek nincs sajátja (tartsd az [[R]]-t egy mappán).",
+    "style_desc": "Amelyiknek nincs sajátja (tartsd az [[L]]-t egy mappán).",
     "style_classic": "Klasszikus",
     "style_simple": "Egyszerű",
     "style_minimal": "Minimál",
@@ -1231,7 +1233,7 @@
       "sides_low": "Oldalsó borítók lejjebb",
       "sides_low_desc": "A kiválasztott a többi fölé emelkedik.",
       "sides_low_logo": "A logóval már így van.",
-      "row_shape_desc": "Ilyen alakú borító nélkül az ikon látszik. Játékonként: tartsd nyomva az [[R]]-t rajtuk.",
+      "row_shape_desc": "Ilyen alakú borító nélkül az ikon látszik. Játékonként: tartsd nyomva az [[L]]-t rajtuk.",
       "both_section": "Minden nézetben",
       "allow_section": "Mit módosíthat egy téma",
       "auto_section": "Automatikus téma",
@@ -1587,8 +1589,6 @@
   "groups": {
     "title": "Csoportok",
     "all": "Mind",
-    "hint": "Csoport",
-    "hint_look": "Csoport · tartsd: kinézet",
     "new": "Új csoport",
     "name": "A csoport neve",
     "apps": "Appok kiválasztása",

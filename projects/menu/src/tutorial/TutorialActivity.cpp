@@ -179,7 +179,7 @@ void TutorialActivity::buildSteps() {
         {
             StepKind::Text,
             i18n.tr("tutorial.buttons.title", "HOME buttons"),
-            i18n.tr("tutorial.buttons.body", "+  Menu: view, order, groups, create\nX  Options \xC2\xB7 Y  Move\n-  Order \xC2\xB7 hold: view\nL  Quick Settings\nR  Group \xC2\xB7 hold: shape and color\nZL / ZR  Page"),
+            i18n.tr("tutorial.buttons.body", "+  Menu: view, order, groups, create\nX  Options \xC2\xB7 Y  Move\n-  Order \xC2\xB7 hold: view\nL  Group \xC2\xB7 hold: shape and color\nR  Group \xC2\xB7 hold: quick settings\nZL / ZR  Page"),
             ""
         },
         {

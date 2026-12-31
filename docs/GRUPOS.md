@@ -23,10 +23,11 @@ Un grupo es **una forma de mirar HOME**: enseña solo lo que tú pones en él. N
 
 | Regla | |
 | --- | --- |
-| Con mando | **R** pasa al siguiente. Después del último vuelve a "Todo". |
-| Tocando | El nombre del grupo, abajo. |
-| R mantenido | Sigue abriendo el aspecto del juego. R + A sigue siendo de Atmosphère. |
-| Grupos vacíos | R se los salta. |
+| Con mando | **R** pasa al siguiente y **L** al anterior. Después del último viene "Todo". |
+| Tocando | Cualquier nombre de la barra de abajo, o la L y la R de los lados. |
+| Mantenidos | **L** abre el aspecto del juego y **R** los ajustes rápidos. R + A sigue siendo de Atmosphère. |
+| Sin grupos | Un toque a L o R abre lo mismo que al mantenerlos. |
+| Grupos vacíos | Se saltan, y no salen en la barra. |
 | El selector | Se queda en el mismo juego si también está en el grupo nuevo; si no, en su carpeta; si no, en el primero. |
 | Cuándo no cambia | Con una carpeta abierta, un juego en la mano, moviendo páginas o con una ventana encima. |
 

@@ -1091,7 +1091,16 @@ void WiiUMenuApp::createQuickSettings() {
         focusManager().setFocus(m_dialog.get());
     };
     callbacks.onClose = [this]() { closeQuickSettings(); };
-    callbacks.onNavigateSfx = [this]() { m_audio.playSfx(Sfx::Navigate); };
+    callbacks.titleOverride = [this]() {
+        if (!m_quickSettingsByR) return false;
+        closeQuickSettings();
+        m_titleOverrideWaits = true;
+        return true;
+    };
+    callbacks.onNavigateSfx = [this]() {
+        m_quickSettingsByR = false; // it is this window they are using
+        m_audio.playSfx(Sfx::Navigate);
+    };
     callbacks.onActivateSfx = [this]() { m_audio.playSfx(Sfx::Activate); };
     callbacks.onToggleOffSfx = [this]() { m_audio.playSfx(Sfx::ToggleOff); };
     callbacks.onBatterySaverToggled = [this](bool enabled) {
@@ -1152,6 +1161,7 @@ void WiiUMenuApp::openQuickSettings(bool player) {
     m_quickSettings->setFrameTapLiteEngaged(m_frameTapStatus.viewerConnected());
     m_musicView = -1; // it opens on the source that plays
     m_spotifyBrowseRoot = true;
+    m_quickSettingsByR = false;
     m_quickSettings->show();
     if (player) m_quickSettings->showPlayer();
     focusManager().setFocus(m_quickSettings.get());

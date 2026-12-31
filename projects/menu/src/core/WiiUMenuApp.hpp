@@ -205,7 +205,9 @@ private:
     std::vector<AppEntry> groupEntries(const AppConfig::Group& group); // what there is of it, in its order
     GridModel buildGroupModel(const AppConfig::Group& group);
     void setGroup(int group);
-    void nextGroup();
+    bool groupEmpty(int group) const; // nothing to show in this view: passed by
+    void showGroup(int group); // chosen by the player
+    void stepGroup(int by);
     bool groupSwitchAvailable();
     bool groupShows(std::uint64_t id) const;
     // Of the group on screen: its folders, or its games with those in its folders.
@@ -898,8 +900,8 @@ private:
     // R+A is Atmosphere title override (hbmenu, full RAM) — Activate still
     // launches while R is held. D-pad settles after a short grace while held.
     enum class HomeChordShortcut : std::uint8_t {
-        QuickSettings = 0, // L
-        QuickLook,         // R
+        QuickSettings = 0, // R: held, or the next group
+        QuickLook,         // L: held, or the group before
         EditMove,          // Y
         Activate,          // A
         PagePrev,          // ZL
@@ -918,7 +920,7 @@ private:
     void tickHomeChordShortcutGuards(float dt);
     void tryActivateFocusedHomeIcon();
     void openFocusedSelectionProperties(); // X
-    // R held: how the focused one looks, at a glance: the shell of a game, where
+    // L held: how the focused one looks, at a glance: the shell of a game, where
     // each shows its own; the colour of a folder; the style and colour of a widget.
     bool ownShellsShown() const;
     int quickLookIndex(); // of the focused one, in the model; -1, it has nothing to choose
@@ -964,6 +966,8 @@ private:
     void createSettings();
     void createQuickSettings();
     void openQuickSettings(bool player = false);
+    bool m_quickSettingsByR = false; // R is still down since: with A, Atmosphere's title override
+    bool m_titleOverrideWaits = false; // for that window to go
     void startRebootToHekate(); // Quick Settings' Hekate tile, after its dialog
     void persistMusicPlaybackState(bool updateEnabledFlag = false);
     void queueConfigSave(); // written by a worker (pumpSaves, each frame)

@@ -30,7 +30,7 @@ Catorce formas dibujadas por nosotros: cartuchos, cajas y un disco. Cada juego l
 carátula o el del tema. El juego elegido se mueve y brilla, y el **stick derecho** lo gira: las cajas llevan el logo de
 su juego en el lomo.
 
-| Una fila | La estantería | Mantén **R** y cámbialo |
+| Una fila | La estantería | Mantén **L** y cámbialo |
 | --- | --- | --- |
 | ![La vista de una fila con los juegos en cajas y cartuchos](screenshots/row.jpg) | ![Los juegos de pie en baldas](screenshots/shelf.jpg) | ![La ventana para elegir la forma y el color de un juego](screenshots/look.jpg) |
 | Con las carátulas laterales giradas. | Todos de pie, con widgets y pines entre medias. | Forma, color y carátula, para uno o para todos. |
@@ -65,7 +65,7 @@ disco, en las opciones de cada juego (**+**) → *Carátulas*.
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="Con R, HOME pasa de Todo a un grupo con tus apps"/></p>
 
-Un **grupo** es una forma de mirar HOME: con **R** pasas de *Todo* a «Acción», «Para dos» o lo que crees. Nada se mueve de sitio, y un
+Un **grupo** es una forma de mirar HOME: con **L** y **R** pasas de *Todo* a «Acción», «Para dos» o lo que crees. Nada se mueve de sitio, y un
 juego puede estar en varios a la vez. [Todas las reglas](docs/GRUPOS.md).
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="Carpeta clásica, estuche cerrado, estuche abierto y carpeta en 3D"/></p>

@@ -120,6 +120,7 @@ public:
         std::function<void()>      onRebootRequested;
         std::function<void()>      onShutdownRequested;
         std::function<void()>      onClose;
+        std::function<bool()>      titleOverride; // A with R down since HOME: not for this window
         std::function<void()>      onNavigateSfx;
         std::function<void()>      onActivateSfx;
         std::function<void()>      onToggleOffSfx;
