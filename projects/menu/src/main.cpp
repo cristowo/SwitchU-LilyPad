@@ -6,7 +6,6 @@
 #include "core/ConfigBackup.hpp"
 #include "tutorial/TutorialActivity.hpp"
 #include "screen_fit.hpp"
-#include "usb/Mtp.hpp"
 #include "services/SystemTime.hpp"
 #include <nxui/Application.hpp>
 #include <nxui/core/GpuDevice.hpp>
@@ -759,26 +758,27 @@ int main(int argc, char* argv[]) {
             activity->setSleepPrepare(startMode == switchu::smi::MenuStartMode::LockSleep);
             return activity;
         };
-        AppConfig startupConfig;
-        startupConfig.load();
-        if (startupConfig.tutorialCompleted)
+        // Over a title the tutorial was seen long ago, and HOME reads the settings itself.
+        const auto tutorialDone = []() {
+            AppConfig startupConfig;
+            startupConfig.load();
+            return startupConfig.tutorialCompleted;
+        };
+        if (sysStatus.suspended_app_id != 0 || tutorialDone())
             app.setActivity(makeMenuActivity(false));
         else
             app.setActivity(std::make_unique<TutorialActivity>(makeMenuActivity));
         DebugLog::log("[menu] app.initialize...");
         if (app.initialize()) {
-            DebugLog::log("[menu] starting USB MTP server...");
-            switchu::usb::mtpStart();
             DebugLog::log("[menu] app.run...");
             app.run();
         } else {
             DebugLog::log("[menu] app.initialize FAILED at %s",
                           app.initFailStep() ? app.initFailStep() : "?");
         }
-        DebugLog::log("[menu] stopping USB MTP server...");
-        switchu::usb::mtpStop();
         DebugLog::log("[menu] app.shutdown...");
         app.shutdown();
+        DebugLog::log("[shutdown] graphics done");
 #endif
     }
 
@@ -794,6 +794,9 @@ int main(int argc, char* argv[]) {
     DebugLog::log("[mem] heap peak=%zuMiB of %zuMiB",
                   static_cast<size_t>(mallinfo().arena) >> 20, g_switchuHeapSize >> 20);
     DebugLog::log("[menu] exit");
+    // Before the statics go: its writer thread and their end both wrote the last
+    // lines, one over the other.
+    switchu::FileLog::close();
 #endif
     return 0;
 }

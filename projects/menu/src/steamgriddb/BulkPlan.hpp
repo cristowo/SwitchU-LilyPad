@@ -2,6 +2,7 @@
 // What the "covers for every game" download does with one game. Pure, so the
 // host test (tests/bulk_plan_test.cpp) covers it.
 
+#include <algorithm>
 #include <vector>
 
 namespace steamgriddb {
@@ -21,6 +22,7 @@ struct ScrapeKinds {
     bool any() const {
         return square || icon || wide || heroTile || posters || heroes || logos;
     }
+    bool operator==(const ScrapeKinds&) const = default;
 };
 
 // The files a game has, and what the player chose for it by hand.
@@ -61,6 +63,17 @@ inline TitlePlan planTitle(const ScrapeKinds& kinds, const TitleArt& has) {
     if (hero) want(ArtworkKind::Hero, has.hero);
     if (logo) want(ArtworkKind::Logo, has.logo);
     return plan;
+}
+
+// How many pictures that is: the icon is only for want of a square cover.
+inline int missingOf(const TitlePlan& plan) {
+    const auto gets = [&plan](ArtworkKind kind) { return std::find(plan.get.begin(), plan.get.end(), kind) != plan.get.end(); };
+    return static_cast<int>(plan.get.size()) - (gets(ArtworkKind::GridSquare) && gets(ArtworkKind::Icon) ? 1 : 0);
+}
+inline int missingOf(const ScrapeKinds& kinds, const std::vector<TitleArt>& games) {
+    int missing = 0;
+    for (const TitleArt& has : games) missing += missingOf(planTitle(kinds, has));
+    return missing;
 }
 
 } // namespace steamgriddb

@@ -335,6 +335,7 @@ void Renderer::beginFrame() {
     m_shapeRadius = 0.f;
     m_shapeThickness = 0.f;
     m_tilted = false;
+    endZoom();
     m_gpu.resetFsUboRing(slot);
     m_clipStack.clear();
     m_reusableOffscreenCaptureValid = false;
@@ -829,6 +830,7 @@ void Renderer::addVertex(float x, float y, float u, float v, const Color& c) {
         const auto p = m_tilt.project(x, y, m_tiltZ);
         vtx.x = p.x; vtx.y = p.y; vtx.w = p.w;
     }
+    vtx.x = m_zoomAt.x + vtx.x * m_zoom; vtx.y = m_zoomAt.y + vtx.y * m_zoom;
     vtx.u = u; vtx.v = v;
     vtx.sx = x - m_shapeCentre.x; vtx.sy = y - m_shapeCentre.y;
     vtx.hx = m_shapeHalf.x; vtx.hy = m_shapeHalf.y;

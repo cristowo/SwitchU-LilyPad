@@ -186,7 +186,9 @@ public:
     static void setLogSink(LogSink sink) { s_logSink = sink; }
     static void logGpu(const char* fmt, ...);
 
-    bool uploadTexture(dk::Image& dst, const void* pixels, uint32_t size, uint32_t width, uint32_t height);
+    // blocks: BC7, one byte a pixel, instead of RGBA8.
+    bool uploadTexture(dk::Image& dst, const void* pixels, uint32_t size, uint32_t width, uint32_t height,
+                       bool blocks = false);
     // Replaces one rectangle of an existing image. Runs on the same queue as the
     // frames, so it is ordered after whatever already sampled the old pixels.
     bool uploadTextureRegion(dk::Image& dst, const void* pixels, uint32_t x, uint32_t y,

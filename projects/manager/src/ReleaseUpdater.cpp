@@ -321,9 +321,10 @@ std::string safeRelativePath(std::string raw) {
     }
     const bool daemon = raw.rfind("atmosphere/contents/0100000000001000/", 0) == 0;
     const bool youtube = raw.rfind("atmosphere/contents/420000000059544D/", 0) == 0;
+    const bool usb = raw.rfind("atmosphere/contents/01000000000008FE/", 0) == 0;
     const bool menu = raw.rfind("switch/SwitchU/", 0) == 0;
     const bool manager = raw.rfind("switch/SwitchU-Manager/", 0) == 0;
-    return daemon || youtube || menu || manager ? raw : std::string();
+    return daemon || youtube || usb || menu || manager ? raw : std::string();
 }
 
 std::vector<std::string> extractArchive(std::atomic<float>& progress,

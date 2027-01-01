@@ -69,7 +69,7 @@ TabbedOverlayScreen::Tab TabbedOverlayScreen::searchTab() {
         if (index == m_searchTab || index < 0 || index >= static_cast<int>(m_tabs.size())) continue;
         const std::string name = topRailSlotTitle(slot);
         const TabGlyph glyph = topRailSlotGlyph(slot);
-        consider({slot, -1, name}, {}, {}, glyph);
+        consider({slot, -1, name}, m_tabs[static_cast<std::size_t>(index)].alsoHas, {}, glyph);
         std::string section;
         const auto& items = m_tabs[static_cast<std::size_t>(index)].items;
         for (int i = 0; i < static_cast<int>(items.size()); ++i) {

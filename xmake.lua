@@ -6,7 +6,7 @@ add_repositories("switch-repo https://github.com/PoloNX/switch-repo.git")
 includes("toolchain/*.lua")
 add_rules("mode.debug", "mode.release")
 
-local version = "2.4.0"
+local version = "2.5.0"
 local version_define = string.format('SWITCHU_VERSION="%s"', version)
 
 set_version(version)
@@ -168,7 +168,7 @@ target("atmosphere-stratosphere")
     end)
 target_end()
 
--- Atmosphère haze (GPLv2) — only linked into the optional SwitchU-MTP sysmodule.
+-- Atmosphère haze (GPLv2) — only linked into the SwitchU-MTP sysmodule.
 target("haze")
     set_kind("static")
     set_default(false)
@@ -400,8 +400,8 @@ target("switchu-daemon")
     set_values("switch.format",  "nsp")
 target_end()
 
--- Optional GPLv2 MTP sysmodule (haze). Not a dependency of SwitchU-menu.
--- Ships under sd_out/optional/switchu-mtp/ — copy onto the SD only if wanted.
+-- The SD card on a computer over USB: haze's MTP server (GPLv2), a program of
+-- its own. HOME starts it when its tile is turned on (usb/Mtp.cpp).
 target("switchu-mtp")
     set_kind("binary")
     if not is_plat("cross") then return end
@@ -428,36 +428,9 @@ target("switchu-mtp")
     set_values("switch.tid",     "01000000000008FE")
     set_values("switch.json",    "projects/mtp/mtp.json")
     set_values("switch.format",  "nsp")
-    -- Keep out of the main atmosphere/contents tree used by SwitchU itself.
-    set_values("switch.install_contents", false)
-    set_values("switch.raw_exefs_dir",
-        "optional/switchu-mtp/atmosphere/contents/01000000000008FE/exefs")
-
-    after_install(function(target)
-        local installdir = target:installdir()
-        local flags = path.join(installdir,
-            "optional/switchu-mtp/atmosphere/contents/01000000000008FE/flags")
-        os.mkdir(flags)
-        local boot2 = path.join(os.projectdir(), "projects/mtp/flags/boot2.flag")
-        if os.isfile(boot2) then
-            os.cp(boot2, path.join(flags, "boot2.flag"))
-        else
-            io.writefile(path.join(flags, "boot2.flag"), "")
-        end
-        local readme = path.join(os.projectdir(), "projects/mtp/README.md")
-        if os.isfile(readme) then
-            os.cp(readme, path.join(installdir, "optional/switchu-mtp/README.md"))
-        end
-        -- Also drop the packed NSP beside the unpacked ExeFS for convenience.
-        local nsp = path.join(target:targetdir(), "switchu-mtp.nsp")
-        if os.isfile(nsp) then
-            local dest = path.join(installdir,
-                "optional/switchu-mtp/atmosphere/contents/01000000000008FE")
-            os.mkdir(dest)
-            os.cp(nsp, path.join(dest, "exefs.nsp"))
-        end
-        cprint("${bright green}installed${clear} optional SwitchU-MTP → %s",
-               path.join(installdir, "optional/switchu-mtp"))
+    after_install(function (target)
+        os.cp(path.join(os.projectdir(), "projects/mtp/README.md"),
+              path.join(target:installdir(), "atmosphere", "contents", "01000000000008FE", "README.md"))
     end)
 target_end()
 

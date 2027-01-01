@@ -34,11 +34,12 @@ the logo of their game on the spine.
 
 | One row | The shelves | Hold **L** to change it |
 | --- | --- | --- |
-| ![The one-row view, with games in boxes and cartridges](screenshots/row.jpg) | ![Games standing on shelves](screenshots/shelf.jpg) | ![The window that sets the shape and colour of a game](screenshots/look.jpg) |
+| ![The one-row view, with cartridges in several colours over the background of a game](screenshots/row.jpg) | ![Games standing on shelves](screenshots/shelf.jpg) | ![The window that sets the shape and colour of a game](screenshots/look.jpg) |
 | With the covers at the sides turned. | Everything standing, with widgets and pins in between. | Shape, colour and cover, for one game or for all. |
 
 **The row, your way.** The chosen game at the left, in the middle, at the right, higher or lower; its logo, big or small, near or far; and
-behind it, the background of each game. In *Customize* → *One-row view*, with a drawing that changes as you choose:
+behind it, the background of each game. In *Customize* → *One-row view*, with a drawing that changes as you choose
+(the backgrounds, in *Backgrounds and covers*: in every view, or only in those you want):
 
 <p align="center"><img src="screenshots/row-places.jpg" width="100%" alt="Four places for the chosen game in the one-row view, with its logo and its background"/></p>
 
@@ -52,7 +53,9 @@ don't use in *Customize* → *HOME menu* → *Views in use*.
 
 ## ▶️ When a game starts
 
-Each game leaves HOME in its own way. Choose one for cartridges, one for boxes and one for discs, or leave it to chance:
+Each game leaves HOME in its own way. Tick one or several animations for cartridges, for boxes and for discs: several take turns.
+Those shown as an icon or a flat cover have theirs too: the zoom, opening into their background, the others moving away, or turning over.
+All of them can open into the background of the game too. If HOME already shows it, you can also choose what its logo does then.
 
 | Cartridges | Boxes | Discs |
 | --- | --- | --- |
@@ -61,12 +64,19 @@ Each game leaves HOME in its own way. Choose one for cartridges, one for boxes a
 | ![A cartridge spins and clicks in](screenshots/start-cart-click.webp) | ![A box opens and the screen goes into it](screenshots/start-box-enter.webp) | ![The screen goes through the hole of a disc](screenshots/start-disc-hole.webp) |
 | Spins and clicks in | Into the box | Through its hole |
 
-There are a few more. You choose them in *Customize* → *HOME menu* → *When a game starts*, and whether a box has a cartridge or a disc
-inside, in the options of each game (**X**) → *Artwork*. The button beside it does the same for every game, or only for those of a group.
+And these are for any of them, boxed or as a plain icon:
+
+| Into its background | The others move away | With its background on HOME |
+| --- | --- | --- |
+| ![A game opens into its background, with its logo](screenshots/start-scene.webp) | ![The other games leave and only the chosen one is left](screenshots/start-apart.webp) | ![The logo on HOME goes to the middle as the games leave](screenshots/start-logo.webp) |
+| Its background fills the screen | Only the chosen one is left | Its logo goes to the middle |
+
+There are a few more. You choose them in *Customize* → *When a game starts*, which plays each one as you go over it. Whether a box has a cartridge or a disc
+inside is in the options of each game (**X**) → *Artwork*. The button beside it does the same for every game, or only for those of a group.
 
 | The animations | What is in the box |
 | --- | --- |
-| ![Choosing the animation of cartridges, boxes and discs, and how the screen closes](screenshots/start-options.jpg) | ![The artwork of a game: a cartridge or a disc inside its box, its background and its logo](screenshots/start-inside.jpg) |
+| ![Choosing the animations of cartridges, with one of your games playing them above](screenshots/start-options.jpg) | ![The artwork of a game: a cartridge or a disc inside its box, its background and its logo](screenshots/start-inside.jpg) |
 
 ## 🗂️ Groups and folders
 
@@ -99,7 +109,12 @@ own PNG, photo frames and your playlists as records.
 | Artwork | Customize | All about a game, with **X** |
 | --- | --- | --- |
 | ![Choosing the cover of a game, seen on its box](screenshots/artwork.jpg) | ![Customize, by sections and with a preview](screenshots/customize.jpg) | ![The options of a game](screenshots/game-options.jpg) |
-| SteamGridDB images, seen on their box before you choose. Or every game in one go. | By sections, with a drawing of what each setting does. | Move, rename, hide or put it in the side panel. **+** opens the HOME menu. |
+| SteamGridDB images, seen on their box before you choose. | By sections, with a drawing of what each setting does. | Move, rename, hide or put it in the side panel. **+** opens the HOME menu. |
+
+| Every picture at once | Backgrounds, where you want | The space, at a glance |
+| --- | --- | --- |
+| ![Choosing what to download from SteamGridDB, with what each game is missing](screenshots/artwork-download.jpg) | ![Choosing in which views the backgrounds are seen](screenshots/backgrounds.jpg) | ![What takes the space of the SD card and of the console](screenshots/storage.jpg) |
+| Tick what you want: it counts what is missing and downloads only that. Nothing you have is deleted. | In the grid, the row, the shelves or the folders. | What your games and each folder in `switch` take, and several games deleted at once. |
 
 | Saved styles | The background, framed | Your own theme |
 | --- | --- | --- |
@@ -111,7 +126,9 @@ own PNG, photo frames and your playlists as records.
 - **A search field** in Settings and Customize: press **X**, type "dim" or "cover" and go straight to the option.
 - **The buttons of your controller**: with a PlayStation or Xbox one, the menu draws and names its buttons, as in some of these captures. Or choose them in *Settings → Controllers*.
 - **A backup** of your settings, order, groups, folders, widgets and playlists, in **Settings → System**.
-- **Battery saver** in one touch: no glass, reflections or movement, and fewer frames while you do nothing.
+- **Battery saver** in one touch: no glass, reflections or movement, and fewer frames while you do nothing. It is in the quick settings and in [*Power*](screenshots/power.jpg).
+- **The SD card on your PC, over USB**: turn on *USB connection* in the quick settings and plug the cable in. The console shows up as a device, no need to take
+  the card out.
 - **HOME in portrait** for a Flip Grip: [see it](screenshots/portrait.jpg).
 - **In 13 languages**, complete.
 
@@ -132,7 +149,7 @@ Spotify and YouTube also inside games.
 
 | On the lock screen | Quick settings | Music your way |
 | --- | --- | --- |
-| ![The turntable on the lock screen](screenshots/lock-album.jpg) | ![Quick settings with music, brightness and power](screenshots/quick-settings.jpg) | ![Music settings: icon on HOME, screen off and no auto-sleep](screenshots/music-options.jpg) |
+| ![The turntable on the lock screen](screenshots/lock-album.jpg) | ![Quick settings with music, brightness, the USB connection and power](screenshots/quick-settings.jpg) | ![Music settings: what is shown or plays on HOME, when locked and with the screen off](screenshots/music-options.jpg) |
 
 - **YouTube Music with no account**: save public playlists or paste your links in `config/SwitchU/ytmusic/links.txt`.
 - **"Confirm you're not a bot"**: YouTube sometimes says this and refuses a song. It is up to them and usually goes away after a while; another
@@ -184,6 +201,8 @@ Measured on the console, before and after this fork's first changes:
 | Side bar icons | 90–470 ms | 5–7 ms |
 
 In 2.1.0, the settings windows take 6–8 ms to draw, instead of 17–20 ms.
+
+Do you make homebrew? [How it was done, and what did not work](docs/PERFORMANCE.md).
 
 ## 💿 Install
 
@@ -253,6 +272,8 @@ xmake install -o sd_out
 GitHub Actions builds every change to `master`. A tag such as `v2.1.0` publishes the release: first put the same number in `xmake.lua`
 and the news in `.github/release-notes.md`.
 
+Where each thing is, the tests and the logs: [for whoever wants to help](docs/DEVELOPMENT.md).
+
 </details>
 
 Everything SwitchU already had (theme shop, accessibility, controllers, parental controls, Frame Tap) is in the
@@ -278,6 +299,7 @@ Delete from the SD card:
 | --- | --- |
 | `atmosphere/contents/0100000000001000/exefs.nsp` (or `exefs.nsp.disabled`) | What replaces HOME. Only the file: NXThemes keeps its themes in the same folder. |
 | `atmosphere/contents/420000000059544D` | The YouTube Music service. |
+| `atmosphere/contents/01000000000008FE` | The USB connection. |
 | `switch/SwitchU` and `switch/SwitchU-Manager` | The menu and its Manager. Save your music and your icon packs first if you put any there. |
 | `config/SwitchU` | Your settings, order, folders, covers and themes. Keep it if you may come back. |
 
@@ -301,6 +323,7 @@ session.
 | Project | Author | What comes from it |
 | --- | --- | --- |
 | [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) and contributors, among them [bshurikan](https://github.com/bshurikan) | The menu itself (GPL-3.0). Inspired by [uLaunch](https://github.com/Xortroll/uLaunch), by Xortroll. |
+| [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) | Atmosphère-NX | haze, the USB connection (GPLv2, a program of its own). |
 | [HomeNX](https://github.com/ad3333m/homenx) | [ad3333m](https://github.com/ad3333m) | Lock screen (by PowerCmptr) and its password, zoom when leaving a game, custom names, temperature. |
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Design of the player, power buttons with Hekate, fade to the system menus, HTTPS certificates. |
 | [Switube](https://github.com/dl3g0/Switube) | [dl3g0](https://github.com/dl3g0) | The YouTube Music module (GPL-3.0), in the version adapted by HomeNX and CardsNX. |

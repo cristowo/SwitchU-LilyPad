@@ -438,6 +438,15 @@ DecodedImage decode(const std::string& source, int outputWidth, int outputHeight
     return out;
 }
 
+Baked bakedOf(const std::string& source, int outputWidth, int outputHeight, int blur, bool fill,
+              float focusX, float focusY, float zoom) {
+    const SourceStamp stamp = sourceStamp(source);
+    if (!stamp.valid) return {};
+    // (its name has the other's: they are deleted together)
+    return {cachePathFor(source, outputWidth, outputHeight, focusX, focusY, fill, zoom) + (blur > 0 ? ".bc7" : ".sharp.bc7"),
+            stamp.size << 8 | static_cast<std::uint8_t>(blur)};
+}
+
 bool prepare(const std::string& source, int outputWidth, int outputHeight, bool fill,
              float focusX, float focusY, float zoom) {
     return !decode(source, outputWidth, outputHeight, fill, focusX, focusY, zoom).rgba.empty();

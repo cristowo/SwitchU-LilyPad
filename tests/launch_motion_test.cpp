@@ -9,32 +9,59 @@ static void inOrder(const LaunchTimes& t) {
 }
 
 int main() {
-    for (const auto kind : {LaunchKind::Card, LaunchKind::Box, LaunchKind::Disc}) {
+    for (int k = 0; k < kLaunchKinds; ++k) {
+        const auto kind = static_cast<LaunchKind>(k);
         const auto all = launchMotionsOf(kind);
-        assert(all.back() == LaunchMotion::Random);
-        for (int chosen = -1; chosen < 12; ++chosen) { // a broken config too
-            std::set<LaunchMotion> seen;
-            for (std::uint64_t dice = 0; dice < 40; ++dice) {
-                const auto m = pickLaunchMotion(kind, static_cast<LaunchMotion>(chosen), dice);
-                assert(m != LaunchMotion::Random && std::find(all.begin(), all.end(), m) != all.end());
-                seen.insert(m);
+        assert(std::find(all.begin(), all.end(), LaunchMotion::Random) == all.end());
+        // Every set there can be, and broken ones.
+        for (int set = 0; set < 1 << 14; ++set) {
+            const LaunchSet ticked = static_cast<LaunchSet>(set) & everyLaunch(kind);
+            for (const auto on : {LaunchScene::None, LaunchScene::Hidden, LaunchScene::Shown}) {
+                const bool scene = on != LaunchScene::None;
+                if (on == LaunchScene::Shown && (set & kLogoLaunches)) { // those with the logo, only
+                    std::set<LaunchMotion> logos;
+                    for (std::uint64_t dice = 0; dice < 6; ++dice) {
+                        const auto m = pickLaunchMotion(kind, static_cast<LaunchSet>(set), LaunchMotion::Random, on, dice);
+                        assert(ontoScene(m) && (set & launchBit(m)));
+                        logos.insert(m);
+                    }
+                    assert(static_cast<int>(logos.size()) == std::popcount(static_cast<unsigned>(set & kLogoLaunches)));
+                    continue;
+                }
+                std::set<LaunchMotion> seen;
+                for (std::uint64_t dice = 0; dice < 6; ++dice) {
+                    const auto seenAs = [&](LaunchMotion m) { // into its background, and it is there: its logo
+                        assert(on != LaunchScene::Shown || m != LaunchMotion::Scene);
+                        return on == LaunchScene::Shown && m == LaunchMotion::Logo ? LaunchMotion::Scene : m;
+                    };
+                    const auto did = pickLaunchMotion(kind, static_cast<LaunchSet>(set), LaunchMotion::Random, on, dice);
+                    const auto m = seenAs(did);
+                    assert(m != LaunchMotion::Random && !ontoScene(m) && (scene || m != LaunchMotion::Scene));
+                    assert(ticked & launchBit(m) || !ticked || (!scene && m == LaunchMotion::Middle));
+                    seen.insert(m);
+                    // Not twice in a row, if there is another one.
+                    const auto next = seenAs(pickLaunchMotion(kind, static_cast<LaunchSet>(set), did, on, dice));
+                    const LaunchSet left = scene ? ticked : ticked & ~launchBit(LaunchMotion::Scene);
+                    assert(next != m || std::popcount(left) <= 1);
+                }
+                const LaunchSet left = scene ? ticked : ticked & ~launchBit(LaunchMotion::Scene);
+                assert(static_cast<int>(seen.size()) == std::max(1, std::popcount(left))); // all come up
             }
-            assert(seen.size() == (chosen == static_cast<int>(LaunchMotion::Random) ? all.size() - 1 : 1)); // all come up
         }
         for (const auto m : all) {
-            if (m == LaunchMotion::Random) continue;
-            inOrder(launchTimes(m));
-            if (clicksIn(kind, m)) assert(launchTimes(m).click > 0.f);
-            if (kind != LaunchKind::Box) inOrder(launchTimes(LaunchMotion::Open, m)); // out of a box
+            inOrder(launchTimes(m, LaunchMotion::Fall, kind));
+            if (kind == LaunchKind::Card || kind == LaunchKind::Disc) inOrder(launchTimes(LaunchMotion::Open, m)); // out of a box
         }
     }
-    // The sound, only where there is a click.
-    assert(!clicksIn(LaunchKind::Card, LaunchMotion::Fall) && launchTimes(LaunchMotion::Open, LaunchMotion::Fall).click < 0.f);
-    assert(clicksIn(LaunchKind::Card, LaunchMotion::Click) && clicksIn(LaunchKind::Card, LaunchMotion::Middle));
-    assert(!clicksIn(LaunchKind::Box, LaunchMotion::Middle) && !clicksIn(LaunchKind::Disc, LaunchMotion::Middle));
+    // A cartridge clicks, or not.
+    assert(launchTimes(LaunchMotion::Open, LaunchMotion::Fall).click < 0.f && launchTimes(LaunchMotion::Scene).click < 0.f);
+    assert(launchTimes(LaunchMotion::Click).click > 0.f && launchTimes(LaunchMotion::Middle).click > 0.f);
     assert(launchTimes(LaunchMotion::Open, LaunchMotion::Hole).ownEnd);
-    assert(pickLaunchClose(LaunchClose::Random, 0) != pickLaunchClose(LaunchClose::Random, 1));
-    assert(pickLaunchClose(static_cast<LaunchClose>(9), 0) == LaunchClose::Circle);
+    assert(pickLaunchClose(LaunchClose::Random, LaunchClose::Circle) == LaunchClose::Fade);
+    assert(pickLaunchClose(LaunchClose::Random, LaunchClose::Fade) == LaunchClose::Circle);
+    assert(pickLaunchClose(static_cast<LaunchClose>(9), LaunchClose::Random) == LaunchClose::Circle);
     assert(launchKindOf(RowShape::CaseBand) == LaunchKind::Box && launchKindOf(RowShape::Gba) == LaunchKind::Card);
+    static_assert(static_cast<int>(LaunchMotion::Hole) == 7 && static_cast<int>(LaunchMotion::Flip) == 10
+                  && static_cast<int>(LaunchMotion::Into) == 13); // as saved
     std::puts("launch motion ok");
 }

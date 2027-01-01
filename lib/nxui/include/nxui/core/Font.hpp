@@ -23,6 +23,11 @@ public:
 
     bool load(GpuDevice& gpu, Renderer& ren,
               const std::string& path, int ptSize);
+    // The same with the file already read (on a worker, maybe): kept while it is
+    // open. SDL_ttf left to open a file goes back to it for each letter it draws.
+    bool loadFromBytes(GpuDevice& gpu, Renderer& ren, std::vector<std::uint8_t> bytes, int ptSize);
+    // Empty if it cannot be read, or is too big to have whole.
+    static std::vector<std::uint8_t> readFile(const std::string& path);
     // Take a font opened elsewhere (on a worker, its glyphs already drawn once:
     // the first drawing of each is the slow part). Owned from here on.
     bool adopt(GpuDevice& gpu, Renderer& ren, TTF_Font* opened, int ptSize);
@@ -84,6 +89,7 @@ private:
     void closePrimary();
 
     TTF_Font* m_font = nullptr;
+    std::vector<std::uint8_t> m_bytes; // its file, if it was read whole
     std::vector<TTF_Font*> m_fallbacks;
     int       m_ptSize = 0;
     GpuDevice* m_gpu = nullptr;

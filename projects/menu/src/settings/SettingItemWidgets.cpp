@@ -513,9 +513,19 @@ void drawExtras(nxui::Renderer& ren, Item& item, const nxui::Rect& after, const 
     }
 }
 
+constexpr float kTickW = 36.f; // a list's box, with the gap after it
+
+// A table's columns keep their place from line to line, however long its names are.
+nxui::Rect tableCell(const nxui::Rect& rr, int index, int columns) {
+    const float w = (rr.width - kButtonGap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
+    return {rr.x + static_cast<float>(index) * (w + kButtonGap), rr.y + 8.f, w, std::max(0.f, rr.height - 16.f)};
+}
+
 float preferredRightWidth(const Item& item, float rowWidth) {
+    if (item.tableColumns) return std::min(rowWidth * 0.62f, 132.f * 3.f + kButtonGap * 2.f);
+    if (item.tick || item.listed) return 128.f;
     if (item.secondaryGlyph) return 2.f * kGlyphButton + kButtonGap + extrasWidth(item);
-    if (item.thumb || item.picture || item.indentLevel >= 3) { // the picture takes room from the text
+    if (item.thumb || item.picture || item.indentLevel >= 3.f) { // the picture takes room from the text
         if (item.type == IT::Action) return 184.f;
         if (item.type == IT::Toggle) return 72.f;
     }
@@ -544,6 +554,42 @@ void drawToggle(nxui::Renderer& ren, const Item& item, const nxui::Rect& rr,
     const float travel = 64.f - 8.f - 24.f;
     drawGlass(ren, {track.x + 4.f + travel * t, track.y + 4.f, 24.f, 24.f}, 12.f,
               nxui::Color::white(), contentOp);
+}
+
+void drawTick(nxui::Renderer& ren, const nxui::Rect& box, bool on, float round, const SettingWidgetContext& ctx, float op) {
+    if (!on) {
+        ren.drawRoundedRectOutline(box, ctx.theme->textSecondary.withAlpha(op), round, 2.f);
+        return;
+    }
+    ren.drawRoundedRect(box, ctx.theme->cursorNormal.withAlpha(op), round);
+    switchu::material::drawCentered(ren, ctx.iconFont, 0xE5CA, box.center(), nxui::Color::white().withAlpha(op), 18.f);
+}
+
+void drawTableHead(nxui::Renderer& ren, const Item& item, const nxui::Rect& rr, const SettingWidgetContext& ctx, float op) {
+    for (int i = 0; i < item.tableColumns; ++i) {
+        const nxui::Rect cell = tableCell(rr, i, item.tableColumns);
+        constexpr float kIcon = 20.f, kGap = 6.f, kScale = 0.74f;
+        const std::string name = fitTextToWidth(ctx.smallFont, item.options[static_cast<std::size_t>(i)], kScale,
+                                                cell.width - kIcon - kGap);
+        const float textW = ctx.smallFont ? ctx.smallFont->measure(name).x * kScale : 0.f;
+        const float left = cell.center().x - (kIcon + kGap + textW) * 0.5f;
+        switchu::material::drawCentered(ren, ctx.iconFont, item.checkGlyphs[static_cast<std::size_t>(i)],
+                                        {left + kIcon * 0.5f, cell.center().y}, ctx.theme->textSecondary.withAlpha(op), kIcon);
+        drawLine(ren, ctx.smallFont, name, kScale, {left + kIcon + kGap, cell.y, textW, cell.height}, HA::Left,
+                 ctx.theme->textSecondary, op);
+    }
+}
+
+void drawTableChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const SettingWidgetContext& ctx, float op) {
+    constexpr float kBox = 24.f;
+    item.checkHits.resize(static_cast<std::size_t>(item.checkCount()));
+    for (int i = 0; i < item.checkCount(); ++i) {
+        const nxui::Rect cell = tableCell(rr, i, item.tableColumns);
+        item.checkHits[static_cast<std::size_t>(i)] = cell;
+        if (item.contentFocused && item.actionButtonFocus == i) item.primaryHit = cell;
+        drawGlass(ren, cell, 11.f, nxui::Color(1.f, 1.f, 1.f, item.checked(i) ? 0.14f : 0.05f), op);
+        drawTick(ren, {cell.center().x - kBox * 0.5f, cell.center().y - kBox * 0.5f, kBox, kBox}, item.checked(i), 6.f, ctx, op);
+    }
 }
 
 // One of SettingItem::checkOn's: its picture, its name under it and, on, its badge.
@@ -611,18 +657,13 @@ void drawChecks(nxui::Renderer& ren, Item& item, const nxui::Rect& rr,
             item.drawCard(ren, {chip.x + 10.f, chip.y + 10.f, w - 20.f, kH - kLineH - 10.f}, i, on,
                           *theme, op);
         }
-        if (on) {
-            ren.drawRoundedRect(box, theme->cursorNormal.withAlpha(op), round);
-            switchu::material::drawCentered(ren, ctx.iconFont, 0xE5CA, box.center(),
-                                            nxui::Color::white().withAlpha(op), 18.f);
-        } else {
-            ren.drawRoundedRectOutline(box, theme->textSecondary.withAlpha(op), round, 2.f);
-        }
+        drawTick(ren, box, on, round, ctx, op);
         const nxui::Color ink = on ? theme->textPrimary : theme->textSecondary;
-        if (!cards)
+        const bool bare = cards || item.checkGlyphs[static_cast<std::size_t>(i)] == 0;
+        if (!bare)
             switchu::material::drawCentered(ren, ctx.iconFont, item.checkGlyphs[static_cast<std::size_t>(i)],
                                             {box.right() + 18.f, foot.y + kLineH * 0.5f}, ink.withAlpha(op), 22.f);
-        const float textX = box.right() + (cards ? 10.f : 34.f);
+        const float textX = box.right() + (bare ? 10.f : 34.f);
         const nxui::Rect text = {textX, foot.y, std::max(0.f, chip.right() - 8.f - textX), kLineH};
         if (static_cast<std::size_t>(i) < item.options.size())
             drawLine(ren, ctx.smallFont,
@@ -721,11 +762,27 @@ void drawSelector(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, float r
              box, HA::Left, ctx.theme->textPrimary, op);
 }
 
+// A table's values: a selector for each column, or for them all.
+void drawCells(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const SettingWidgetContext& ctx, float op) {
+    const int count = static_cast<int>(item.cells.size());
+    for (int i = 0; i < count; ++i) {
+        auto& cell = item.cells[static_cast<std::size_t>(i)];
+        cell.hit = tableCell(rr, i, count);
+        drawGlass(ren, cell.hit, 11.f, ctx.theme->panelBase.withAlpha(0.42f), op,
+                  {1.f, 1.f, 1.f, 0.08f}, ctx.theme->panelBorder.withAlpha(0.5f), 1.f);
+        if (cell.options.empty()) continue;
+        const nxui::Rect box = {cell.hit.x + 10.f, cell.hit.y, std::max(0.f, cell.hit.width - 20.f), cell.hit.height};
+        const auto& text = cell.options[static_cast<std::size_t>(std::clamp(cell.value, 0, static_cast<int>(cell.options.size()) - 1))];
+        drawLine(ren, ctx.smallFont, fitTextToWidth(ctx.smallFont, text, 0.82f, box.width), 0.82f, box, HA::Center,
+                 ctx.theme->textPrimary, op);
+    }
+}
+
 void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxui::Rect& row,
                 const SettingWidgetContext& ctx, float alpha) {
     const bool glyphs = item.secondaryGlyph != 0;
     const bool hasSecondary = glyphs || !item.secondaryButtonLabel.empty();
-    const float btnH = std::clamp(row.height - 16.f, 30.f, glyphs ? 60.f : row.height);
+    const float btnH = std::clamp(rr.height - 16.f, 30.f, glyphs ? 60.f : rr.height);
     float primaryW = std::max(120.f, std::min(rr.width * (hasSecondary ? 0.58f : 1.f), row.width * 0.28f));
     float secondaryW = hasSecondary ? std::max(48.f, std::min(64.f, rr.width * 0.22f)) : 0.f;
     if (item.swatch && !hasSecondary) primaryW = std::max(primaryW, 176.f); // room for the colour's name in a narrow window too
@@ -741,7 +798,7 @@ void drawAction(nxui::Renderer& ren, Item& item, const nxui::Rect& rr, const nxu
     // Select on the left, × on the right of the pair.
     const nxui::Rect secondaryRect = {rr.right() - secondaryW, rr.y + (rr.height - btnH) * 0.5f, secondaryW, btnH};
     const nxui::Rect primaryRect = {
-        hasSecondary ? secondaryRect.x - kButtonGap - between - primaryW : rr.right() - primaryW,
+        hasSecondary ? secondaryRect.x - kButtonGap - between - primaryW : rr.right() - between - primaryW,
         rr.y + (rr.height - btnH) * 0.5f, primaryW, btnH};
 
     // Single-button rows keep the full-row focus treatment (card + cursor).
@@ -810,11 +867,14 @@ void drawRow(nxui::Renderer& ren, Item& item, const nxui::Rect& row,
              const SettingWidgetContext& ctx, float op) {
     const bool isSection = item.type == IT::Section;
     const float contentOp = op * (item.enabled ? 1.f : 0.42f);
-    const float indent = std::max(0, item.indentLevel) * kIndentStep;
+    const float indent = std::max(0.f, item.indentLevel) * kIndentStep;
     const bool pictured = item.thumb || item.picture;
     const float thumbW = pictured ? kThumbW + kColumnGap : 0.f;
-    const float innerX = row.x + kHorizontalInset + indent + thumbW;
-    const float innerW = std::max(0.f, row.width - kHorizontalInset * 2.f - indent - thumbW);
+    const float tickW = item.tick ? kTickW : 0.f;
+    const float innerX = row.x + kHorizontalInset + indent + tickW + thumbW;
+    const float innerW = std::max(0.f, row.width - kHorizontalInset * 2.f - indent - tickW - thumbW);
+    if (item.tick && ctx.theme)
+        drawTick(ren, {innerX - thumbW - tickW, row.center().y - 11.f, 22.f, 22.f}, item.boolVal, 6.f, ctx, contentOp);
     if (item.thumb) {
         const float h = std::min(kThumbH, row.height - 4.f);
         drawThumb(ren, item, {innerX - thumbW, row.y + (row.height - h) * 0.5f, kThumbW, h}, ctx, contentOp);
@@ -840,6 +900,9 @@ void drawRow(nxui::Renderer& ren, Item& item, const nxui::Rect& row,
     const float labelScale = isSection ? 0.82f : 0.94f;
     std::string label = trText(item.label);
     if (pictured) label = fitTextToWidth(font, label, labelScale, leftW);
+    else if (item.type == IT::Action && !item.wrapLabel && !item.secondaryGlyph && item.secondaryButtonLabel.empty() && !item.swatch)
+        label = fitTextToWidth(font, label, labelScale, // up to its button (drawAction)
+                               innerW - kColumnGap - std::max(120.f, std::min(rightW, row.width * 0.28f)) - extrasWidth(item));
     std::vector<std::string> labelLines;
     float labelH = 0.f;
     if (font && !label.empty()) {
@@ -881,18 +944,29 @@ void drawRow(nxui::Renderer& ren, Item& item, const nxui::Rect& row,
     }
     switch (item.type) {
         case IT::Info:
-            if (theme && rightW > 0.f)
+            if (theme && item.tableColumns) drawTableHead(ren, item, rightRect, ctx, op);
+            else if (theme && rightW > 0.f)
                 drawLine(ren, small, fitTextToWidth(small, trText(item.infoText), 0.84f, rightRect.width),
                          0.84f, rightRect, HA::Right, theme->textSecondary, op);
             break;
         case IT::Toggle:
-            if (item.isChecks())
+            if (theme && item.tick)
+                drawLine(ren, small, fitTextToWidth(small, item.infoText, 0.84f, rightRect.width), 0.84f, rightRect,
+                         HA::Right, theme->textPrimary, contentOp);
+            else if (theme && item.tableColumns) drawTableChecks(ren, item, rightRect, ctx, contentOp);
+            else if (item.isChecks())
                 drawChecks(ren, item, {innerX, row.y + textRowH - 6.f, innerW, item.extraHeight}, ctx, contentOp);
             else drawToggle(ren, item, rightRect, theme, contentOp);
             break;
         case IT::Slider:   drawSlider(ren, item, rightRect, ctx, op); break;
         case IT::Progress: drawProgress(ren, item, rightRect, ctx, op); break;
-        case IT::Selector: drawSelector(ren, item, rightRect, textRowH, ctx, op); break;
+        case IT::Selector:
+            if (theme && !item.cells.empty()) {
+                drawCells(ren, item, rightRect, ctx, contentOp);
+                break;
+            }
+            drawSelector(ren, item, rightRect, textRowH, ctx, op);
+            break;
         case IT::Action:   drawAction(ren, item, rightRect, row, ctx, contentOp); break;
         default: break;
     }

@@ -273,6 +273,13 @@ def sparkles():
     return spark(100, 148, 104) | spark(200, 62, 56) | spark(204, 206, 42)
 
 
+def rocket():  # a game that starts
+    hull = grow(grow(circle(228, 128, 150) & circle(28, 128, 150) & (YY < 176), -5), 5)
+    fins = poly(8, (84, 120), (44, 160), (44, 204), (96, 180)) | poly(8, (172, 120), (212, 160), (212, 204), (160, 180))
+    flame = poly(8, (104, 190), (152, 190), (128, 250))
+    return turn((hull & ~circle(128, 102, 20)) | ((fins | flame) & ~grow(hull, 9)), 45)
+
+
 def size():
     m = rect(22, 22, 234, 234, 44)
     a = line(18, (92, 164), (164, 92)) | line(18, (118, 78), (178, 78), (178, 138)) | line(18, (78, 118), (78, 178), (138, 178))
@@ -323,7 +330,7 @@ ICONS = {
     "music": music, "spotify": spotify, "youtube": youtube, "wifi": wifi, "charging": bolt, "bluetooth": bluetooth,
     "grid": grid, "covers": covers, "cartridge": cartridge, "carousel": carousel, "picture": picture, "folder": folder,
     "home": home, "lock": lock, "medal": medal, "person": person, "storage": storage, "sound": sound, "screen": screen,
-    "moon": moon, "about": about, "shop": shop, "shapes": shapes, "change": change, "sparkles": sparkles, "size": size,
+    "moon": moon, "about": about, "shop": shop, "shapes": shapes, "change": change, "sparkles": sparkles, "rocket": rocket, "size": size,
     "widget": widget, "frog": lambda: frog(128, 128, 224), "lily": lambda: lily(128, 200, 210, 8),
     "battery100": lambda: battery(4), "battery75": lambda: battery(3), "battery50": lambda: battery(2),
     "battery25": lambda: battery(1), "battery0": lambda: battery(0),
@@ -332,7 +339,7 @@ ICONS = {
 SLOTS = {
     "change_view": "grid", "change_view_grid": "grid", "change_view_cover": "carousel", "change_view_cartridges": "cartridge",
     "customize_change": "change", "customize_effects": "sparkles", "customize_folders": "folder", "customize_home": "home",
-    "customize_icons": "shapes", "customize_lock": "lock", "customize_row": "carousel", "customize_shop": "shop",
+    "customize_icons": "shapes", "customize_launch": "rocket", "customize_lock": "lock", "customize_row": "carousel", "customize_shop": "shop",
     "customize_themes": "themes", "options_frame": "picture", "options_game": "controller", "options_medals": "medal",
     "options_size": "size", "options_widget": "widget", "screen_rotate": "change", "settings_about": "about",
     "settings_accessibility": "person", "settings_audio": "sound", "settings_bluetooth": "bluetooth",
@@ -371,7 +378,7 @@ if __name__ == "__main__":
                        "They darken by themselves on light themes.",
         "glyphs": sorted(name + ".png" for name in ICONS),
         "id": "whitelily", "name": "White Lily", "preview": "preview.png",
-        "slots": {slot: name + ".png" for slot, name in sorted(SLOTS.items())}, "version": "1.0.0",
+        "slots": {slot: name + ".png" for slot, name in sorted(SLOTS.items())}, "version": "1.1.0",
     }
     with open(os.path.join(OUT, "pack.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(pack, f, indent=2, ensure_ascii=False)

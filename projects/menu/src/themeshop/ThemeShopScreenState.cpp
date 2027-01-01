@@ -15,8 +15,9 @@ void ThemeShopScreen::buildTabs() {
     m_tabs.push_back(themeshop::tabs::ThemeChangeTab::build(*this));
     m_tabs.push_back(themeshop::tabs::InterfaceTab::build(*this));
     m_tabs.push_back(themeshop::tabs::CoversTab::build(*this));
-    m_tabs.push_back(themeshop::tabs::FoldersTab::build(*this));
     m_tabs.push_back(themeshop::tabs::ArtworkTab::build(*this));
+    m_tabs.push_back(themeshop::tabs::FoldersTab::build(*this));
+    m_tabs.push_back(themeshop::tabs::LaunchTab::build(*this));
     m_tabs.push_back(themeshop::tabs::EffectsTab::build(*this));
     m_tabs.push_back(settings::tabs::LockTab::build(*m_console));
     m_tabs.emplace_back(); // (it counts as a slot of the rail)

@@ -63,7 +63,8 @@ void ProgressDialog::wireCancelAction() {
     });
 }
 
-void ProgressDialog::setCancellable(bool cancellable, std::function<void()> onCancel) {
+void ProgressDialog::setCancellable(bool cancellable, std::function<void()> onCancel, std::string label) {
+    m_cancelLabel = std::move(label);
     m_cancellable = cancellable;
     m_onCancel = std::move(onCancel);
     if (!cancellable)
@@ -233,7 +234,7 @@ void ProgressDialog::render(nxui::Renderer& ren) {
         if (m_smallFont) {
             const std::string label = m_cancelRequested
                 ? i18n.tr("settings.steamgriddb.cancelling", "Cancelling...")
-                : i18n.tr("button.cancel", "Cancel");
+                : m_cancelLabel.empty() ? i18n.tr("button.cancel", "Cancel") : m_cancelLabel;
             const nxui::Vec2 size = m_smallFont->measure(label);
             ren.drawText(label,
                          {btn.x + (btn.width - size.x * 0.84f) * 0.5f,

@@ -138,27 +138,6 @@ SettingsScreen::Tab settings::tabs::DisplayTab::build(SettingsScreen& screen) {
         t.items.push_back(std::move(it));
     }
 
-    addSection(t, i18n.tr("settings.sections.captures", "Screenshots and videos"));
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.display.album_storage", "Primary Album Storage"); it.type = ItemType::Selector;
-        it.description = i18n.tr("settings.display.album_storage_desc", "Where screenshots and videos are saved.");
-        it.options = {
-            i18n.tr("settings.display.album_sd", "SD Card"),
-            i18n.tr("settings.display.album_nand", "NAND")
-        };
-        SetSysPrimaryAlbumStorage storage = SetSysPrimaryAlbumStorage_SdCard;
-        setsysGetPrimaryAlbumStorage(&storage);
-        it.intVal = (storage == SetSysPrimaryAlbumStorage_SdCard) ? 0 : 1;
-        it.onChange = [](SettingItem& self) {
-            SetSysPrimaryAlbumStorage s = (self.intVal == 0)
-                ? SetSysPrimaryAlbumStorage_SdCard
-                : SetSysPrimaryAlbumStorage_Nand;
-            setsysSetPrimaryAlbumStorage(s);
-        };
-        t.items.push_back(std::move(it));
-    }
-
     // UI Wireframe kept as a field/callback for debug builds; no Config
     // developer flag exists, so hide the setting from the Display list.
 

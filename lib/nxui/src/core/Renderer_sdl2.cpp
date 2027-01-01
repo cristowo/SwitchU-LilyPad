@@ -165,6 +165,7 @@ void Renderer::addVertex(float x, float y, float u, float v, const Color& c) {
         const auto p = m_tilt.project(x, y, m_tiltZ);
         vtx.x = p.x; vtx.y = p.y; vtx.w = p.w;
     }
+    vtx.x = m_zoomAt.x + vtx.x * m_zoom; vtx.y = m_zoomAt.y + vtx.y * m_zoom;
     vtx.u = u; vtx.v = v;
     vtx.r = c.r; vtx.g = c.g; vtx.b = c.b; vtx.a = c.a;
 }

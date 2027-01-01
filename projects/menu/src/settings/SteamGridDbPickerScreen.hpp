@@ -33,6 +33,7 @@ public:
         bool removable = true;             // Y takes the chosen image away
         bool shells = false;               // a game: it can be seen in any of them,
         RowShape shell = RowShape::Square; // and this is its own
+        bool onRow = false;                // with its proportions there
         // `color`: the main one of the image (switchu::coverColor).
         std::function<void(nxui::Renderer&, const nxui::Rect&, RowShape, const nxui::Texture*, int color, float time)> draw;
     };

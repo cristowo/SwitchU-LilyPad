@@ -10,7 +10,7 @@ HOME en pequeño. **El tema original no se toca**: se guarda una copia con tu no
 | Desde | |
 | --- | --- |
 | **Personalizar → Temas**, en la ficha de un tema | *Hacer mi versión*. Si el tema ya es tuyo, *Editar*: cambia ese mismo. |
-| **Personalizar → Al cambiar de tema** | *Crear un tema*, a partir del que tienes ahora. |
+| **Personalizar → Opciones de temas** | *Crear un tema*, a partir del que tienes ahora. |
 
 ## Qué se puede cambiar
 

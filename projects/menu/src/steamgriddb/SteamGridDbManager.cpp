@@ -4,6 +4,7 @@
 #include "MetadataStore.hpp"
 #include "core/ChunkedIo.hpp"
 #include "core/DebugLog.hpp"
+#include <atomic>
 #include <cstdlib>
 #include <chrono>
 #include <thread>
@@ -22,6 +23,7 @@
 #include <fstream>
 #include <future>
 #include <list>
+#include <map>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <system_error>
@@ -330,6 +332,12 @@ void invalidatePosterPresence(std::uint64_t titleId, std::uint16_t bits = 0xFFFF
         it->second.known &= static_cast<std::uint16_t>(~bits);
     ++g_posterPresenceGen;
 }
+
+constexpr const char* kPosterMemo = "sdmc:/config/SwitchU/cache/posters.txt";
+std::string g_posterMemo;                          // as it was read
+std::vector<std::uint64_t> g_posterRemembered;     // from it, not looked at yet
+std::vector<std::uint64_t> g_posterCorrections;
+std::atomic<bool> g_posterCorrected{false};
 
 // What metadata.json answers.
 constexpr std::uint16_t kPresChoices = kPresHeroPresentation | kPresWideHero | kPresSquareIcon
@@ -858,6 +866,70 @@ void SteamGridDbManager::warmBackgroundPresence(const std::vector<std::uint64_t>
     }
 }
 
+void SteamGridDbManager::readPosterMemo() {
+    std::ifstream in(kPosterMemo);
+    std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+    std::uint64_t id = 0;
+    int has = 0;
+    for (std::string line; std::getline(in, line); g_posterMemo += line + '\n') {
+        unsigned long long read = 0;
+        if (std::sscanf(line.c_str(), "%llx %d", &read, &has) != 2 || (id = read) == 0) continue;
+        auto& entry = g_posterPresence[id];
+        if (entry.known & kPresPoster) continue;
+        entry.known |= kPresPoster;
+        if (has) entry.value |= kPresPoster;
+        g_posterRemembered.push_back(id);
+    }
+}
+
+void SteamGridDbManager::writePosterMemo() {
+    std::string text;
+    {
+        std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+        std::map<std::uint64_t, bool> sorted;
+        for (const auto& [id, entry] : g_posterPresence)
+            if (entry.known & kPresPoster) sorted[id] = (entry.value & kPresPoster) != 0;
+        for (const auto& [id, has] : sorted) {
+            char line[32];
+            std::snprintf(line, sizeof(line), "%016llX %d\n", static_cast<unsigned long long>(id), has ? 1 : 0);
+            text += line;
+        }
+        if (text == g_posterMemo) return;
+    }
+    std::ofstream(kPosterMemo, std::ios::trunc) << text;
+}
+
+void SteamGridDbManager::recheckPosters() {
+    std::vector<std::uint64_t> remembered;
+    {
+        std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+        remembered.swap(g_posterRemembered);
+    }
+    for (const std::uint64_t id : remembered) {
+        std::uint64_t gen = 0;
+        {
+            std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+            gen = g_posterPresenceGen;
+        }
+        std::error_code ec;
+        const bool has = std::filesystem::exists(posterPath(id), ec);
+        std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+        auto& entry = g_posterPresence[id];
+        if (gen != g_posterPresenceGen) entry.known &= static_cast<std::uint16_t>(~kPresPoster); // added or removed meanwhile
+        if (!(entry.known & kPresPoster) || ((entry.value & kPresPoster) != 0) == has) continue;
+        entry.value ^= kPresPoster;
+        entry.known &= static_cast<std::uint16_t>(~kPresFitted);
+        g_posterCorrections.push_back(id);
+        g_posterCorrected.store(true);
+    }
+}
+
+std::vector<std::uint64_t> SteamGridDbManager::takePosterCorrections() {
+    if (!g_posterCorrected.exchange(false)) return {};
+    std::lock_guard<std::mutex> lock(g_posterPresenceMutex);
+    return std::exchange(g_posterCorrections, {});
+}
+
 void SteamGridDbManager::warmPosterPresence(const std::vector<std::uint64_t>& titleIds) {
     for (const std::uint64_t id : titleIds) {
         if (hasPoster(id)) (void)hasFittedPoster(id);
@@ -1062,10 +1134,13 @@ bool SteamGridDbManager::clearArtwork(std::uint64_t titleId, ArtworkKind kind) {
         removeFile(posterPath(titleId));
         removeFile(posterPath(titleId) + ".fit320x480.rgba-cache");
         removeFile(posterPath(titleId) + ".600x900.rgba-cache");
+        removeFile(posterPath(titleId) + ".400x600.rgba-cache");
+        removeFile(posterPath(titleId) + ".400x600.rgba-cache.sharp.bc7");
     }
     if (clearGridWide) {
         removeFile(gridWidePath(titleId));
         removeFile(gridWidePath(titleId) + ".460x215.rgba-cache");
+        removeFile(gridWidePath(titleId) + ".460x215.rgba-cache.sharp.bc7");
     }
     if (clearGridSquare) {
         removeFile(gridSquarePath(titleId));
@@ -1210,6 +1285,7 @@ bool SteamGridDbManager::start(const std::string& apiKey, std::vector<AppEntry> 
         m_status.total = static_cast<int>(apps.size());
         m_status.revision = nextRevision;
         m_changed.clear();
+        m_notFound.clear();
     }
     m_task = std::async(std::launch::async,
                         [this, apiKey, apps = std::move(apps), kinds]() mutable {
@@ -1221,6 +1297,17 @@ bool SteamGridDbManager::start(const std::string& apiKey, std::vector<AppEntry> 
 std::vector<std::uint64_t> SteamGridDbManager::takeChanged() {
     std::lock_guard<std::mutex> lock(m_mutex);
     return std::exchange(m_changed, {});
+}
+
+std::vector<std::uint64_t> SteamGridDbManager::takeNotFound() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return std::exchange(m_notFound, {});
+}
+
+steamgriddb::TitleArt SteamGridDbManager::artOf(std::uint64_t id) {
+    return {.square = hasGridSquare(id), .icon = hasIcon(id), .wide = hasGridWide(id), .poster = hasPoster(id),
+            .hero = hasHeroFile(id), .logo = hasLogoFile(id), .choseOwnIcon = metadataFlag(id, kPresSquareOwn),
+            .choseHeroTile = metadataFlag(id, kPresWideHero)};
 }
 
 SteamGridDbManager::Status SteamGridDbManager::status() const {
@@ -1251,16 +1338,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
     };
 
     nlohmann::json metadata = readMetadata(id);
-    steamgriddb::TitleArt has;
-    has.square = hasGridSquare(id);
-    has.icon = hasIcon(id);
-    has.wide = hasGridWide(id);
-    has.poster = hasPoster(id);
-    has.hero = hasHeroFile(id);
-    has.logo = hasLogoFile(id);
-    has.choseOwnIcon = metadataFlag(id, kPresSquareOwn);
-    has.choseHeroTile = metadataFlag(id, kPresWideHero);
-    const steamgriddb::TitlePlan plan = steamgriddb::planTitle(kinds, has);
+    const steamgriddb::TitlePlan plan = steamgriddb::planTitle(kinds, artOf(id));
 
     bool changed = false, gotHero = false;
     std::string failure;
@@ -1300,6 +1378,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
             if (m_cancelRequested.load()) break;
             if (kind == ArtworkKind::Icon && kinds.square && hasGridSquare(id)) continue; // it was for want of a cover
             progress(done);
+            updateStatus([kind](Status& s) { s.currentKind = kind; });
             const auto info = kindInfo(kind);
             const std::string destination = pathForKind(kind, id);
             try {
@@ -1332,6 +1411,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
                         metadata[info.flag] = true;
                         metadata[info.idKey] = ranked.front()->value("id", 0LL);
                         changed = true;
+                        updateStatus([](Status& s) { ++s.pictures; });
                         gotHero = gotHero || kind == ArtworkKind::Hero;
                     }
                 }
@@ -1376,7 +1456,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
     }
     if (!changed && !failure.empty())
         throw std::runtime_error(failure);
-    return changed ? Outcome::Changed : plan.get.empty() ? Outcome::Had : Outcome::NotFound;
+    return changed ? Outcome::Changed : plan.get.empty() ? Outcome::Had : Outcome::Bare;
 }
 
 void SteamGridDbManager::scrape(std::string apiKey, std::vector<AppEntry> apps,
@@ -1389,9 +1469,12 @@ void SteamGridDbManager::scrape(std::string apiKey, std::vector<AppEntry> apps,
 
     for (const auto& app : apps) {
         if (m_cancelRequested.load()) break;
-        updateStatus([&](Status& s) { s.currentTitle = app.title; });
+        updateStatus([&](Status& s) {
+            s.currentTitle = app.title;
+            s.currentKind = ArtworkKind::None;
+        });
 
-        Outcome outcome = Outcome::NotFound;
+        Outcome outcome = Outcome::Bare; // (or it failed)
         try {
             outcome = scrapeTitle(apiKey, app, kinds);
             broken = 0;
@@ -1419,7 +1502,11 @@ void SteamGridDbManager::scrape(std::string apiKey, std::vector<AppEntry> apps,
         updateStatus([&](Status& s) {
             ++s.completed;
             if (outcome == Outcome::Changed) ++s.matched;
-            else if (outcome == Outcome::NotFound) ++s.failed;
+            else if (outcome == Outcome::Bare) ++s.bare;
+            else if (outcome == Outcome::NotFound) {
+                ++s.failed;
+                m_notFound.push_back(app.titleId); // (under its lock)
+            }
             s.lastCompletedTitleId = app.titleId;
             s.progress01 = static_cast<float>(s.completed) / static_cast<float>(s.total);
         });
@@ -1433,8 +1520,8 @@ void SteamGridDbManager::scrape(std::string apiKey, std::vector<AppEntry> apps,
         s.error = stopped;
         s.currentTitle.clear();
     });
-    DebugLog::log("[steamgriddb] all games: %d of %d, %d new, %d not found%s%s", m_status.completed,
-                  m_status.total, m_status.matched, m_status.failed,
+    DebugLog::log("[steamgriddb] all games: %d of %d, %d new (%d pictures), %d without, %d not found%s%s", m_status.completed,
+                  m_status.total, m_status.matched, m_status.pictures, m_status.bare, m_status.failed,
                   stopped.empty() ? "" : ", stopped: ", stopped.c_str());
     m_running.store(false);
 }

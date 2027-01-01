@@ -30,6 +30,7 @@
     "customize_folders": "folder.png",
     "customize_home": "home.png",
     "customize_icons": "icons.png",
+    "customize_launch": "rocket.png",
     "customize_lock": "lock.png",
     "customize_row": "carousel.png",
     "customize_shop": "shop.png",
@@ -54,5 +55,5 @@
     "settings_system": "settings.png",
     "themes": "theme.png"
   },
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

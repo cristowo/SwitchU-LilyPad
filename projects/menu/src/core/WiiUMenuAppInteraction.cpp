@@ -1876,7 +1876,7 @@ void WiiUMenuApp::drawGameShell(nxui::Renderer& ren, const nxui::Rect& area, std
         : wide != Screen::ArtworkKind::None ? sizePreviewArt(titleId, wide) : nullptr;
     if (!cover) cover = sizePreviewArt(titleId, Screen::faceOf(titleId, RowShape::Square));
     m_previewsBoxes |= isGameBox(shell.shell);
-    settings::shells::drawShell(ren, settings::shells::shellIn(area, shell.shell), turn, shell.shell,
+    settings::shells::drawShell(ren, settings::shells::shellIn(area, shell.shell, shellsAsOnRow()), turn, shell.shell,
                                 gameShellColor(titleId, shell.shell, shell.color, coverColorOf(titleId)),
                                 m_theme.textSecondary.withAlpha(0.4f * opacity), cover, opacity, turn != 0.f ? 1.f : 0.f,
                                 spineOf(titleId));
@@ -3078,7 +3078,7 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
             {
                 {localI18n.tr("button.cancel", "Cancel"), []() {}, true},
                 {localI18n.tr("button.delete", "Delete"), [this, titleId, title]() {
-                    startSoftwareDeletion(titleId, title, true);
+                    startSoftwareDeletion({{titleId, title}}, true);
                 }, true},
             }, 0, {});
         focusManager().setFocus(m_dialog.get());

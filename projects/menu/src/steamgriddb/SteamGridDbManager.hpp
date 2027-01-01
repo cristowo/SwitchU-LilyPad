@@ -66,8 +66,8 @@ public:
         std::string message;
     };
 
-    // completed = matched (something new) + failed (nothing found) + the ones
-    // that had it already.
+    // completed = matched (something new) + failed (no game with that name) + bare
+    // (it has no such picture) + the ones that had it already.
     struct Status {
         bool running = false;
         bool finished = false;
@@ -76,7 +76,10 @@ public:
         int total = 0;
         int matched = 0;
         int failed = 0;
+        int bare = 0;
+        int pictures = 0; // new ones
         std::string currentTitle;
+        ArtworkKind currentKind = ArtworkKind::None;
         std::string error; // why it stopped before the end
         std::uint64_t lastCompletedTitleId = 0;
         float progress01 = 0.f;
@@ -110,6 +113,10 @@ public:
     bool start(const std::string& apiKey, std::vector<AppEntry> apps, ScrapeKinds kinds);
     /// The games whose art the last run changed (once).
     std::vector<std::uint64_t> takeChanged();
+    // Those of the last one that SteamGridDB has no game for.
+    std::vector<std::uint64_t> takeNotFound();
+    // What a game has (from the card, the first time).
+    static steamgriddb::TitleArt artOf(std::uint64_t titleId);
     void wait();
     void cancelAndWait();
     /// Non-blocking: scrape loop stops between titles. Prefer this from UI.
@@ -152,6 +159,13 @@ public:
     static bool hasFittedPoster(std::uint64_t titleId); // at the row's size, quick to read
     // Fill the hasPoster() answer cache for these titles (call off the UI thread).
     static void warmPosterPresence(const std::vector<std::uint64_t>& titleIds);
+    // Which titles have a poster, from one start to the next: asking the SD about
+    // each one kept HOME 0.35 s from showing. What was remembered is looked at again
+    // later, and those that are not so any more are given once.
+    static void readPosterMemo();
+    static void writePosterMemo();
+    static void recheckPosters();
+    static std::vector<std::uint64_t> takePosterCorrections();
     // What the first move to each game asks: its background and its logo.
     static void warmBackgroundPresence(const std::vector<std::uint64_t>& titleIds);
     static bool hasGridWide(std::uint64_t titleId);
@@ -210,13 +224,13 @@ public:
 private:
     void scrape(std::string apiKey, std::vector<AppEntry> apps, ScrapeKinds kinds);
     /// One game of scrape(). Throws when the network or the SD fails.
-    enum class Outcome { Had, Changed, NotFound };
+    enum class Outcome { Had, Changed, Bare, NotFound };
     Outcome scrapeTitle(const std::string& apiKey, const AppEntry& app, const ScrapeKinds& kinds);
     void updateStatus(const std::function<void(Status&)>& change);
 
     mutable std::mutex m_mutex;
     Status m_status;
-    std::vector<std::uint64_t> m_changed;
+    std::vector<std::uint64_t> m_changed, m_notFound;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_cancelRequested{false};
     std::future<void> m_task;

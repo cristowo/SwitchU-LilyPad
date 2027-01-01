@@ -91,6 +91,9 @@ bool Texture::updateRegion(const uint8_t*, int, int, int, int) {
     return false; // Thumbnail atlases are deko3d only.
 }
 
+// SDL2 reads no compressed textures: the caller keeps the plain one.
+bool Texture::loadFromBlocks(GpuDevice&, Renderer&, const uint8_t*, size_t, int, int) { return false; }
+
 bool Texture::loadFromPixelsPooled(GpuDevice& gpu, Renderer& ren,
                                     const uint8_t* rgba, int w, int h)
 {

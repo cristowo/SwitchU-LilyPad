@@ -26,18 +26,12 @@ constexpr const char* kFiles[kCount] = {
     "settings_sleep.png", "settings_about.png",
     "customize_themes.png", "customize_shop.png", "customize_icons.png", "customize_change.png",
     "customize_effects.png", "customize_home.png", "customize_row.png", "customize_folders.png",
-    "customize_lock.png",
+    "customize_lock.png", "customize_launch.png",
     "options_game.png", "options_size.png", "options_medals.png",
     "options_widget.png", "options_frame.png",
     "battery100.png", "battery75.png", "battery50.png", "battery25.png", "battery0.png",
 };
 static_assert(sizeof(kFiles) / sizeof(kFiles[0]) == kCount);
-
-struct Decoded {
-    int slot = 0;
-    bool tinted = false;
-    DecodedAdaptiveIcon icon;
-};
 
 struct Store {
     std::array<PackGlyph, kCount> glyphs;
@@ -47,13 +41,13 @@ struct Store {
     // What HOME doesn't show (Settings, the player's untinted marks) comes
     // after it: decoded on a worker, uploaded a couple a frame.
     std::function<void()> restTask;
-    std::vector<Decoded> restUpload;
+    std::vector<ReadyPicture> restUpload;
 
     std::mutex mutex; // the rest: shared with the workers
     std::string aheadKey;
-    std::vector<Decoded> ahead;
+    std::vector<ReadyPicture> ahead;
     unsigned generation = 0;
-    std::vector<Decoded> rest;
+    std::vector<ReadyPicture> rest;
     std::atomic<bool> restReady{false};
 };
 // ponytail: leaked on purpose, so no texture outlives the GPU at exit.
@@ -69,10 +63,32 @@ std::string glyphKey(const std::string& packId, const HslAdjust& tint) {
     return packId + tintKey;
 }
 
-// CPU and SD only: runs on a worker too. home: what HOME's bars draw; else the rest.
-std::vector<Decoded> decodeGlyphs(const std::string& assetsBase, const std::string& packId,
-                                  const HslAdjust& tint, bool home) {
-    std::vector<Decoded> out;
+// CPU and SD only: runs on a worker too.
+std::vector<ReadyPicture> decodeGlyphs(const std::string& assetsBase, const std::string& packId,
+                                       const HslAdjust& tint, bool home) {
+    auto out = findPackGlyphs(assetsBase, packId, tint, home);
+    for (auto& glyph : out)
+        if (glyph.path.empty() || !decodeMaybeAdaptiveIcon(glyph.path, glyph.icon, 128, glyph.tinted ? &tint : nullptr))
+            glyph.icon.rgba.clear();
+    std::erase_if(out, [](const ReadyPicture& d) { return d.icon.rgba.empty(); });
+    return out;
+}
+
+void upload(Store& s, nxui::GpuDevice& gpu, nxui::Renderer& ren, const ReadyPicture& d) {
+    const auto slot = static_cast<std::size_t>(std::find(std::begin(kFiles), std::end(kFiles), d.name) - std::begin(kFiles));
+    if (slot >= s.glyphs.size()) return;
+    PackGlyph& glyph = s.glyphs[slot];
+    if (!(d.tinted ? glyph.tinted : glyph.texture)
+             .loadFromPixels(gpu, ren, d.icon.rgba.data(), d.icon.w, d.icon.h))
+        return;
+    if (!d.tinted) glyph.adaptive = d.icon.adaptive;
+    s.loaded[slot] = true;
+}
+} // namespace
+
+std::vector<ReadyPicture> findPackGlyphs(const std::string& assetsBase, const std::string& packId,
+                                         const HslAdjust& tint, bool home) {
+    std::vector<ReadyPicture> out;
     std::vector<std::string> files;
     for (int i = 0; i < kCount; ++i) {
         const auto slot = static_cast<PackSlot>(i);
@@ -83,27 +99,13 @@ std::vector<Decoded> decodeGlyphs(const std::string& assetsBase, const std::stri
         const bool settings = slot >= PackSlot::SettingsSystem && slot <= PackSlot::OptionsFrame;
         const bool tinted = chrome && tint.enabled; // HOME's copy; menus draw the plain one
         if (home ? settings : !(settings || tinted)) continue;
-        out.push_back({i, home && tinted, {}});
+        out.push_back({kFiles[i], {}, home && tinted, {}});
         files.push_back(kFiles[i]);
     }
-    const auto paths = resolveGlyphPaths(assetsBase, packId, files);
-    for (std::size_t i = 0; i < out.size(); ++i)
-        if (paths[i].empty() || !decodeMaybeAdaptiveIcon(paths[i], out[i].icon, 128,
-                                                         out[i].tinted ? &tint : nullptr))
-            out[i].icon.rgba.clear();
-    std::erase_if(out, [](const Decoded& d) { return d.icon.rgba.empty(); });
+    auto paths = resolveGlyphPaths(assetsBase, packId, files);
+    for (std::size_t i = 0; i < out.size(); ++i) out[i].path = std::move(paths[i]);
     return out;
 }
-
-void upload(Store& s, nxui::GpuDevice& gpu, nxui::Renderer& ren, const Decoded& d) {
-    PackGlyph& glyph = s.glyphs[d.slot];
-    if (!(d.tinted ? glyph.tinted : glyph.texture)
-             .loadFromPixels(gpu, ren, d.icon.rgba.data(), d.icon.w, d.icon.h))
-        return;
-    if (!d.tinted) glyph.adaptive = d.icon.adaptive;
-    s.loaded[d.slot] = true;
-}
-} // namespace
 
 const char* packSlotFile(PackSlot slot) {
     const int i = static_cast<int>(slot);
@@ -116,12 +118,11 @@ const PackGlyph* packGlyph(PackSlot slot) {
     return &store().glyphs[i];
 }
 
-void predecodePackGlyphs(const std::string& assetsBase, const std::string& packId,
-                         const HslAdjust& tint) {
-    auto decoded = decodeGlyphs(assetsBase, packId, tint, true);
+void takePackGlyphs(std::vector<ReadyPicture> glyphs, const std::string& packId, const HslAdjust& tint) {
+    std::erase_if(glyphs, [](const ReadyPicture& d) { return d.icon.rgba.empty(); });
     Store& s = store();
     std::lock_guard lock(s.mutex);
-    s.ahead = std::move(decoded);
+    s.ahead = std::move(glyphs);
     s.aheadKey = glyphKey(packId, tint);
 }
 
@@ -138,7 +139,7 @@ void loadPackGlyphs(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     s.loaded = {};
     s.restUpload.clear();
 
-    std::vector<Decoded> home;
+    std::vector<ReadyPicture> home;
     bool ahead = false;
     unsigned generation = 0;
     {

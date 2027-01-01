@@ -298,7 +298,6 @@ std::uint32_t TabbedOverlayScreen::tabGlyphCodepoint(TabGlyph glyph) {
     case TabGlyph::Themes:        return 0xE40A; // palette
     case TabGlyph::ThemeShop:     return 0xEA12; // storefront
     case TabGlyph::ThemeIcons:    return 0xE1BD; // widgets (was Icon Shop)
-    case TabGlyph::IconShop:      return 0xEA12; // storefront (same shop mark)
     case TabGlyph::ThemeChange:   return 0xE863; // autorenew
     case TabGlyph::Interface:     return 0xE871; // dashboard
     case TabGlyph::RowView:       return 0xE8EB; // view_carousel
@@ -312,6 +311,7 @@ std::uint32_t TabbedOverlayScreen::tabGlyphCodepoint(TabGlyph glyph) {
     case TabGlyph::Widget:        return 0xE1BD; // widgets
     case TabGlyph::Frame:         return 0xE3D9; // filter_frames
     case TabGlyph::Search:        return 0xE8B6; // search
+    case TabGlyph::Launch:        return 0xE038; // play_circle_filled
     case TabGlyph::None:          return 0;
     default:                      return static_cast<std::uint32_t>(glyph);
     }
@@ -365,8 +365,7 @@ void TabbedOverlayScreen::drawTabGlyph(nxui::Renderer& ren,
         case Glyph::Sleep:         slot = PackSlot::SettingsSleep; break;
         case Glyph::About:         slot = PackSlot::SettingsAbout; break;
         case Glyph::Themes:        slot = PackSlot::CustomizeThemes; break;
-        case Glyph::ThemeShop:
-        case Glyph::IconShop:      slot = PackSlot::CustomizeShop; break;
+        case Glyph::ThemeShop:     slot = PackSlot::CustomizeShop; break;
         case Glyph::ThemeIcons:    slot = PackSlot::CustomizeIcons; break;
         case Glyph::ThemeChange:   slot = PackSlot::CustomizeChange; break;
         case Glyph::Effects:       slot = PackSlot::CustomizeEffects; break;
@@ -374,6 +373,7 @@ void TabbedOverlayScreen::drawTabGlyph(nxui::Renderer& ren,
         case Glyph::RowView:       slot = PackSlot::CustomizeRow; break;
         case Glyph::Folders:       slot = PackSlot::CustomizeFolders; break;
         case Glyph::LockScreen:    slot = PackSlot::CustomizeLock; break;
+        case Glyph::Launch:        slot = PackSlot::CustomizeLaunch; break;
         case Glyph::Game:          slot = PackSlot::OptionsGame; break;
         case Glyph::TileSize:      slot = PackSlot::OptionsSize; break;
         case Glyph::Medals:        slot = PackSlot::OptionsMedals; break;
@@ -564,14 +564,6 @@ void TabbedOverlayScreen::drawTabGlyph(nxui::Renderer& ren,
         }
         break;
     }
-    case Glyph::IconShop: {
-        ren.drawRoundedRect({c.x - 7.5f * s, c.y - 1.2f * s, 15.f * s, 8.8f * s},
-                            color.withAlpha(color.a * 0.20f), 2.0f * s);
-        ren.drawRoundedRectOutline({c.x - 7.5f * s, c.y - 1.2f * s, 15.f * s, 8.8f * s},
-                                   color, 2.0f * s, t);
-        ren.drawRoundedRect({c.x - 3.2f * s, c.y - 7.8f * s, 6.4f * s, 6.4f * s}, color, 1.2f * s);
-        break;
-    }
     case Glyph::Interface: {
         ren.drawRoundedRect({c.x - 8.5f * s, c.y - 6.5f * s, 17.f * s, 3.2f * s}, color, 1.4f * s);
         ren.drawRoundedRect({c.x - 8.5f * s, c.y - 1.6f * s, 11.f * s, 3.2f * s},
@@ -646,7 +638,7 @@ void TabbedOverlayScreen::layoutTabChildren(const nxui::Rect& tr) {
     for (int i = 0; i < (int)tabChildren.size(); ++i) {
         if (peerSlots) tabY += railGroupHeight(i);
         tabChildren[i]->setRect({tr.x + kTabRailInset, tabY, tabW, tabH});
-        tabY += tabH + kTabCardGap + (peerSlots ? 0.f : tabBranchExtraHeight(i));
+        tabY += tabH + kTabCardGap;
     }
 }
 
@@ -768,6 +760,9 @@ float TabbedOverlayScreen::itemHeight(const SettingItem& item, float contentWidt
         // Fill the content pane so the cube can sit in true vertical center.
         return std::max(kLoadingHeight, contentRect().height - 4.f);
     }
+
+    if (item.tick || item.listed) return kTickRowHeight; // (all the same: there may be hundreds)
+    if (item.type == ItemType::Info && item.tableColumns) return kTableHeadHeight;
 
     float height = kRowHeight;
     const float labelWidth = std::max(1.f, contentWidth - 104.f);
@@ -933,6 +928,10 @@ TabbedOverlayScreen::DropdownGeom TabbedOverlayScreen::layoutDropdown(const nxui
 
     geom.ctrlX = cr.x + cr.width * 0.40f;
     geom.ctrlW = cr.width * 0.60f;
+    if (!item.cells.empty()) { // under its column
+        geom.ctrlX = item.focusedHit().x;
+        geom.ctrlW = item.focusedHit().width;
+    }
     geom.optH = 46.f;
 
     int total = (int)item.options.size();
@@ -946,10 +945,9 @@ TabbedOverlayScreen::DropdownGeom TabbedOverlayScreen::layoutDropdown(const nxui
         return (float)vis * geom.optH + kListPad;
     };
 
+    // With no room under or over its row (a tab with a picture), it goes over the
+    // row's value: all the choices on show come before that.
     int visible = std::min(total, kMaxVisible);
-    float fitSpace = std::max(spaceBelow, spaceAbove);
-    while (visible > 1 && heightFor(visible) > fitSpace + 0.5f)
-        --visible;
     if (heightFor(visible) > avail + 0.5f)
         visible = std::max(1, (int)std::floor((avail - kListPad) / geom.optH));
     visible = std::clamp(visible, 1, std::min(total, kMaxVisible));
@@ -985,6 +983,11 @@ void TabbedOverlayScreen::openDropdown(int rawIdx) {
         return;
 
     auto& item = items[rawIdx];
+    if (!item.cells.empty()) {
+        const auto& cell = item.cells[static_cast<std::size_t>(item.focusedCell())];
+        item.options = cell.options;
+        item.intVal = cell.value;
+    }
     if (item.type != ItemType::Selector || item.options.empty())
         return;
 
@@ -1034,10 +1037,7 @@ float TabbedOverlayScreen::tabRailContentHeight() const {
         for (int i = 0; i < topRailSlotCount(); ++i) height += railGroupHeight(i);
         return height;
     }
-    float height = kTabRailInset * 2.f + kTabRowHeight * (float)m_tabs.size();
-    for (int i = 0; i < (int)m_tabs.size(); ++i)
-        height += tabBranchExtraHeight(i);
-    return height;
+    return kTabRailInset * 2.f + kTabRowHeight * (float)m_tabs.size();
 }
 
 void TabbedOverlayScreen::activateTopRailSlot(int slot) {
@@ -1059,7 +1059,6 @@ void TabbedOverlayScreen::activateTopRailSlot(int slot) {
         closeDropdown(false);
         rebuildContentItems();
     }
-    onTabRailParentActivated(slot);
 }
 
 void TabbedOverlayScreen::rebuildTabBar() {
@@ -1210,11 +1209,6 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
     float tabH = kTabRowHeight - kTabCardGap;
     float rowOpacity = opacity * reveal;
     float rowYOffset = (1.f - reveal) * 6.f;
-    struct BranchDraw {
-        int index = -1;
-        nxui::Rect rect;
-    };
-    std::vector<BranchDraw> branchDraws;
 
     if (topRail) {
         const bool iconOnly = useIconOnlyTopTabs();
@@ -1273,30 +1267,14 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
                                                 : TabbedOverlayScreen::TabGlyph::None);
             tab->setRect({tr.x + kTabRailInset, tabY + rowYOffset, tabW, tabH});
             tab->setOpacity(rowOpacity);
-            const bool branchFocus = (i == m_tabIndex) && tabBranchConsumesFocus();
-            // When a nested shop child owns focus, the parent is not the active tab.
             tab->sync(m_tabs[i].name,
                       m_font,
                       m_theme,
-                      i == m_tabIndex && !branchFocus,
-                      m_focusArea == FocusArea::Tabs && i == m_tabIndex && !branchFocus,
+                      i == m_tabIndex,
+                      m_focusArea == FocusArea::Tabs && i == m_tabIndex,
                       m_uiTime,
                       m_tabAccentW.value());
             tabY += tabH + kTabCardGap;
-            const float extra = tabBranchExtraHeight(i);
-            if (extra > 0.5f) {
-                const float branchH = std::max(0.f, std::min(tabH, extra - kTabCardGap));
-                branchDraws.push_back({
-                    i,
-                    {
-                        tr.x + kTabRailInset,
-                        tabY + rowYOffset,
-                        tabW,
-                        branchH
-                    }
-                });
-                tabY += extra;
-            }
         }
     }
 
@@ -1305,15 +1283,12 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
             ? topRailFocusIndex() : m_tabIndex;
         if (focusSlot >= 0 && focusSlot < (int)tabChildren.size()) {
             nxui::Rect focusRect = tabChildren[focusSlot]->rect().expanded(1.f);
-            (void)tabFocusCursorRect(focusRect);
             m_focusCursor.moveTo(focusRect, 16.f, 0.08f);
         }
     }
 
     ren.pushClipRect(tr);
     m_tabBar->render(ren);
-    for (const auto& branch : branchDraws)
-        drawTabBranch(ren, branch.index, branch.rect, rowOpacity);
 
     // Hairline separators between tabs (same language as content dividers).
     if (m_theme && tabChildren.size() > 1) {
@@ -1358,21 +1333,11 @@ void TabbedOverlayScreen::drawTabs(nxui::Renderer& ren, const nxui::Rect& panel,
                     ren.drawRect({x0, y - 0.5f, w, 1.f}, div);
             }
         } else {
-            // Visual peer rows: parent tabs + any legacy nested branch.
-            std::vector<nxui::Rect> rows;
-            rows.reserve((size_t)slotCount + branchDraws.size());
-            for (int i = 0; i < slotCount; ++i) {
+            for (int i = 0; i + 1 < slotCount; ++i) {
                 const nxui::Rect a = tabChildren[i]->rect();
-                if (a.width > 1.f)
-                    rows.push_back(a);
-                for (const auto& branch : branchDraws) {
-                    if (branch.index == i && branch.rect.width > 1.f)
-                        rows.push_back(branch.rect);
-                }
-            }
-            for (size_t i = 0; i + 1 < rows.size(); ++i) {
-                const nxui::Rect& a = rows[i];
-                const nxui::Rect& b = rows[i + 1];
+                const nxui::Rect b = tabChildren[i + 1]->rect();
+                if (a.width <= 1.f || b.width <= 1.f)
+                    continue;
                 const float y = (a.bottom() + b.y) * 0.5f;
                 const float x0 = a.x + 14.f;
                 const float w = std::max(0.f, a.width - 28.f);
@@ -1447,6 +1412,22 @@ TabbedOverlayScreen::SettingItem TabbedOverlayScreen::Tab::groupsRow(std::vector
     return row;
 }
 
+// One of a bar where one is chosen: its name, with its glyph before it if it has one.
+void TabbedOverlayScreen::drawGroupChip(nxui::Renderer& ren, const nxui::Rect& chip, const std::string& text, bool on,
+                                        float opacity, TabGlyph glyph) const {
+    constexpr float kText = 0.8f, kGlyph = 30.f;
+    const float radius = chip.height * 0.5f, lead = glyph == TabGlyph::None ? 0.f : kGlyph;
+    ren.drawRoundedRect(chip, on ? m_theme->cursorNormal.withAlpha(0.22f * opacity)
+                                 : m_theme->textSecondary.withAlpha(0.08f * opacity), radius);
+    if (on) ren.drawRoundedRectOutline(chip, m_theme->cursorNormal.withAlpha(0.7f * opacity), radius, 1.5f);
+    const nxui::Color color = (on ? m_theme->textPrimary : m_theme->textSecondary).withAlpha(opacity);
+    const std::string name = settings::widgets::fitTextToWidth(m_smallFont, text, kText, chip.width - 24.f - lead);
+    const nxui::Vec2 size = m_smallFont->measure(name) * kText;
+    const float x = chip.center().x - (lead + size.x) * 0.5f;
+    if (lead > 0.f) drawTabGlyph(ren, glyph, {x + 11.f, chip.center().y}, color, 0.9f, m_iconFont);
+    ren.drawText(name, {x + lead, chip.center().y - size.y * 0.5f}, m_smallFont, color, kText);
+}
+
 // The picture, and the bar of the groups under it.
 void TabbedOverlayScreen::drawGroups(nxui::Renderer& ren, const nxui::Rect& sheet, float opacity) {
     Tab& tab = m_tabs[static_cast<std::size_t>(m_tabIndex)];
@@ -1455,21 +1436,14 @@ void TabbedOverlayScreen::drawGroups(nxui::Renderer& ren, const nxui::Rect& shee
                              std::max(0.f, sheet.width - kContentCardInsetX * 2.f), tab.pictureHeight};
     if (tab.drawPicture) tab.drawPicture(ren, picture, *m_theme, opacity);
 
-    constexpr float kGap = 8.f, kText = 0.8f;
+    constexpr float kGap = 8.f;
     const int count = tab.groupCount();
     const float w = (picture.width - kGap * static_cast<float>(count - 1)) / static_cast<float>(count);
     row.checkHits.resize(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i) {
-        const nxui::Rect chip{picture.x + static_cast<float>(i) * (w + kGap), picture.bottom() + 12.f, w, kGroupsHeight};
+        const nxui::Rect chip{picture.x + static_cast<float>(i) * (w + kGap), picture.y + tab.groupsTop(), w, kGroupsHeight};
         row.checkHits[static_cast<std::size_t>(i)] = chip;
-        const bool on = i == tab.group;
-        ren.drawRoundedRect(chip, on ? m_theme->cursorNormal.withAlpha(0.22f * opacity)
-                                     : m_theme->textSecondary.withAlpha(0.08f * opacity), kGroupsHeight * 0.5f);
-        if (on) ren.drawRoundedRectOutline(chip, m_theme->cursorNormal.withAlpha(0.7f * opacity), kGroupsHeight * 0.5f, 1.5f);
-        const std::string name = settings::widgets::fitTextToWidth(m_smallFont, row.options[static_cast<std::size_t>(i)], kText, w - 24.f);
-        const nxui::Vec2 size = m_smallFont->measure(name) * kText;
-        ren.drawText(name, {chip.center().x - size.x * 0.5f, chip.center().y - size.y * 0.5f}, m_smallFont,
-                     (on ? m_theme->textPrimary : m_theme->textSecondary).withAlpha(opacity), kText);
+        drawGroupChip(ren, chip, row.options[static_cast<std::size_t>(i)], i == tab.group, opacity);
     }
     if (onGroups()) m_focusCursor.moveTo(row.checkHits[static_cast<std::size_t>(tab.group)].expanded(3.f), kGroupsHeight * 0.5f, 0.08f);
 }
@@ -1600,7 +1574,7 @@ void TabbedOverlayScreen::drawContent(nxui::Renderer& ren, const nxui::Rect& pan
         // highlight so L/R focus on the buttons themselves stays readable.
         const bool multiButton = selected
             && ((items[i].type == ItemType::Action && items[i].hasSecondaryAction())
-                || items[i].isChecks() || !items[i].extras.empty());
+                || items[i].isChecks() || !items[i].extras.empty() || !items[i].cells.empty());
         settings::widgets::drawSettingItem(ren, items[i], itemRect, ctx, rowOpacity,
                                            selected && !multiButton);
 

@@ -37,7 +37,8 @@ void LayoutFlipButton::onUpdate(float dt) {
 }
 
 void LayoutFlipButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
-                                  const std::string& path) {
+                                  const std::string& path,
+                                  const switchu::icons::DecodedAdaptiveIcon* ready) {
     if (m_iconLoadAttempted && m_iconPath == path)
         return;
     m_iconLoadAttempted = true;
@@ -51,7 +52,7 @@ void LayoutFlipButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     if (!switchu::icons::loadMaybeAdaptiveIcon(m_icon, gpu, ren, path,
                                                &m_iconAdaptive, 128,
                                                &meanLuma, &m_iconContrastMask,
-                                               m_hslAdjust.enabled ? &m_hslAdjust : nullptr)) {
+                                               m_hslAdjust.enabled ? &m_hslAdjust : nullptr, ready)) {
         m_iconAdaptive = false;
         return;
     }
@@ -59,10 +60,11 @@ void LayoutFlipButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
 }
 
 void LayoutFlipButton::reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
-                                  const std::string& path) {
+                                  const std::string& path,
+                                  const switchu::icons::DecodedAdaptiveIcon* ready) {
     m_iconLoadAttempted = false;
     m_iconAdaptive = false;
-    ensureIcon(gpu, ren, path);
+    ensureIcon(gpu, ren, path, ready);
 }
 
 void LayoutFlipButton::setColourIconContrast(bool enabled) {

@@ -92,6 +92,20 @@ Texture::~Texture() {
 bool Texture::loadFromPixels(GpuDevice& gpu, Renderer& ren,
                              const uint8_t* rgba, int w, int h)
 {
+    return load(gpu, ren, rgba, static_cast<uint32_t>(w) * h * 4, w, h, DkImageFormat_RGBA8_Unorm);
+}
+
+bool Texture::loadFromBlocks(GpuDevice& gpu, Renderer& ren,
+                             const uint8_t* bc7, size_t size, int w, int h)
+{
+    if (w <= 0 || h <= 0 || w % 4 != 0 || h % 4 != 0 || size != static_cast<size_t>(w) * h)
+        return false;
+    return load(gpu, ren, bc7, static_cast<uint32_t>(size), w, h, DkImageFormat_RGBA_BC7_Unorm);
+}
+
+bool Texture::load(GpuDevice& gpu, Renderer& ren, const uint8_t* data, uint32_t size,
+                   int w, int h, DkImageFormat format)
+{
     m_gpu = &gpu;
     m_renderer = &ren;
 
@@ -127,7 +141,7 @@ bool Texture::loadFromPixels(GpuDevice& gpu, Renderer& ren,
     dk::ImageLayout layout;
     dk::ImageLayoutMaker{gpu.device()}
         .setFlags(0)
-        .setFormat(DkImageFormat_RGBA8_Unorm)
+        .setFormat(format)
         .setDimensions(w, h)
         .initialize(layout);
 
@@ -173,7 +187,7 @@ bool Texture::loadFromPixels(GpuDevice& gpu, Renderer& ren,
 
     m_image.initialize(layout, m_mem, 0);
 
-    if (!gpu.uploadTexture(m_image, rgba, w * h * 4, w, h)) {
+    if (!gpu.uploadTexture(m_image, data, size, w, h, format == DkImageFormat_RGBA_BC7_Unorm)) {
         m_slot = oldSlot;
         std::printf("[Texture] uploadTexture FAILED (%dx%d)\n", w, h);
         // Half a texture is worse than none: it can still be bound and drawn.

@@ -4,13 +4,17 @@
 #include "core/AppLayoutMode.hpp"
 #include "core/Loop.hpp"
 #include "core/RowPlace.hpp"
+#include "CoverStore.hpp"
 #include <nxui/core/Texture.hpp>
 #include <nxui/core/GpuDevice.hpp>
 #include <nxui/core/Renderer.hpp>
 #include <nxui/core/ThreadPool.hpp>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <cstdint>
 #include <functional>
 #include <future>
@@ -29,6 +33,10 @@ public:
         std::vector<uint8_t> rgba;
         int w = 0, h = 0;
         int color = -1; // of the whole of it, as a folder's (coverColor())
+        // rgba holds BC7 blocks, from the cover's own file (CoverStore.hpp);
+        // stamp is then what that file was made from.
+        bool packed = false;
+        std::uint64_t stamp = 0;
     };
 
     // CPU-only helper. Safe on a ThreadPool worker; upload stays on the UI thread.
@@ -83,6 +91,24 @@ public:
     /// Drop cached compressed bytes for one title so the next page stream
     /// re-reads via the icon data loader (e.g. 2x3 grid tiles switching to poster).
     void invalidateTitleArt(uint64_t titleId);
+    // Uninstalled: its covers go from the SD.
+    void forgetGoneTitle(std::uint64_t titleId);
+
+    // The covers from their one file (CoverStore.hpp). At the very start those of the
+    // screen HOME was left on, that go up together the first time their page is asked
+    // for; the others once HOME has read its own pictures: together they made it late.
+    // Only those of the shape HOME wears now: the pack keeps other shapes' too.
+    void readLastScreen(nxui::ThreadPool& pool);
+    void readOtherCovers(); // once: the calls after it do nothing
+    bool coversArriving() const { return m_readOpen || !m_heldDone; } // onPageChanged() puts them up
+    // For a worker, as HOME is left: writes down which ones those are.
+    std::function<void()> noteScreen(int currentPage, int iconsPerPage) const;
+    // While nothing else is going on: compresses the covers that are not yet,
+    // one at a time, and checks those that were read ahead. Then, when `allIn` (all
+    // that HOME has are up), the one file for the next start.
+    void tendCovers(bool allIn);
+    // A title is starting: HOME waits for its workers to close, so none of that.
+    void setLeaving(bool leaving);
 
     // Temporarily allow more decodes and uploads per frame, e.g. right after a
     // fast HOME return so the visible page fills in at once instead of one icon
@@ -139,8 +165,6 @@ public:
     // Release everything (textures + compressed data).
     void clear();
     void cancelPending();
-    // Drop in-flight decodes except one title (keep focused art during morph).
-    void cancelPendingExcept(std::uint64_t keepTitleId);
 
     // Keep internal compressed data and loaded-slot mappings aligned when
     // app entries are swapped in the grid model.
@@ -192,12 +216,26 @@ private:
     std::vector<PendingDecode> m_pendingDecodes;
     std::vector<uint64_t> m_failedTitleIds;
 
+    // Pool of reusable GPU textures.
+    struct TexSlot {
+        nxui::Texture texture;
+        int appIndex = -1;   // which app currently occupies this slot (-1 = free)
+        // Art of a title that left the model (folder open/close); reattached
+        // by reconcileTitleIds instead of reloading from the SD.
+        uint64_t parkedTitle = 0;
+        RowShape art = RowShape::Square;
+        bool outdated = false; // its picture was changed since
+        int color = -1;
+        bool packed = false;
+        bool settled = false; // its cover's file is up to date
+        std::uint64_t stamp = 0;
+    };
+
     struct ShadowPrefetchEntry {
         std::uint64_t titleId = 0;
         RowShape art = RowShape::Square;
-        int color = -1;
         DecodedIcon decoded;
-        std::unique_ptr<nxui::Texture> texture;
+        std::unique_ptr<TexSlot> slot;
         bool failed = false;
         bool decodedReady = false;
         bool uploaded = false;
@@ -213,20 +251,64 @@ private:
     bool isArtStale(int appIndex) const;
     void forgetParkedArt(std::uint64_t titleId);
 
-    // Pool of reusable GPU textures.
-    struct TexSlot {
-        nxui::Texture texture;
-        int appIndex = -1;   // which app currently occupies this slot (-1 = free)
-        // Art of a title that left the model (folder open/close); reattached
-        // by reconcileTitleIds instead of reloading from the SD.
-        uint64_t parkedTitle = 0;
-        RowShape art = RowShape::Square;
-        bool outdated = false; // its picture was changed since
-        int color = -1;
-    };
     // Compressed icon bytes of titles that left the model, same reason.
     std::unordered_map<uint64_t, std::vector<uint8_t>> m_parkedCompressed;
     std::vector<std::unique_ptr<TexSlot>> m_pool;
+
+    static DecodedIcon loadCover(std::uint64_t titleId, RowShape art, const IconDataLoader& loader,
+                                 std::vector<uint8_t> compressed, bool renewed,
+                                 const std::atomic<bool>& cancelled);
+    static bool upload(TexSlot& slot, nxui::GpuDevice& gpu, nxui::Renderer& ren, const DecodedIcon& icon, RowShape art);
+    int takeSlot(int appIndex, const nxui::GpuDevice& gpu, const std::vector<std::shared_ptr<GlossyIcon>>& allIcons);
+    void forgetCover(std::uint64_t titleId);
+    std::vector<int> appsOnScreen(int currentPage, int iconsPerPage) const;
+    void takeArrived();
+    int placeHeld(const std::vector<int>& apps, int most, std::uint64_t margin, nxui::GpuDevice& gpu,
+                  nxui::Renderer& ren, const std::vector<std::shared_ptr<GlossyIcon>>& allIcons);
+    void packCovers();
+
+    struct ReadAhead {
+        std::mutex lock; // of the first two
+        std::vector<switchu::covers::Cover> has, arrived; // what the pack has, with no blocks; what is read
+        std::atomic<int> reading{0}; // jobs
+        std::atomic<bool> stop{false};
+        // On a worker. The first time, with nothing wanted: the last screen's.
+        void read(switchu::covers::Screen wanted, bool first);
+    };
+    std::shared_ptr<ReadAhead> m_read = std::make_shared<ReadAhead>();
+    bool m_readOpen = false; // not all of it taken yet
+    bool m_othersAsked = false;
+    // By coverId(): read and not up, and still to be read.
+    std::unordered_map<std::uint64_t, switchu::covers::Cover> m_held;
+    std::unordered_set<std::uint64_t> m_toArrive;
+    using Stamps = std::map<switchu::covers::Screen::value_type, std::uint64_t>; // by title and art
+    Stamps m_packStamps; // what the pack has
+    bool m_heldDone = true;   // those left are for titles, or art, not in sight
+    bool m_packTried = false; // written at most once a session, but for a change of art
+    bool m_packOld = false;   // some art changed since it was written
+    int m_aheadUp = 0;
+    static constexpr int kAheadPerFrame = 4;
+    static constexpr std::size_t kPackCovers = 128; // ponytail: 19 MB at most; the first ones of a larger library
+    struct CoverJob {
+        std::uint64_t titleId = 0;
+        RowShape art = RowShape::Square;
+        enum class Result { Failed, Fresh, Written } result = Result::Failed;
+        std::atomic<bool> cancelled{false};
+        std::atomic<bool> outdated{false}; // its art changed meanwhile
+        Stamps packed; // with titleId 0, the pack: what it has now
+        std::future<void> future;
+    };
+    std::shared_ptr<CoverJob> m_coverJob;
+    // Title and art already tried: once a session each, whatever came of it.
+    static std::uint64_t coverId(std::uint64_t titleId, RowShape art) {
+        return titleId ^ (static_cast<std::uint64_t>(art) + 1) << 56;
+    }
+    std::unordered_set<std::uint64_t> m_coverTried;
+    // Changed this session: their file, if it is still there, is the old one.
+    std::unordered_set<std::uint64_t> m_coverRenewed;
+    bool m_leaving = false;
+    // For the log: how a page was filled.
+    struct PageFill { bool open = false; int fromScreen = 0, packed = 0, plain = 0; std::chrono::steady_clock::time_point since{}; } m_fill;
 
     // Maps app index → pool slot index (-1 = not loaded).
     std::vector<int> m_appToSlot;

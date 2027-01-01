@@ -111,6 +111,10 @@ inline constexpr Target kSwitifyTarget{kServiceName, kProgramId, kExefsPath, "[s
 inline constexpr Target kYouTubeTarget{"swuytm", 0x420000000059544DULL,
     "sdmc:/atmosphere/contents/420000000059544D/exefs.nsp", "[ytmusic]", true};
 
+// Any service and program, not only these two (usb/Mtp.cpp).
+bool serviceRegistered(const char* service);
+std::uint32_t launchProgram(std::uint64_t programId); // a Result
+
 class Client {
 public:
     static constexpr int kCoverDecodeSide = 256;

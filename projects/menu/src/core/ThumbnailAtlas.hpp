@@ -27,6 +27,7 @@ public:
     // Reads the file on a worker; poll() uploads the result.
     void startLoad(nxui::ThreadPool& pool);
     bool loadStarted() const { return m_loadStarted; }
+    bool loading() const { return m_loadJob != nullptr; } // until poll() takes it
     // True on the frame the texture became available.
     bool poll(nxui::GpuDevice& gpu, nxui::Renderer& renderer);
     // Gives the GPU memory back (Frame Tap headroom). Waits for the GPU.

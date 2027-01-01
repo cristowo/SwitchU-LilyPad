@@ -27,7 +27,6 @@ class ControllersTab;
 class BluetoothTab;
 class SleepTab;
 class ThemeShopInstalledTab;
-class ThemeShopCommunityTab;
 }
 
 class TabbedOverlayScreen : public nxui::GlassWidget {
@@ -74,7 +73,6 @@ public:
         Themes,
         ThemeShop,
         ThemeIcons,
-        IconShop,
         ThemeChange,
         Interface,
         RowView,
@@ -90,6 +88,7 @@ public:
         Widget,
         Frame,
         Search,
+        Launch, // Customize
     };
 
     // When iconFont is set, draws a Material Icon codepoint; else line-art fallback.
@@ -236,7 +235,7 @@ public:
         // When true, the row takes no height and is skipped for focus.
         bool                     hidden    = false;
         int                      group     = -1; // of its tab, that it is seen in (-1: all of them)
-        int                      indentLevel = 0;
+        float                    indentLevel = 0.f;
         float                    floatVal  = 0.f;
         int                      intVal    = 0;
         int                      sliderSteps = 20;
@@ -314,6 +313,35 @@ public:
             return std::min((fromBelow ? (linesOfChecks() - 1) * columns : 0) + std::min(column, columns - 1),
                             checkCount() - 1);
         }
+        // A line of a table of so many columns, at the right of its name. Its checks, one
+        // a column; of an Info, the columns' names (options) and icons (checkGlyphs); of
+        // a selector, a value for each or, with one cell, for them all: options and
+        // intVal are then those of the cell being chosen, actionButtonFocus which it is.
+        int tableColumns = 0;
+        struct Cell {
+            std::string column; // as it is said aloud
+            std::vector<std::string> options;
+            int value = 0;
+            nxui::Rect hit{};
+        };
+        std::vector<Cell> cells;
+        int focusedCell() const { return std::clamp(actionButtonFocus, 0, std::max(0, static_cast<int>(cells.size()) - 1)); }
+        // Where the focus goes on a row reached from another one's column.
+        int buttonEntered(int column, bool fromBelow) const {
+            if (isChecks()) return checkEntered(column, fromBelow);
+            if (!cells.empty()) return std::min(column, static_cast<int>(cells.size()) - 1);
+            return column == 1 && hasSecondaryAction() ? 1 : 0;
+        }
+
+        // A toggle with its box before the text and infoText at the right: one of a
+        // list to choose from.
+        bool tick = false;
+        static constexpr float kUnderTick = 3.f + 36.f / 28.f; // the indent of a row under one with a picture
+        // An Info of a list like that one: it takes the focus, to go through them.
+        bool listed = false;
+        // Said instead of the description, in the room made for that.
+        std::string note;
+
         int checkAt(float x, float y) const {
             for (std::size_t i = 0; i < checkHits.size(); ++i)
                 if (checkHits[i].contains(x, y)) return static_cast<int>(i);
@@ -329,22 +357,27 @@ public:
         // The button at the left (-1) or right (1) of the focused one, as they are
         // drawn: primary, extras, secondary. The same one, at an end.
         int buttonBeside(int dir) const {
+            if (!cells.empty()) return std::clamp(focusedCell() + dir, 0, static_cast<int>(cells.size()) - 1);
             const int count = static_cast<int>(extras.size());
             const int place = actionButtonFocus == 0 ? 0 : actionButtonFocus == 1 ? count + 1 : actionButtonFocus - 1;
             const int to = std::clamp(place + dir, 0, count + (hasSecondaryAction() ? 1 : 0));
             return to == 0 ? 0 : to == count + 1 ? 1 : to + 1;
         }
         int buttonAt(float x, float y) const {
+            for (std::size_t i = 0; i < cells.size(); ++i)
+                if (cells[i].hit.contains(x, y)) return static_cast<int>(i);
             for (std::size_t i = 0; i < extras.size(); ++i)
                 if (extras[i].hit.contains(x, y)) return static_cast<int>(i) + 2;
             return hasSecondaryAction() && secondaryHit.contains(x, y) ? 1 : 0;
         }
         const nxui::Rect& focusedHit() const {
+            if (!cells.empty()) return cells[static_cast<std::size_t>(focusedCell())].hit;
             if (const auto* extra = focusedExtra()) return extra->hit;
             return actionButtonFocus == 1 && !isChecks() ? secondaryHit : primaryHit;
         }
         // What is said under its name now.
         const std::string& shownDescription() const {
+            if (!note.empty()) return note;
             if (!contentFocused || extras.empty()) return description;
             if (const auto* extra = focusedExtra()) return extra->note;
             return actionButtonFocus == 1 ? secondaryButtonLabel : description;
@@ -362,7 +395,7 @@ public:
             if (hidden || !enabled)
                 return false;
             return type == ItemType::Toggle || type == ItemType::Slider
-                || type == ItemType::Selector || type == ItemType::Action;
+                || type == ItemType::Selector || type == ItemType::Action || listed;
         }
 
         // Its buttons: gone through with left and right.
@@ -376,14 +409,19 @@ public:
     struct Tab {
         std::string              name;
         TabGlyph                 glyph = TabGlyph::None;
+        std::string              alsoHas; // not one of its rows, for the search to find it
         std::vector<SettingItem> items;
         std::function<void(Tab&, TabbedOverlayScreen&)> onUpdate;
-        // With groups its first row is the bar of them (groupsRow), kept at the top
-        // under a picture so high while the rows of the shown one scroll.
+        // With groups its first row is the bar of them (groupsRow), kept at the top, under
+        // a picture so high (0: none; -1: no groups), while the rows of the shown one scroll.
         int                      group = 0;
-        float                    pictureHeight = 0.f;
+        float                    pictureHeight = -1.f;
         std::function<void(nxui::Renderer&, const nxui::Rect&, const nxui::Theme&, float opacity)> drawPicture;
-        bool hasGroups() const { return pictureHeight > 0.f; }
+        // What + does in it, with its hint; nothing while the hint is empty.
+        std::function<void()>    plus;
+        std::string              plusHint;
+        bool hasGroups() const { return pictureHeight >= 0.f; }
+        float groupsTop() const { return pictureHeight > 0.f ? pictureHeight + 12.f : 0.f; }
         int groupCount() const { return items.empty() ? 0 : items.front().checkCount(); }
         bool away(const SettingItem& item) const { return item.group >= 0 && item.group != group; }
         static SettingItem groupsRow(std::vector<std::string> names);
@@ -391,15 +429,20 @@ public:
 
     // Customize's tabs, in its order (ThemeShopScreen::buildTabs): the other
     // screens link to them.
-    enum CustomizeTab { kThemeChangeTab = 2, kHomeTab, kCoversTab, kFoldersTab, kArtworkTab, kEffectsTab, kLockTab, kSearchTab };
+    enum CustomizeTab { kThemeChangeTab = 2, kHomeTab, kCoversTab, kArtworkTab, kFoldersTab, kLaunchTab, kEffectsTab, kLockTab, kSearchTab };
     void onOpenCustomize(IntCb cb) { m_openCustomizeCb = std::move(cb); }
     // The row left where an option was: opens its new place.
     SettingItem movedRow(std::string label, CustomizeTab tab);
+    float uiTime() const { return m_uiTime; } // in seconds, while it is open
     bool dropdownOpen() const { return m_dropdownOpen || m_dropdownClosing; }
     void openPalette(ColorPalette::Request request);
     const ColorPalette& palette() const { return m_palette; }
     // Settings and Customize have a Search tab, first in the rail; X opens it anywhere.
     bool canSearch() const { return m_searchTab >= 0; }
+    std::string plusHint() const {
+        return m_tabIndex >= 0 && m_tabIndex < static_cast<int>(m_tabs.size()) ? m_tabs[static_cast<std::size_t>(m_tabIndex)].plusHint
+                                                                               : std::string();
+    }
     void search(const std::string& query);
     void onSearchElsewhere(StringCb cb) { m_searchElsewhereCb = std::move(cb); } // in the other of the two
     bool hasSections() const { return shoulderCyclesTopTabs() && topRailSlotCount() > 1; } // L and R go through them
@@ -425,44 +468,24 @@ protected:
     virtual bool mayClose() { return true; } // B, or a touch outside; false: it asks first
     virtual void drawOverlayHeader(nxui::Renderer&, const nxui::Rect&, float) {}
 
-    // Optional nested row under a tab (e.g. Theme Shop "Shop" under Themes/Icons).
-    virtual float tabBranchExtraHeight(int tabIndex) const { (void)tabIndex; return 0.f; }
-    // Portrait top rail: extra strip under the parent row for inset shop children.
-    virtual float topTabRailBranchStripHeight() const { return 0.f; }
-    virtual void drawTabBranch(nxui::Renderer&, int tabIndex, const nxui::Rect& branchRect, float opacity) {
-        (void)tabIndex; (void)branchRect; (void)opacity;
-    }
-    virtual bool tabBranchConsumesFocus() const { return false; }
-    virtual bool tabBranchHitTest(float x, float y, int& outTabIndex) const {
-        (void)x; (void)y; (void)outTabIndex;
-        return false;
-    }
-    virtual bool tabFocusCursorRect(nxui::Rect& outRect) const { (void)outRect; return false; }
-    virtual void onTabRailParentActivated(int tabIndex) { (void)tabIndex; }
-    virtual bool onTabRailBranchActivated(int parentTabIndex) {
-        (void)parentTabIndex;
-        return false;
-    }
-    // When true, the tab rail builds peer slots via topRailSlot* (Theme Shop /
-    // Icon Shop sit beside Themes / Icons with identical chrome — no child rows).
+    // When true, the tab rail builds its slots via topRailSlot*.
     virtual bool railUsesPeerSlots() const { return useTopTabRail(); }
-    // Portrait icon rails may expose more slots than m_tabs (Theme Shop + Icon Shop).
-    virtual int topRailSlotCount() const {
+    int topRailSlotCount() const {
         return std::max(1, (int)m_tabs.size());
     }
     virtual TabGlyph topRailSlotGlyph(int slot) const {
         if (slot < 0 || slot >= (int)m_tabs.size())
             return TabGlyph::None;
-        return m_tabs[(size_t)slot].glyph;
+        return m_tabs[(size_t)railSlotTab(slot)].glyph;
     }
     // Title of the group that this slot begins (side rail only); empty, none.
     virtual std::string railGroupTitle(int slot) const { (void)slot; return {}; }
     virtual std::string railSlotNote(int slot) const { (void)slot; return {}; } // at its right end: a count
     float railGroupHeight(int slot) const { return railGroupTitle(slot).empty() ? 0.f : kRailGroupHeight; }
-    virtual std::string topRailSlotTitle(int slot) const {
+    std::string topRailSlotTitle(int slot) const {
         if (slot < 0 || slot >= (int)m_tabs.size())
             return {};
-        return m_tabs[(size_t)slot].name;
+        return m_tabs[(size_t)railSlotTab(slot)].name;
     }
     virtual int topRailFocusIndex() const { return m_tabIndex; }
     virtual std::string selectedOverlayTabTitle() const {
@@ -557,6 +580,8 @@ protected:
         tab.items.front().intVal = 1 << tab.group;
     }
     void drawGroups(nxui::Renderer& ren, const nxui::Rect& sheet, float opacity);
+    void drawGroupChip(nxui::Renderer& ren, const nxui::Rect& chip, const std::string& text, bool on, float opacity,
+                       TabGlyph glyph = TabGlyph::None) const;
     bool tabIsTextOnly() const;
     void clampContentIdx();
     float visibilityProgress() const;
@@ -568,6 +593,8 @@ protected:
     float itemHeight(const SettingItem& item, float contentWidth) const;
     static float infoDeckHeight(const SettingItem& item);
     static constexpr float kRowHeight     = 68.f;
+    static constexpr float kTickRowHeight = 76.f;
+    static constexpr float kTableHeadHeight = 50.f;
     static constexpr float kSectionHeight = 48.f;
     // Room for the shared tumble cube + caption (Theme Shop catalog loader).
     static constexpr float kLoadingHeight = 280.f;
@@ -723,7 +750,6 @@ protected:
     enum class TouchTarget { None, Tab, Content, Dropdown, Group };
     TouchTarget m_touchTarget = TouchTarget::None;
     int   m_touchHitIndex = -1;
-    bool  m_touchTabBranch = false;
     bool  m_touchOnSelected = false;
     bool  m_touchDirectControl = false;
     float m_touchStartX = 0.f;

@@ -207,6 +207,9 @@ constexpr float folderShellAspect(RowShape shell) {
     return tile.height / tile.width;
 }
 
+// The same on the row.
+constexpr float rowShellAspect(RowShape shell) { return rowTile(shell).height / rowTile(shell).width; }
+
 // HOME's three views, each with its own "My order" and its own hidden software.
 enum class HomeView : unsigned { Grid, Row, Cartridges };
 inline constexpr unsigned kEveryHomeView = 0b111;
@@ -216,6 +219,8 @@ constexpr unsigned hiddenHomeViews(unsigned hidden) {
     hidden &= kEveryHomeView;
     return hidden == kEveryHomeView ? 0u : hidden;
 }
+// Where the games' backgrounds are seen: the views' bits, and that of the open folders.
+inline constexpr int kFolderBackground = 0b1000, kEveryBackground = 0b1111;
 // Where changing the view goes from one: itself when there is no other.
 // (A card case has no shelves of its own.)
 constexpr HomeView nextHomeView(HomeView from, unsigned hidden, bool shelves) {

@@ -22,6 +22,15 @@ bool prepare(const std::string& source, int outputWidth, int outputHeight, bool 
              float focusX = 0.5f, float focusY = 0.5f, float zoom = 1.f);
 void remove(const std::string& source, int outputWidth, int outputHeight);
 
+// That crop as HOME shows it, blurred and compressed for the GPU (CoverStore.hpp),
+// beside it: where, and of which picture and blur it is. Stamp 0: no picture.
+struct Baked {
+    std::string path;
+    std::uint64_t stamp = 0;
+};
+Baked bakedOf(const std::string& source, int outputWidth, int outputHeight, int blur, bool fill,
+              float focusX, float focusY, float zoom);
+
 // Scale to fit inside maxWidth×maxHeight (no letterbox). Cache key is
 // source.fit{maxW}x{maxH}.rgba-cache; payload size is the tight output.
 DecodedImage decodeFit(const std::string& source, int maxWidth, int maxHeight);

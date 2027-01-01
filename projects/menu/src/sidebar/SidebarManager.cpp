@@ -455,49 +455,37 @@ bool sameHsl(const switchu::icons::HslAdjust& a, const switchu::icons::HslAdjust
 }
 } // namespace
 
-void SidebarManager::predecodeAssets(const std::string& assetsBase,
-                                     const std::string& customIconsBase,
-                                     const std::string& iconPackId,
-                                     const switchu::icons::HslAdjust& hsl) {
-    const std::string packId = iconPackId.empty() ? switchu::icons::kDefaultPackId : iconPackId;
-    std::vector<Predecoded> out;
-    for (const char* fileName : kSidebarIconFiles) {
-        // The same choice loadAssets() makes first.
-        std::string path;
-        if (!customIconsBase.empty()) {
-            const std::string customPath = joinPath(customIconsBase, fileName);
-            if (pathExists(customPath))
-                path = customPath;
-        }
-        if (path.empty())
-            path = switchu::icons::resolveGlyphPath(assetsBase, packId, fileName);
-        Predecoded pre;
-        if (path.empty() || !switchu::icons::decodeMaybeAdaptiveIcon(
-                path, pre.icon, 128, hsl.enabled ? &hsl : nullptr, true))
-            continue;
-        pre.file = fileName;
-        pre.path = std::move(path);
-        pre.hsl = hsl;
-        out.push_back(std::move(pre));
-    }
-    m_predecoded = std::move(out);
-    // Same order as loadAssets()'s animDefs: the icon files, as .webp.
-    std::vector<std::string> anims;
-    for (const char* fileName : kSidebarIconFiles) {
-        std::string webp(fileName);
+void SidebarManager::findIcons(const std::string& assetsBase, const std::string& customIconsBase,
+                               const std::string& iconPackId, const switchu::icons::HslAdjust& hsl,
+                               switchu::icons::ReadyIcons& out) {
+    // The icon files, and then the same as .webp: loadAssets()'s animDefs.
+    std::vector<std::string> files(std::begin(kSidebarIconFiles), std::end(kSidebarIconFiles));
+    for (std::size_t i = 0; i < std::size(kSidebarIconFiles); ++i) {
+        std::string webp = files[i];
         webp.replace(webp.size() - 4, 4, ".webp");
-        std::string path;
-        if (!customIconsBase.empty()) {
-            const std::string customPath = joinPath(customIconsBase, webp.c_str());
-            if (pathExists(customPath))
-                path = customPath;
-        }
-        if (path.empty())
-            path = switchu::icons::resolveGlyphPath(assetsBase, packId, webp);
-        anims.push_back(std::move(path));
+        files.push_back(std::move(webp));
     }
-    m_preAnimPaths = std::move(anims);
-    m_preAnimKey = customIconsBase + "\n" + packId;
+    auto paths = switchu::icons::resolveGlyphPaths(
+        assetsBase, iconPackId.empty() ? switchu::icons::kDefaultPackId : iconPackId, files);
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        // The same choice loadAssets() makes first.
+        if (!customIconsBase.empty())
+            if (std::string custom = joinPath(customIconsBase, files[i]); pathExists(custom))
+                paths[i] = std::move(custom);
+        if (i < std::size(kSidebarIconFiles))
+            out.bar.push_back({files[i], std::move(paths[i]), hsl.enabled, {}});
+        else
+            out.animations.push_back(std::move(paths[i]));
+    }
+}
+
+void SidebarManager::takeIcons(switchu::icons::ReadyIcons& icons, const std::string& customIconsBase,
+                               const std::string& iconPackId, const switchu::icons::HslAdjust& hsl) {
+    m_predecoded = std::move(icons.bar);
+    std::erase_if(m_predecoded, [](const auto& picture) { return picture.icon.rgba.empty(); });
+    m_preHsl = hsl;
+    m_preAnimPaths = std::move(icons.animations);
+    m_preAnimKey = customIconsBase + "\n" + (iconPackId.empty() ? switchu::icons::kDefaultPackId : iconPackId);
 }
 
 void SidebarManager::invalidateAssetsCache() {
@@ -535,12 +523,12 @@ void SidebarManager::loadAssets(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     std::array<bool, kSidebarIconCount> iconAdaptive{};
     auto loadIconTexture = [&](int iconIdx, const char* fileName) {
         auto tryPath = [&](const std::string& path) -> bool {
-            // Decoded ahead (predecodeAssets) when it is the same file and
+            // Decoded ahead (takeIcons) when it is the same file and
             // adjust; otherwise here, as loadMaybeAdaptiveIcon() does.
             switchu::icons::DecodedAdaptiveIcon decoded;
             bool have = false;
             for (auto& pre : m_predecoded) {
-                if (pre.path == path && sameHsl(pre.hsl, m_hslAdjust)) {
+                if (pre.path == path && sameHsl(m_preHsl, m_hslAdjust)) {
                     decoded = std::move(pre.icon);
                     pre.path.clear();
                     have = true;
@@ -563,7 +551,7 @@ void SidebarManager::loadAssets(nxui::GpuDevice& gpu, nxui::Renderer& ren,
         // Same custom dir and pack as the worker: its resolved path, no SD lookups.
         if (m_preAnimKey == customIconsBase + "\n" + packId) {
             for (const auto& pre : m_predecoded) {
-                if (pre.file == fileName && !pre.path.empty()) {
+                if (pre.name == fileName && !pre.path.empty()) {
                     if (tryPath(pre.path))
                         return;
                     break;

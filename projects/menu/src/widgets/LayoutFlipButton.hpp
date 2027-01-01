@@ -25,9 +25,11 @@ public:
     void setView(HomeView view, HomeView next); // on show, and where it goes from it
     /// Load icon from disk. Mono glyphs adapt to chrome; colour icons stay as-is
     /// unless colour-contrast adapt forces a black/white silhouette.
-    void ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path);
+    void ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path,
+                    const switchu::icons::DecodedAdaptiveIcon* ready = nullptr);
     /// Force a reload (icon pack switch).
-    void reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path);
+    void reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path,
+                    const switchu::icons::DecodedAdaptiveIcon* ready = nullptr);
     void setColourIconContrast(bool enabled);
     void setIconHslAdjust(const switchu::icons::HslAdjust& adj);
     // Prefer Material Icons over PNG when set (HOME chrome).

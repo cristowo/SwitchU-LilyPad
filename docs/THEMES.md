@@ -10,7 +10,7 @@ small HOME. **The original theme is not touched**: a copy is saved with your nam
 | From | |
 | --- | --- |
 | **Customize → Themes**, in a theme's sheet | *Make it mine*. If the theme is already yours, *Edit*: it changes that one. |
-| **Customize → Theme change** | *Create a theme*, from the one you have now. |
+| **Customize → Theme options** | *Create a theme*, from the one you have now. |
 
 ## What can be changed
 

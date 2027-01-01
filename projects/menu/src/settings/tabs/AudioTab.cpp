@@ -1,35 +1,12 @@
 #include "TabBuilders.hpp"
 #include "core/Config.hpp"
+#include "core/LockMusic.hpp"
 #include <nxui/core/I18n.hpp>
 #include <switch.h>
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
-
-// One row per option, one box per music it applies to. The bits are the
-// source mask (Config.hpp: 1 HOME's own songs, 2 Spotify, 4 YouTube).
-void settings::tabs::addSourceSelector(SettingsScreen::Tab& tab, const std::string& label,
-                                       const std::string& desc, int& sources,
-                                       SettingsScreen::IntCb& callback) {
-    auto& i18n = nxui::I18n::instance();
-    SettingsScreen::SettingItem it;
-    it.label = label;
-    it.type = SettingsScreen::ItemType::Toggle;
-    it.description = desc;
-    it.options = {i18n.tr("quicksettings.source_local", "Songs"),
-                  i18n.tr("quicksettings.source_spotify", "Spotify"),
-                  i18n.tr("quicksettings.source_youtube", "YouTube")};
-    // music_note, headphones, smart_display (Material Icons)
-    it.checkGlyphs = {0xE405, 0xF01F, 0xF06A};
-    it.extraHeight = 54.f; // the boxes go under the text, full width
-    it.intVal = std::clamp(sources, 0, kMusicSourceAll);
-    it.onChange = [&sources, &callback](SettingsScreen::SettingItem& self) {
-        sources = std::clamp(self.intVal, 0, kMusicSourceAll);
-        if (callback)
-            callback(sources);
-    };
-    tab.items.push_back(std::move(it));
-}
 
 namespace {
 void addTurntableRow(SettingsScreen::Tab& tab, bool& on, SettingsScreen::BoolCb& callback) {
@@ -62,6 +39,11 @@ void addVolume(SettingsScreen::Tab& tab, const std::string& label, float& volume
     };
     tab.items.push_back(std::move(it));
 }
+
+// Where each music is seen or heard. The bits are the source mask
+// (Config.hpp: 1 HOME's own songs, 2 Spotify, 4 YouTube).
+enum MusicPlace { kOnHome, kOnLock, kScreenOff, kMusicPlaces };
+constexpr int kSources[] = {kMusicSourceSongs, kMusicSourceSpotify, kMusicSourceYouTube};
 } // namespace
 
 SettingsScreen::Tab settings::tabs::MusicTab::build(SettingsScreen& screen) {
@@ -71,6 +53,85 @@ SettingsScreen::Tab settings::tabs::MusicTab::build(SettingsScreen& screen) {
     auto& i18n = nxui::I18n::instance();
     Tab t;
     t.name = i18n.tr("settings.tabs.music", "Music");
+
+    addSection(t, i18n.tr("settings.music.services", "Spotify and YouTube"));
+    // Each says how it is. When it stops answering, its service starts over.
+    for (const int source : {1, 2}) {
+        SettingItem it;
+        it.label = source == 1 ? "Spotify" : "YouTube Music";
+        it.description = i18n.tr("settings.sleep.restart_music_desc",
+            "If it stops responding: its background service closes and starts again. The song stops.");
+        it.type = ItemType::Action;
+        it.onChange = [&screen, source](SettingItem&) {
+            if (source == 1 && screen.musicService(source).signIn) {
+                if (screen.m_spotifySignInCb) screen.m_spotifySignInCb();
+            } else if (screen.m_restartMusicServiceCb) {
+                screen.m_restartMusicServiceCb(source);
+            }
+        };
+        if (source == 1)
+            it.extras.push_back({0xE7FD, // person
+                i18n.tr("settings.sleep.spotify_signin_desc",
+                        "With a code on your phone, without the Switify app. Also to change the account."),
+                [&screen](SettingItem&) { if (screen.m_spotifySignInCb) screen.m_spotifySignInCb(); }});
+        t.items.push_back(std::move(it));
+    }
+
+    addSection(t, i18n.tr("settings.music.where", "Show or play on"));
+    const std::vector<std::string> places = {
+        i18n.tr("settings.music.on_home", "HOME"),
+        i18n.tr("settings.music.on_lock", "Lock"),
+        i18n.tr("settings.music.screen_off", "Screen off"),
+    };
+    {
+        SettingItem head;
+        head.type = ItemType::Info;
+        head.enabled = false;
+        head.tableColumns = kMusicPlaces;
+        head.options = places;
+        head.checkGlyphs = {0xE88A, 0xE897, 0xE8AC}; // home, lock, power_settings_new
+        t.items.push_back(std::move(head));
+    }
+    const std::size_t table = t.items.size();
+    const std::string names[] = {i18n.tr("quicksettings.source_local", "Songs"),
+                                 i18n.tr("quicksettings.source_spotify", "Spotify"),
+                                 i18n.tr("quicksettings.source_youtube", "YouTube")};
+    for (int i = 0; i < 3; ++i) {
+        SettingItem it;
+        it.label = names[i];
+        it.type = ItemType::Toggle;
+        it.tableColumns = kMusicPlaces;
+        it.options = places;
+        it.checkGlyphs = {0xE88A, 0xE897, 0xE8AC};
+        it.onChange = [&screen, source = kSources[i]](SettingItem& self) {
+            const bool on = self.checked(self.actionButtonFocus);
+            if (self.actionButtonFocus == kOnHome) {
+                screen.m_musicChip = on ? screen.m_musicChip | source : screen.m_musicChip & ~source;
+                if (screen.m_musicChipCb) screen.m_musicChipCb(screen.m_musicChip);
+                return;
+            }
+            const LockMusicMasks now = LockTab::musicMasks(screen);
+            LockTab::keepMusic(screen, self.actionButtonFocus == kOnLock
+                ? withLockMusic(now, source, on ? LockMusic::Bars : LockMusic::Off)
+                : withScreenOffMusic(now, source, on));
+        };
+        t.items.push_back(std::move(it));
+    }
+    const std::array<std::string, kMusicPlaces> what = {
+        i18n.tr("settings.sleep.music_chip_desc",
+                "At the top left of HOME, next to the profile: the cover and bars of the song that is playing."),
+        i18n.tr("settings.music.on_lock_desc",
+                "It goes on while the console is locked. How it is shown: Customize > Lock screen."),
+        i18n.tr("settings.sleep.screen_off_music_desc",
+                "In HOME, handheld: while music plays, the power button only turns the screen off. The console stays awake and uses more battery than in sleep mode."),
+    };
+    {
+        SettingItem it; // what the focused box does
+        it.type = ItemType::Info;
+        it.description = *std::max_element(what.begin(), what.end(),
+            [](const std::string& a, const std::string& b) { return a.size() < b.size(); });
+        t.items.push_back(std::move(it));
+    }
 
     addSection(t, i18n.tr("page_tools.home", "HOME menu"));
     {
@@ -100,16 +161,7 @@ SettingsScreen::Tab settings::tabs::MusicTab::build(SettingsScreen& screen) {
     }
 
     addSection(t, i18n.tr("settings.music.while_playing", "While music plays"));
-    addSourceSelector(t, i18n.tr("settings.sleep.music_chip", "Song Tile in HOME"),
-        i18n.tr("settings.sleep.music_chip_desc",
-            "At the top left of HOME, next to the profile: the cover and bars of the song that is playing."),
-        screen.m_musicChip, screen.m_musicChipCb);
     addTurntableRow(t, screen.m_turntable3d, screen.m_turntable3dCb);
-    addSourceSelector(t, i18n.tr("settings.sleep.screen_off_music", "Music With the Screen Off"),
-        i18n.tr("settings.sleep.screen_off_music_desc",
-            "In HOME, handheld: while music plays, the power button only turns the screen off. The console stays awake and uses more battery than in sleep mode."),
-        screen.m_screenOffMusic, screen.m_screenOffMusicCb);
-
     {
         SettingItem it; it.label = i18n.tr("settings.sleep.music_keeps_awake", "No Auto-Sleep With Music"); it.type = ItemType::Toggle;
         it.description = i18n.tr("settings.sleep.music_keeps_awake_desc",
@@ -124,34 +176,29 @@ SettingsScreen::Tab settings::tabs::MusicTab::build(SettingsScreen& screen) {
         t.items.push_back(std::move(it));
     }
 
-    addSection(t, i18n.tr("settings.music.services", "Spotify and YouTube"));
-    {
-        SettingItem it;
-        it.label = i18n.tr("switify.signin_title", "Sign in to Spotify");
-        it.description = i18n.tr("settings.sleep.spotify_signin_desc",
-            "With a code on your phone, without the Switify app. Also to change the account.");
-        it.type = ItemType::Action;
-        it.buttonLabel = i18n.tr("settings.sleep.spotify_signin", "Sign in");
-        it.onChange = [&screen](SettingItem&) {
-            if (screen.m_spotifySignInCb) screen.m_spotifySignInCb();
-        };
-        t.items.push_back(std::move(it));
-    }
-    // When Spotify or YouTube stops answering: its service starts over.
-    for (const int source : {1, 2}) {
-        SettingItem it;
-        it.label = source == 1 ? i18n.tr("settings.sleep.restart_spotify", "Restart Spotify")
-                               : i18n.tr("settings.sleep.restart_youtube", "Restart YouTube Music");
-        it.description = i18n.tr("settings.sleep.restart_music_desc",
-            "If it stops responding: its background service closes and starts again. The song stops.");
-        it.type = ItemType::Action;
-        it.buttonLabel = i18n.tr("settings.sleep.restart", "Restart");
-        it.onChange = [&screen, source](SettingItem&) {
-            if (screen.m_restartMusicServiceCb)
-                screen.m_restartMusicServiceCb(source);
-        };
-        t.items.push_back(std::move(it));
-    }
+    t.onUpdate = [&screen, table, what, idle = i18n.tr("settings.music.where_hint", "A turns each box on or off."),
+                  restart = i18n.tr("settings.sleep.restart", "Restart"),
+                  signIn = i18n.tr("settings.sleep.spotify_signin", "Sign in")](Tab& tab, TabbedOverlayScreen&) {
+        for (const int source : {1, 2}) {
+            auto& row = tab.items[static_cast<std::size_t>(source)];
+            const auto service = screen.musicService(source);
+            row.buttonLabel = service.signIn ? signIn : restart;
+            // (on its button, what that does)
+            row.note = row.contentFocused && (row.actionButtonFocus != 0 || !service.signIn) ? std::string() : service.text;
+        }
+        const LockMusicMasks masks = LockTab::musicMasks(screen);
+        auto& note = tab.items[table + 3];
+        note.note = idle;
+        for (std::size_t i = 0; i < 3; ++i) {
+            auto& row = tab.items[table + i];
+            const int source = kSources[i];
+            row.intVal = (screen.m_musicChip & source ? 1 << kOnHome : 0)
+                | (lockMusicOf(masks, source) != LockMusic::Off ? 1 << kOnLock : 0)
+                | (masks.screenOff & source ? 1 << kScreenOff : 0);
+            if (row.contentFocused) note.note = what[static_cast<std::size_t>(std::clamp(row.actionButtonFocus, 0, kMusicPlaces - 1))];
+        }
+    };
+    t.onUpdate(t, screen);
 
     return t;
 }

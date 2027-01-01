@@ -135,6 +135,10 @@ public:
     void beginTilt(const Tilt& tilt) { m_tilt = tilt; m_tilted = true; m_tiltZ = 0.f; }
     void endTilt() { m_tilted = false; }
     void foldTilt(float y, float angle) { m_tilt.fold(y, angle); } // (Tilt::fold)
+    // Until endZoom() what is drawn is that much smaller, with (0,0) at `at`. Clip
+    // rects are not.
+    void beginZoom(const Vec2& at, float scale) { m_zoomAt = at; m_zoom = scale; }
+    void endZoom() { beginZoom({0.f, 0.f}, 1.f); }
     // What follows is drawn that far in front of the tilted plane.
     void setTiltHeight(float z) { m_tiltZ = z; }
     // The thickness of a plate of that shape, behind it: draw it before its front.
@@ -238,6 +242,8 @@ private:
     float m_shapeThickness = 0.f;
     Tilt  m_tilt;
     bool  m_tilted = false;
+    Vec2  m_zoomAt {0.f, 0.f};
+    float m_zoom = 1.f;
     float m_tiltZ = 0.f;
 
     void beginShape(const Rect& dest, float radius, float thickness = 0.f);

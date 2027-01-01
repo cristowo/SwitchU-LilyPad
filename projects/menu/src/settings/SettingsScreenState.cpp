@@ -239,6 +239,7 @@ void SettingsScreen::prefetchOneTab() {
 }
 
 void SettingsScreen::markTabsStale() {
+    settings::tabs::StorageTab::forgetTicks(*this);
     for (std::size_t i = 0; i < m_staleTabs.size() && i < m_loadedTabs.size(); ++i)
         m_staleTabs[i] = m_loadedTabs[i] && static_cast<int>(i) != m_searchTab;
 }

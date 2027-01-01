@@ -68,10 +68,7 @@ struct HomeLook {
     // Colour HOME chrome icons follow single-row hero light/dark chrome when on
     // (Theme > Options). Default on — matches pre-PoloNX enjoyment.
     bool iconContrastAdapt = true;
-    // Where the game's artwork is the background, and its logo on the row.
-    bool steamGridDbShowInGrid = true;
-    bool rowBackgrounds = true; // the games' own, behind the row
-    bool steamGridDbShowInFolders = true;
+    int backgrounds = kEveryBackground; // where the games have theirs behind them
     bool steamGridDbShowLogoInDynamicLine = true;
     LogoPlace logoPlace = LogoPlace::Usual;
     LogoHeight logoHeight = LogoHeight::Near;
@@ -200,9 +197,12 @@ struct AppConfig : HomeLook {
     std::vector<SavedLook> looks;
     // The player's own, of the palette: free ones (FolderPalette.hpp).
     std::vector<int> myColors;
-    // How a game in a shell leaves as it starts, by LaunchKind, and how the screen closes.
-    std::array<LaunchMotion, kLaunchKinds> launchMotions{LaunchMotion::Fall, LaunchMotion::Open, LaunchMotion::Fall};
-    LaunchClose launchClose = LaunchClose::Circle;
+    // How a game leaves as it starts, by LaunchKind, and how the screen closes: those
+    // that are ticked, and the last one it did of each.
+    std::array<LaunchSet, kLaunchKinds> launchMotions{launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Open),
+                                                      launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Middle)};
+    std::array<LaunchMotion, kLaunchKinds> launchLast{};
+    LaunchClose launchClose = LaunchClose::Circle, launchLastClose = LaunchClose::Random;
     // Theme Shop → Interface: wrap newly installed titles as 3DS-style gifts.
     // On by default; only titles seen after the first catalog seed are wrapped.
     bool  giftWrapNewInstalls = true;
@@ -213,7 +213,6 @@ struct AppConfig : HomeLook {
     bool  accessibilitySpeakContextEveryFocus = false;
     bool  accessibilitySpeakPosition = true;
     int   accessibilitySpeechRate = 190;
-    bool  steamGridDbEnabled = true;
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.

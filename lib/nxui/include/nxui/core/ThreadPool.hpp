@@ -50,15 +50,17 @@ public:
         shutdown();
     }
 
-    // Stops accepting work, drains already accepted tasks, then joins every
-    // worker. Safe to call more than once. Owners should call this before
-    // destroying any object captured by a task.
+    // Stops accepting work, drains already accepted tasks (the quiet ones not yet
+    // begun are dropped), then joins every worker. Safe to call more than once.
+    // Owners should call this before destroying any object captured by a task.
     void shutdown() {
+        std::deque<std::function<void()>> dropped; // destroyed with the lock open
         {
             std::lock_guard<std::mutex> lk(m_mutex);
             if (m_stop && m_workers.empty())
                 return;
             m_stop = true;
+            dropped.swap(m_quiet);
         }
         m_cv.notify_all();
         for (auto& w : m_workers)
@@ -105,24 +107,53 @@ public:
         return future;
     }
 
+    /// Housekeeping nobody is waiting for: behind everything else and one at a
+    /// time, so that what is asked for always finds a worker.
+    void submitQuiet(std::function<void()> task) {
+        {
+            std::lock_guard<std::mutex> lk(m_mutex);
+            if (m_stop) return;
+            m_quiet.push_back(std::move(task));
+        }
+        m_cv.notify_one();
+    }
+
 private:
     void workerLoop() {
         moveToWorkerCores();
         for (;;) {
             std::function<void()> task;
+            bool quiet = false;
             {
                 std::unique_lock<std::mutex> lk(m_mutex);
-                m_cv.wait(lk, [this]() { return m_stop || !m_queue.empty(); });
+                m_cv.wait(lk, [this]() {
+                    return m_stop || !m_queue.empty() || (!m_quietRuns && !m_quiet.empty());
+                });
                 if (m_stop && m_queue.empty()) return;
-                task = std::move(m_queue.front());
-                m_queue.pop_front();
+                quiet = m_queue.empty();
+                auto& from = quiet ? m_quiet : m_queue;
+                task = std::move(from.front());
+                from.pop_front();
+                if (quiet) m_quietRuns = true;
             }
-            task();
+            if (!quiet) {
+                task();
+                continue;
+            }
+            try { task(); } catch (...) {}
+            task = nullptr;
+            {
+                std::lock_guard<std::mutex> lk(m_mutex);
+                m_quietRuns = false;
+            }
+            m_cv.notify_one(); // the next one of them
         }
     }
 
     std::vector<std::thread>            m_workers;
     std::deque<std::function<void()>>   m_queue;
+    std::deque<std::function<void()>>   m_quiet;
+    bool                                m_quietRuns = false;
     mutable std::mutex                  m_mutex;
     std::condition_variable             m_cv;
     bool                                m_stop = false;

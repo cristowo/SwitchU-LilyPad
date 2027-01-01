@@ -294,7 +294,7 @@ nxui::Rect TabbedOverlayScreen::tabsRect(const nxui::Rect& panel) const {
     if (useTopTabRail()) {
         // Horizontal strip under the title/folder header (or panel top).
         const float rowH = useIconOnlyTopTabs() ? 52.f : kTabRowHeight;
-        const float stripH = rowH + kTabRailInset * 2.f + topTabRailBranchStripHeight();
+        const float stripH = rowH + kTabRailInset * 2.f;
         return { panel.x + kInnerPad, panel.y + kInnerPad + headerH,
                  std::max(0.f, panel.width - 2.f * kInnerPad), stripH };
     }
@@ -311,7 +311,7 @@ nxui::Rect TabbedOverlayScreen::contentRect() const {
 nxui::Rect TabbedOverlayScreen::contentRect(const nxui::Rect& panel) const {
     nxui::Rect rows = sheetRect(panel);
     if (const Tab* tab = groupedTab()) {
-        const float kept = std::min(rows.height, 16.f + tab->pictureHeight + 12.f + kGroupsHeight + 4.f);
+        const float kept = std::min(rows.height, 16.f + tab->groupsTop() + kGroupsHeight + 4.f);
         rows.y += kept;
         rows.height -= kept;
     }

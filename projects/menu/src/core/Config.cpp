@@ -96,15 +96,25 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
     number("cartridgeRows", look.cartridgeRows, 1, 5);
     readJsonOpt(j, "themeColors", look.themeColors);
     readJsonOpt(j, "iconContrastAdapt", look.iconContrastAdapt);
-    readJsonOpt(j, "steamGridDbShowInGrid", look.steamGridDbShowInGrid);
-    readJsonOpt(j, "steamGridDbShowInFolders", look.steamGridDbShowInFolders);
     readJsonOpt(j, "steamGridDbShowLogoInDynamicLine", look.steamGridDbShowLogoInDynamicLine);
-    look.rowBackgrounds = true;
-    if (j.contains("rowBackgrounds")) {
-        readJsonOpt(j, "rowBackgrounds", look.rowBackgrounds);
-    } else { // one switch had them and the logos
-        readJsonOpt(j, "steamGridDbShowInDynamicLine", look.rowBackgrounds);
-        look.steamGridDbShowLogoInDynamicLine = look.steamGridDbShowLogoInDynamicLine && look.rowBackgrounds;
+    look.backgrounds = kEveryBackground;
+    if (j.contains("backgrounds")) {
+        readJsonOpt(j, "backgrounds", look.backgrounds);
+        look.backgrounds &= kEveryBackground;
+    } else { // (2.4.0 and before) one switch for the grid and the shelf, another for the row, another for the folders
+        bool slots = true, row = true, folders = true;
+        readJsonOpt(j, "steamGridDbShowInGrid", slots);
+        readJsonOpt(j, "steamGridDbShowInFolders", folders);
+        if (j.contains("rowBackgrounds")) {
+            readJsonOpt(j, "rowBackgrounds", row);
+        } else { // and before, the row's had the logos too
+            readJsonOpt(j, "steamGridDbShowInDynamicLine", row);
+            look.steamGridDbShowLogoInDynamicLine = look.steamGridDbShowLogoInDynamicLine && row;
+        }
+        const auto drop = [&look](bool on, unsigned bits) { if (!on) look.backgrounds &= ~static_cast<int>(bits); };
+        drop(slots, homeViewBit(HomeView::Grid) | homeViewBit(HomeView::Cartridges));
+        drop(row, homeViewBit(HomeView::Row));
+        drop(folders, kFolderBackground);
     }
     int logo = static_cast<int>(look.logoPlace), height = static_cast<int>(look.logoHeight);
     number("logoPlace", logo, 0, kLogoPlaces - 1);
@@ -156,9 +166,7 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["cartridgeRows"] = std::clamp(look.cartridgeRows, 1, 5);
     j["themeColors"] = look.themeColors;
     j["iconContrastAdapt"] = look.iconContrastAdapt;
-    j["steamGridDbShowInGrid"] = look.steamGridDbShowInGrid;
-    j["rowBackgrounds"] = look.rowBackgrounds;
-    j["steamGridDbShowInFolders"] = look.steamGridDbShowInFolders;
+    j["backgrounds"] = look.backgrounds;
     j["steamGridDbShowLogoInDynamicLine"] = look.steamGridDbShowLogoInDynamicLine;
     j["logoPlace"] = static_cast<int>(look.logoPlace);
     j["logoHeight"] = static_cast<int>(look.logoHeight);
@@ -412,12 +420,13 @@ bool AppConfig::load() {
     readJsonOpt(j, "accessibilitySpeakContextEveryFocus", accessibilitySpeakContextEveryFocus);
     readJsonOpt(j, "accessibilitySpeakPosition", accessibilitySpeakPosition);
     readJsonOpt(j, "accessibilitySpeechRate", accessibilitySpeechRate);
-    readJsonOpt(j, "steamGridDbEnabled", steamGridDbEnabled);
+    bool artwork = true; // one switch more, for all the backgrounds and the logos (2.4.0 and before)
+    readJsonOpt(j, "steamGridDbEnabled", artwork);
     {
         // It was a SteamGridDB switch: posters or squares.
         bool posters = true;
         readJsonOpt(j, "steamGridDbShowPosterInDynamicLine", posters);
-        int shape = posters && steamGridDbEnabled ? 1 : 0;
+        int shape = posters && artwork ? 1 : 0;
         rowShape = shape ? RowShape::Tall : RowShape::Square;
         readLook(j, *this);
         myColors.clear();
@@ -431,14 +440,29 @@ bool AppConfig::load() {
             }
         if (auto it = j.find("launchMotions"); it != j.end() && it->is_array())
             for (std::size_t i = 0; i < launchMotions.size() && i < it->size(); ++i) {
-                const auto all = launchMotionsOf(static_cast<LaunchKind>(i));
-                const int motion = (*it)[i].is_number_integer() ? (*it)[i].get<int>() : -1;
-                for (const LaunchMotion each : all)
-                    if (static_cast<int>(each) == motion) launchMotions[i] = each;
+                // A list of them; up to 2.4, one alone, or Random for all.
+                const auto& saved = (*it)[i];
+                const auto ticked = [&saved](std::span<const LaunchMotion> of) {
+                    LaunchSet set = 0;
+                    for (const LaunchMotion each : of)
+                        if (saved == static_cast<int>(each) || saved == static_cast<int>(LaunchMotion::Random)
+                            || (saved.is_array() && std::find(saved.begin(), saved.end(), static_cast<int>(each)) != saved.end()))
+                            set |= launchBit(each);
+                    return set;
+                };
+                if (const LaunchSet set = ticked(launchMotionsOf(static_cast<LaunchKind>(i)))) launchMotions[i] = set;
+                if (saved.is_array()) launchMotions[i] |= ticked(kLogoMotions);
             }
+        if (auto it = j.find("launchLast"); it != j.end() && it->is_array())
+            for (std::size_t i = 0; i < launchLast.size() && i < it->size(); ++i)
+                if ((*it)[i].is_number_integer())
+                    launchLast[i] = static_cast<LaunchMotion>(std::clamp((*it)[i].get<int>(), 0, static_cast<int>(LaunchMotion::Into)));
         int close = static_cast<int>(launchClose);
         readJsonOpt(j, "launchClose", close);
         if (close >= 0 && close <= static_cast<int>(LaunchClose::Fade)) launchClose = static_cast<LaunchClose>(close);
+        close = static_cast<int>(launchLastClose);
+        readJsonOpt(j, "launchLastClose", close);
+        launchLastClose = static_cast<LaunchClose>(std::clamp(close, 0, static_cast<int>(LaunchClose::Fade)));
     }
     looks.clear();
     if (auto it = j.find("looks"); it != j.end() && it->is_array())
@@ -463,7 +487,16 @@ bool AppConfig::load() {
             // v1: 0 Standard, 1 Sharp → Medium / High.
             steamGridDbHeroQuality = (steamGridDbHeroQuality == 1) ? 3 : 2;
         }
-        steamGridDbHeroQuality = std::clamp(steamGridDbHeroQuality, 0, 3);
+        // (and the quality could be none)
+        if (!j.contains("backgrounds") && (!artwork || steamGridDbHeroQuality == 0)) {
+            const auto off = [artwork](HomeLook& look) {
+                look.backgrounds = 0;
+                look.steamGridDbShowLogoInDynamicLine = look.steamGridDbShowLogoInDynamicLine && artwork;
+            };
+            off(*this);
+            for (auto& saved : looks) off(saved.look);
+        }
+        steamGridDbHeroQuality = steamGridDbHeroQuality == 0 ? 2 : std::clamp(steamGridDbHeroQuality, 1, 3);
     }
     if (auto it = j.find("steamGridDbHeroBlur"); it != j.end() && !it->is_null()) {
         try {
@@ -764,7 +797,6 @@ bool AppConfig::save() const {
     j["accessibilitySpeakContextEveryFocus"] = accessibilitySpeakContextEveryFocus;
     j["accessibilitySpeakPosition"] = accessibilitySpeakPosition;
     j["accessibilitySpeechRate"] = std::clamp(accessibilitySpeechRate, 120, 320);
-    j["steamGridDbEnabled"] = steamGridDbEnabled;
     writeLook(j, *this);
     j["looks"] = nlohmann::json::array();
     for (const auto& saved : looks) {
@@ -775,9 +807,18 @@ bool AppConfig::save() const {
     }
     j["myColors"] = myColors;
     j["launchMotions"] = nlohmann::json::array();
-    for (const LaunchMotion motion : launchMotions) j["launchMotions"].push_back(static_cast<int>(motion));
+    for (std::size_t i = 0; i < launchMotions.size(); ++i) {
+        auto ticked = nlohmann::json::array();
+        for (const auto& of : {launchMotionsOf(static_cast<LaunchKind>(i)), std::span<const LaunchMotion>(kLogoMotions)})
+            for (const LaunchMotion each : of)
+                if (launchMotions[i] & launchBit(each)) ticked.push_back(static_cast<int>(each));
+        j["launchMotions"].push_back(std::move(ticked));
+    }
+    j["launchLast"] = nlohmann::json::array();
+    for (const LaunchMotion motion : launchLast) j["launchLast"].push_back(static_cast<int>(motion));
     j["launchClose"] = static_cast<int>(launchClose);
-    j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 0, 3);
+    j["launchLastClose"] = static_cast<int>(launchLastClose);
+    j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 1, 3);
     j["steamGridDbHeroQualityScale"] = 4;
     j["steamGridDbHeroBlur"] = std::clamp(steamGridDbHeroBlur, 0, 10);
     j["steamGridDbHeroBlurSteps"] = 10;

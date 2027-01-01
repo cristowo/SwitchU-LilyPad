@@ -8,6 +8,7 @@
 #include "sidebar/StripLayout.hpp"
 #include "steamgriddb/BulkPlan.hpp"
 #include "widgets/AdaptiveIconLoad.hpp"
+#include "widgets/GlossyIcon.hpp"
 
 #include <nxui/core/Input.hpp>
 #include <nxui/core/Texture.hpp>
@@ -26,13 +27,13 @@ class SettingsScreen;
 
 namespace themeshop::tabs {
 class InstalledTab;
-class CommunityTab;
 class IconsTab;
 class ThemeChangeTab;
 class InterfaceTab;
 class CoversTab;
 class FoldersTab;
 class ArtworkTab;
+class LaunchTab;
 class EffectsTab;
 }
 
@@ -109,10 +110,7 @@ public:
     void onShellColorsChange(std::function<void(const ShellColors&)> cb) { m_shellColorsCb = std::move(cb); }
     void onRowShapeChange(std::function<void(RowShape)> cb) { m_rowShapeCb = std::move(cb); }
     // The Artwork tab (SteamGridDB), and the logo switch of the row view.
-    void onSteamGridDbEnabledChange(BoolCb cb) { m_steamGridDbEnabledCb = std::move(cb); }
-    void onSteamGridDbViewFlagsChange(std::function<void(bool, bool, bool)> cb) {
-        m_steamGridDbViewFlagsCb = std::move(cb);
-    }
+    void onBackgroundsChange(IntCb cb) { m_backgroundsCb = std::move(cb); } // (the bits of the config)
     void onSteamGridDbLogoInLineChange(BoolCb cb) {
         m_steamGridDbLogoInLineCb = std::move(cb);
     }
@@ -132,25 +130,29 @@ public:
     }
     void onSteamGridDbClearUnused(VoidCb cb) { m_steamGridDbClearUnusedCb = std::move(cb); }
     void onSteamGridDbClearAll(VoidCb cb) { m_steamGridDbClearAllCb = std::move(cb); }
-    void setSteamGridDbState(bool enabled, bool hasApiKey,
-                             bool showInGrid = true,
-                             bool rowBackgrounds = true,
-                             bool showInFolders = true,
+    void setSteamGridDbState(bool hasApiKey,
+                             int backgrounds = kEveryBackground,
                              bool showLogoInDynamicLine = true,
                              int heroQuality = 2,
                              int heroBlur = 0,
                              const steamgriddb::ScrapeKinds& scan = {}) {
-        m_steamGridDbEnabled = enabled;
         m_steamGridDbHasApiKey = hasApiKey;
-        m_steamGridDbShowInGrid = showInGrid;
-        m_rowBackgrounds = rowBackgrounds;
-        m_steamGridDbShowInFolders = showInFolders;
+        m_backgrounds = backgrounds;
         m_steamGridDbShowLogoInDynamicLine = showLogoInDynamicLine;
-        m_steamGridDbHeroQuality = std::clamp(heroQuality, 0, 3);
+        m_steamGridDbHeroQuality = std::clamp(heroQuality, 1, 3);
         m_steamGridDbHeroBlur = std::clamp(heroBlur, 0, 10);
         m_steamGridDbScan = scan;
     }
     void setSteamGridDbRunning(bool running) { m_steamGridDbRunning = running; }
+    // What each game has, for what is missing to be counted; not known until it is read.
+    void setSteamGridDbArt(std::vector<steamgriddb::TitleArt> art) {
+        m_steamGridDbArt = std::move(art);
+        ++m_steamGridDbArtVersion;
+    }
+    // Games that SteamGridDB did not know by their name: each can be looked for by another.
+    using LostGames = std::vector<std::pair<std::uint64_t, std::string>>;
+    void setSteamGridDbLost(LostGames games) { m_steamGridDbLost = std::move(games); }
+    void onSteamGridDbFindLost(std::function<void(std::uint64_t)> cb) { m_steamGridDbFindLostCb = std::move(cb); }
     // HOME's background as it is now, for the preview of the blur.
     void setHeroPreview(std::function<const nxui::Texture*()> hero) { m_heroPreview = std::move(hero); }
     void onHomeStripChange(std::function<void(const switchu::sidebar::StripSetup&)> cb) {
@@ -159,14 +161,24 @@ public:
     void onGiftWrapNewInstallsChange(BoolCb cb) { m_giftWrapNewInstallsCb = std::move(cb); }
     void onPageTransitionModeChange(IntCb cb) { m_pageTransitionModeCb = std::move(cb); }
     void onEndlessScrollChange(BoolCb cb) { m_endlessScrollCb = std::move(cb); }
-    // How a game in a shell leaves as it starts.
-    void setLaunchState(const std::array<LaunchMotion, kLaunchKinds>& motions, LaunchClose close) {
+    // How a game leaves as it starts.
+    void setLaunchState(const std::array<LaunchSet, kLaunchKinds>& motions, LaunchClose close) {
         m_launchMotions = motions;
         m_launchClose = close;
     }
     void onLaunchChange(VoidCb cb) { m_launchCb = std::move(cb); }
-    const std::array<LaunchMotion, kLaunchKinds>& launchMotions() const { return m_launchMotions; }
+    const std::array<LaunchSet, kLaunchKinds>& launchMotions() const { return m_launchMotions; }
     LaunchClose launchClose() const { return m_launchClose; }
+    // The game that its tab shows it with, null while it is read: asked for only there.
+    struct LaunchSample {
+        std::uint64_t titleId = 0;
+        std::string name;
+        const nxui::Texture *icon = nullptr, *cover = nullptr, *hero = nullptr, *logo = nullptr; // (the tall one; any may be missing)
+        int color = -1; // the main one of its icon
+        BoxInside inside = BoxInside::Disc;
+        ShellSpine spine;
+    };
+    void setLaunchSample(std::function<const LaunchSample*()> sample) { m_launchSampleCb = std::move(sample); }
     void onRowSidesLowChange(BoolCb cb) { m_rowSidesLowCb = std::move(cb); }
     void onRowPlaceChange(std::function<void(RowPlace)> cb) { m_rowPlaceCb = std::move(cb); }
     void onRowSizeChange(IntCb cb)       { m_rowSizeCb = std::move(cb); }
@@ -290,13 +302,11 @@ public:
     };
 
     bool showsCatalogRefresh() const;
-    bool showsShelfBranch() const;
     ShelfMode activeShelfMode() const;
     void setActiveShelfMode(ShelfMode mode);
-    // Themes / Theme Shop / Icons / Icon Shop as always-visible rail slots.
-    void focusRailSlot(int tabIndex, bool shopBranch);
-    // Linear focus order including inset shop rows, then Sounds/Interface/Lock.
-    int currentRailFocusIndex() const;
+    std::string shelfName(int shelf) const;
+    void chooseShelf(int shelf);
+    void enterShelf();
     bool stepRailFocus(int delta);
     // For the legend: a shelf of themes or icons is on show, and its pages
     // (ZL/ZR turn them when > 1).
@@ -307,6 +317,7 @@ public:
                            const std::string& activeId);
     void setIconPackState(const std::vector<ThemeShopEntry>& entries,
                           const std::string& activeId);
+    void setShelvesComing(bool coming) { m_shelvesComing = coming; } // those two, still being read
     void setPackageTransferState(const ThemeTransferState& state,
                                  std::string themeId,
                                  bool installMode);
@@ -334,17 +345,6 @@ protected:
     bool handleCustomNavRight() override;
     bool handleCustomTouch(nxui::Input& input, const nxui::Rect& panel, const nxui::Rect& tabs, const nxui::Rect& content) override;
     bool railUsesPeerSlots() const override { return true; }
-    float tabBranchExtraHeight(int tabIndex) const override;
-    float topTabRailBranchStripHeight() const override;
-    void drawTabBranch(nxui::Renderer& ren, int tabIndex, const nxui::Rect& branchRect, float opacity) override;
-    bool tabBranchConsumesFocus() const override;
-    bool tabBranchHitTest(float x, float y, int& outTabIndex) const override;
-    bool tabFocusCursorRect(nxui::Rect& outRect) const override;
-    void onTabRailParentActivated(int tabIndex) override;
-    bool onTabRailBranchActivated(int parentTabIndex) override;
-    int topRailSlotCount() const override;
-    TabGlyph topRailSlotGlyph(int slot) const override;
-    std::string topRailSlotTitle(int slot) const override;
     std::string railGroupTitle(int slot) const override;
     int topRailFocusIndex() const override;
     void activateTopRailSlot(int slot) override;
@@ -361,10 +361,10 @@ protected:
 
 private:
     friend class themeshop::tabs::InstalledTab;
-    friend class themeshop::tabs::CommunityTab;
     friend class themeshop::tabs::IconsTab;
     friend class themeshop::tabs::ThemeChangeTab;
     friend class themeshop::tabs::FoldersTab;
+    friend class themeshop::tabs::LaunchTab;
     friend class themeshop::tabs::EffectsTab;
     friend class themeshop::tabs::InterfaceTab;
     friend class themeshop::tabs::CoversTab;
@@ -401,6 +401,7 @@ private:
 
     enum class ThemeTouchTarget {
         None,
+        Shelf,
         Search,
         Sort,
         ClearSearch,
@@ -566,8 +567,7 @@ private:
     BoolCb m_showPageArrowsCb;
     std::function<void(const switchu::sidebar::StripSetup&)> m_homeStripCb;
     std::function<void(RowShape)> m_rowShapeCb;
-    BoolCb m_steamGridDbEnabledCb;
-    std::function<void(bool, bool, bool)> m_steamGridDbViewFlagsCb;
+    IntCb m_backgroundsCb;
     BoolCb m_steamGridDbLogoInLineCb;
     IntCb m_steamGridDbHeroQualityCb;
     IntCb m_steamGridDbHeroBlurCb;
@@ -577,6 +577,7 @@ private:
     VoidCb m_steamGridDbClearDecodeCachesCb;
     VoidCb m_steamGridDbClearUnusedCb;
     VoidCb m_steamGridDbClearAllCb;
+    std::function<void(std::uint64_t)> m_steamGridDbFindLostCb;
     std::function<const nxui::Texture*()> m_heroPreview;
     BoolCb m_giftWrapNewInstallsCb;
     IntCb m_pageTransitionModeCb;
@@ -603,6 +604,7 @@ private:
     VoidCb m_netConnectCb;
     StringCb m_searchRequestCb;
 
+    bool m_shelvesComing = false;
     int m_actionHintStyle = 1;
     bool m_sortLargeTiles = true;
     unsigned m_hiddenViews = 0; // homeViewBit
@@ -629,20 +631,22 @@ private:
     switchu::sidebar::StripSetup m_homeStrip;
     RowShape m_rowShape = RowShape::Tall;
     ShellColors m_shellColors{};
-    std::array<LaunchMotion, kLaunchKinds> m_launchMotions{};
+    std::array<LaunchSet, kLaunchKinds> m_launchMotions{};
     LaunchClose m_launchClose = LaunchClose::Circle;
     VoidCb m_launchCb;
+    std::function<const LaunchSample*()> m_launchSampleCb;
     std::function<void(const ShellColors&)> m_shellColorsCb;
-    bool m_steamGridDbEnabled = true;
-    bool m_steamGridDbShowInGrid = true;
-    bool m_rowBackgrounds = true;
-    bool m_steamGridDbShowInFolders = true;
+    int m_backgrounds = kEveryBackground;
     bool m_steamGridDbShowLogoInDynamicLine = true;
     int m_steamGridDbHeroQuality = 2;
     int m_steamGridDbHeroBlur = 0;
     steamgriddb::ScrapeKinds m_steamGridDbScan;
     bool m_steamGridDbHasApiKey = false;
     bool m_steamGridDbRunning = false;
+    std::optional<std::vector<steamgriddb::TitleArt>> m_steamGridDbArt;
+    int m_steamGridDbArtVersion = 0;
+    LostGames m_steamGridDbLost;
+    std::array<int, 2> m_steamGridDbWhich{}; // of wide and square tiles, the picture that is chosen, ticked or not
     bool m_giftWrapNewInstalls = true;
     int m_pageTransitionMode = 0;
     bool m_endlessScroll = false;
@@ -703,10 +707,6 @@ private:
     int m_iconPackScrollRow = 0;
     ShelfMode m_themesShelfMode = ShelfMode::Installed;
     ShelfMode m_iconsShelfMode = ShelfMode::Installed;
-    bool m_shopBranchFocused = false;
-    nxui::Rect m_shopBranchRect{};
-    nxui::Rect m_themeShopBranchRect{};
-    nxui::Rect m_iconShopBranchRect{};
     int m_lastCustomTabIndex = -1;
     std::string m_lastPreviewPrimeKey;
     ThemeTouchTarget m_themeTouchTarget = ThemeTouchTarget::None;

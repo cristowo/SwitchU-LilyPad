@@ -52,6 +52,20 @@ void settings::tabs::LockTab::fillPictures(SettingsScreen& screen, SettingsScree
     };
 }
 
+LockMusicMasks settings::tabs::LockTab::musicMasks(const SettingsScreen& screen) {
+    return {screen.m_lockMusic, screen.m_lockStyle, screen.m_lockHidden, screen.m_screenOffMusic};
+}
+
+void settings::tabs::LockTab::keepMusic(SettingsScreen& screen, const LockMusicMasks& now) {
+    const auto keep = [](int& mask, int value, const SettingsScreen::IntCb& changed) {
+        if (std::exchange(mask, value) != value && changed) changed(value);
+    };
+    keep(screen.m_lockMusic, now.music, screen.m_lockMusicCb);
+    keep(screen.m_lockStyle, now.album, screen.m_lockStyleCb);
+    keep(screen.m_lockHidden, now.hidden, screen.m_lockHiddenCb);
+    keep(screen.m_screenOffMusic, now.screenOff, screen.m_screenOffMusicCb);
+}
+
 SettingsScreen::Tab settings::tabs::LockTab::build(SettingsScreen& screen) {
     using Tab = SettingsScreen::Tab;
     using SettingItem = SettingsScreen::SettingItem;
@@ -170,9 +184,6 @@ SettingsScreen::Tab settings::tabs::LockTab::build(SettingsScreen& screen) {
     const std::string names[] = {i18n.tr("quicksettings.source_local", "Songs"),
                                  i18n.tr("quicksettings.source_spotify", "Spotify"),
                                  i18n.tr("quicksettings.source_youtube", "YouTube")};
-    const auto masks = [&screen]() -> LockMusicMasks {
-        return {screen.m_lockMusic, screen.m_lockStyle, screen.m_lockHidden, screen.m_screenOffMusic};
-    };
     for (int i = 0; i < 3; ++i) {
         SettingItem it; it.label = names[i]; it.type = ItemType::Selector;
         it.options = { // LockMusic
@@ -181,15 +192,8 @@ SettingsScreen::Tab settings::tabs::LockTab::build(SettingsScreen& screen) {
             i18n.tr("settings.sleep.lock_mode_bars", "Bars and name"),
             i18n.tr("settings.sleep.lock_mode_cover", "Cover"),
         };
-        it.onChange = [&screen, masks, source = kSources[i]](SettingItem& self) {
-            const auto now = withLockMusic(masks(), source, static_cast<LockMusic>(std::clamp(self.intVal, 0, 3)));
-            const auto keep = [](int& mask, int value, const SettingsScreen::IntCb& changed) {
-                if (std::exchange(mask, value) != value && changed) changed(value);
-            };
-            keep(screen.m_lockMusic, now.music, screen.m_lockMusicCb);
-            keep(screen.m_lockStyle, now.album, screen.m_lockStyleCb);
-            keep(screen.m_lockHidden, now.hidden, screen.m_lockHiddenCb);
-            keep(screen.m_screenOffMusic, now.screenOff, screen.m_screenOffMusicCb);
+        it.onChange = [&screen, source = kSources[i]](SettingItem& self) {
+            keepMusic(screen, withLockMusic(musicMasks(screen), source, static_cast<LockMusic>(std::clamp(self.intVal, 0, 3))));
         };
         t.items.push_back(std::move(it));
     }
@@ -209,7 +213,7 @@ SettingsScreen::Tab settings::tabs::LockTab::build(SettingsScreen& screen) {
         };
         t.items.push_back(std::move(it));
     }
-    t.onUpdate = [&screen, music, picture, masks, what = std::array{
+    t.onUpdate = [&screen, music, picture, what = std::array{
                       i18n.tr("settings.sleep.lock_mode_off_desc", "It stops as the console locks, also with the screen off."),
                       i18n.tr("settings.sleep.lock_mode_hidden_desc", "Nothing of the song on screen; L, R and ZR still control it."),
                       i18n.tr("settings.sleep.lock_mode_bars_desc", "Its bars, its name and small cover, and controls on L, R and ZR."),
@@ -218,7 +222,7 @@ SettingsScreen::Tab settings::tabs::LockTab::build(SettingsScreen& screen) {
                   }](Tab& tab, TabbedOverlayScreen& base) {
         bool cover = false;
         for (std::size_t i = 0; i < 3 && !base.dropdownOpen(); ++i) {
-            const auto mode = lockMusicOf(masks(), kSources[i]);
+            const auto mode = lockMusicOf(musicMasks(screen), kSources[i]);
             tab.items[music + i].intVal = static_cast<int>(mode);
             tab.items[music + i].description = what[static_cast<std::size_t>(mode)];
             cover = cover || mode == LockMusic::Cover;

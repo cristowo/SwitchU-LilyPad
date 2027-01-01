@@ -17,8 +17,8 @@ public:
     void setTheme(const nxui::Theme* theme) { m_theme = theme; }
     void setCanvasSize(float width, float height);
 
-    /// When true, B / A / on-screen Cancel invokes onCancel.
-    void setCancellable(bool cancellable, std::function<void()> onCancel = {});
+    /// When true, B / A / on-screen Cancel (or `label`) invokes onCancel.
+    void setCancellable(bool cancellable, std::function<void()> onCancel = {}, std::string label = {});
 
     void show(const std::string& title, const std::string& message, float progress01 = -1.f);
     void updateState(const std::string& message, float progress01);
@@ -41,7 +41,7 @@ private:
     nxui::Font* m_smallFont = nullptr;
     const nxui::Theme* m_theme = nullptr;
 
-    std::string m_title;
+    std::string m_title, m_cancelLabel;
     std::string m_message;
     float m_progress01 = -1.f;
     bool m_active = false;

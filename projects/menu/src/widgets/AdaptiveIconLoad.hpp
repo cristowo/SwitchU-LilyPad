@@ -3,6 +3,7 @@
 #include <nxui/core/GpuDevice.hpp>
 #include <nxui/core/Renderer.hpp>
 #include <nxui/core/Texture.hpp>
+#include "icons/ReadyIcons.hpp"
 
 #include <cstdint>
 #include <string>
@@ -48,15 +49,6 @@ inline bool hslTreatsAsMono(const HslAdjust& a) {
 // When outContrastMask is set and the icon is colour (not mono), also uploads a
 // white×alpha *luminance* twin (from pre-shift pixels) for chrome follow.
 // CPU-only decode (safe on worker threads). Uploading is the caller's job.
-struct DecodedAdaptiveIcon {
-    std::vector<std::uint8_t> rgba;
-    std::vector<std::uint8_t> contrastMask; // empty when mono / unused
-    int w = 0;
-    int h = 0;
-    bool adaptive = false;
-    float meanLuma = 0.5f;
-};
-
 bool decodeMaybeAdaptiveIcon(const std::string& path,
                              DecodedAdaptiveIcon& out,
                              int maxSide = 128,
@@ -71,7 +63,8 @@ bool loadMaybeAdaptiveIcon(nxui::Texture& out,
                            int maxSide = 128,
                            float* outMeanLuma = nullptr,
                            nxui::Texture* outContrastMask = nullptr,
-                           const HslAdjust* hslAdjust = nullptr);
+                           const HslAdjust* hslAdjust = nullptr,
+                           const DecodedAdaptiveIcon* ready = nullptr); // decoded already, just so
 
 // Decide whether a colour icon should keep authored colours or force a
 // black/white silhouette against the current backdrop luminance.

@@ -34,6 +34,11 @@ public:
     bool loadFromPixels(GpuDevice& gpu, Renderer& ren,
                         const uint8_t* rgba, int w, int h);
 
+    // The same, already in the format the GPU reads: BC7, 16 bytes for each 4x4
+    // pixels. Both sides are multiples of 4.
+    bool loadFromBlocks(GpuDevice& gpu, Renderer& ren,
+                        const uint8_t* bc7, size_t size, int w, int h);
+
     // Replace a rectangle of an already loaded texture (RGBA, tightly packed).
     bool updateRegion(const uint8_t* rgba, int x, int y, int w, int h);
 
@@ -82,6 +87,8 @@ private:
     // GPU has finished with them. Every path that stops owning a live texture
     // goes through here.
     void retireGpuResources();
+    bool load(GpuDevice& gpu, Renderer& ren, const uint8_t* data, uint32_t size,
+              int w, int h, DkImageFormat format);
 #endif
 #ifdef NXUI_BACKEND_DEKO3D
     dk::Image          m_image;

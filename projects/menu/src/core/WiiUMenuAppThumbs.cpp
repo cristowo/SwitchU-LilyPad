@@ -30,6 +30,7 @@ struct WiiUMenuApp::ThumbFillJob {
 namespace {
 
 constexpr float kThumbFillIdleSeconds = 0.4f;
+constexpr float kIconsStillSeconds = 3.f; // a tint being chosen changes them many times
 constexpr float kWideCheckSeconds = 1.f;
 
 std::vector<std::uint8_t> bakeIcon(std::uint64_t titleId, const thumbs::AtlasLayout& layout) {
@@ -117,13 +118,21 @@ void WiiUMenuApp::releaseThumbnailAtlases(const char* reason) {
     DebugLog::log("[thumbs] released (%s)", reason);
 }
 
-void WiiUMenuApp::pollThumbnailAtlases(float dt) {
-    // Frame Tap counts every MiB; thumbnails come back when it is done.
-    if (m_frameTapLightActive || m_iconStreamer.pageCacheRadiusCap() == 0 || !m_grid) return;
+bool WiiUMenuApp::coversMissing() const {
+    const bool line = m_appLayoutMode == AppLayoutMode::DynamicLine;
+    return m_iconStreamer.needsVisibleLoads(line ? std::max(0, m_grid->focusedGlobalIndex()) : m_grid->currentPage(),
+                                            line ? 1 : std::max(1, m_grid->iconsPerPage()));
+}
 
-    m_iconThumbs.startLoad(m_threadPool);
+void WiiUMenuApp::startNextThumbnails() {
+    if (m_iconThumbs.loading() || m_wideThumbs.loading() || m_logoThumbs.loading()) return;
+    // Back from a title the covers come from their pack, and the icons' wait; all of
+    // them do for the covers in sight, that share the SD with them.
+    if ((m_startFromGame || m_appletReturn) && coversMissing()) return;
+    if (!m_startFromGame && !m_appletReturn && !m_iconThumbs.loadStarted()) return m_iconThumbs.startLoad(m_threadPool);
+    if (!m_logoThumbs.loadStarted() && (m_previewsBoxes || m_grid->wearsBoxes()))
+        return m_logoThumbs.startLoad(m_threadPool);
     // Most libraries have no wide tiles: only then pay for this atlas.
-    m_thumbWideCheckIn -= dt;
     if (!m_wideThumbs.loadStarted() && m_thumbWideCheckIn <= 0.f) {
         m_thumbWideCheckIn = kWideCheckSeconds;
         const bool anyWide = artShapeOf(m_config.rowShape) == RowShape::Wide || std::any_of(m_allApps.begin(), m_allApps.end(),
@@ -131,11 +140,24 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
                 return entry.isApplication() && switchu::widgets::isLandscapeWideGameTile(
                     gameFaceSize(entry.titleId));
             });
-        if (anyWide) m_wideThumbs.startLoad(m_threadPool);
+        if (anyWide) return m_wideThumbs.startLoad(m_threadPool);
     }
+    m_iconThumbs.startLoad(m_threadPool);
+}
 
-    if (!m_logoThumbs.loadStarted() && (m_previewsBoxes || m_grid->wearsBoxes()))
-        m_logoThumbs.startLoad(m_threadPool);
+void WiiUMenuApp::pollThumbnailAtlases(float dt) {
+    // Frame Tap counts every MiB; thumbnails come back when it is done.
+    if (m_frameTapLightActive || m_iconStreamer.pageCacheRadiusCap() == 0 || !m_grid) return;
+
+    // One at a time, and after what the splash waits for: the three together kept
+    // every worker, and the game's background came in after HOME.
+    m_thumbWideCheckIn -= dt;
+    if (m_leaveSplashPhase != LeaveSplashPhase::Hold) startNextThumbnails();
+
+    // Not only while nobody touches anything: in short visits, or with a menu open,
+    // the file was never made, and each return decoded them all again.
+    if (m_deferredInitialAssetFrames == 0 && !leaveSplashActive() && (m_iconsStill += dt) >= kIconsStillSeconds)
+        tendReadyIcons();
 
     // One large upload per frame, and never in HOME's first deferred frames.
     if (m_deferredInitialAssetFrames == 0) {
@@ -246,6 +268,13 @@ void WiiUMenuApp::pollThumbnailAtlases(float dt) {
             if (job->wantLogo) job->logo = bakeLogo(job->titleId, logoLayout);
             job->done.store(true);
         });
-        break;
+        return;
     }
+    // Then the covers themselves, compressed for the next time.
+    const bool line = m_appLayoutMode == AppLayoutMode::DynamicLine;
+    const int page = line ? std::max(0, m_grid->focusedGlobalIndex()) : m_grid->currentPage();
+    const int perPage = line ? 1 : std::max(1, m_grid->iconsPerPage());
+    if (!m_iconStreamer.needsVisibleLoads(page, perPage))
+        m_iconStreamer.tendCovers(m_openFolderId == 0 && !m_iconStreamer.softLandingActive()
+                                  && !m_iconStreamer.needsNeighbourLoads(page, perPage, app().gpu()));
 }

@@ -88,6 +88,11 @@ public:
                            [this](const auto& icon) { return icon && isGameBox(shellOf(*icon)); });
     }
     void dress(GlossyIcon& icon, float turn = 0.f, float open = 0.f) const; // in its shell, to be drawn
+    // That tile as it is now (not its shell), but there, as large as it is seen
+    // (its focus too), and turned (nxui::Tilt).
+    void drawAt(nxui::Renderer& ren, GlossyIcon& icon, const nxui::Rect& seen, float turn, float opacity) const;
+    // A game starts: the others leave the screen, away from `from`. 0 to 1.
+    void setParting(const nxui::Vec2& from, float amount) { m_partingFrom = from; m_parting = amount; }
     struct Worn { RowShape shape; nxui::Color color; float turn; };
     Worn wornBy(GlossyIcon& icon) const; // as the focused one is seen (it only has its colour while it is drawn)
     // The games of the grid in that shell (Square: none; Mixed: each in its own,
@@ -212,6 +217,7 @@ private:
     RowTile rowTileOf(const GlossyIcon& icon) const;
     ShellNow shellNow(const GlossyIcon& icon) const;
     void renderGridIcon(nxui::Renderer& ren, GlossyIcon& icon);
+    nxui::Rect parted(const nxui::Rect& tile) const;
     bool onShelves() const { return m_gridShell == RowShape::Mixed; }
     bool emptyUnseen(const GlossyIcon& icon) const;
     void renderShelves(nxui::Renderer& ren, int page, float dx, float opacity) const;
@@ -273,6 +279,8 @@ private:
     RowShape m_rowShape = RowShape::Square;
     RowPlace m_rowPlace = RowPlace::Middle;
     float m_rowSize = 1.f;
+    nxui::Vec2 m_partingFrom{};
+    float m_parting = 0.f;
     bool m_rowOpens = false, m_rowFrameless = false;
     switchu::row::Frame m_frame;
     std::array<int, kRowShapes> m_shellColors = [] {

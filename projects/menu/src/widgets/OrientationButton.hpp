@@ -22,8 +22,10 @@ public:
     void setOrientation(HomeOrientation orientation);
     /// Load icon from disk. Mono glyphs adapt to chrome; colour icons stay as-is
     /// unless colour-contrast adapt forces a black/white silhouette.
-    void ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path);
-    void reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path);
+    void ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path,
+                    const switchu::icons::DecodedAdaptiveIcon* ready = nullptr);
+    void reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren, const std::string& path,
+                    const switchu::icons::DecodedAdaptiveIcon* ready = nullptr);
     void setColourIconContrast(bool enabled);
     void setIconHslAdjust(const switchu::icons::HslAdjust& adj);
     void setIconFont(nxui::Font* font) { m_iconFont = font; }

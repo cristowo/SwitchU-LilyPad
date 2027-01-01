@@ -468,6 +468,7 @@ void WiiUMenuApp::createSettings() {
         (source == 1 ? m_switify : m_youtube).restartService();
         m_musicLinkPollIn = 0.f;
     });
+    m_settings->onMusicService([this](int source) { return musicServiceState(source); });
     m_settings->onSpotifySignIn([this]() {
         signInToSpotify();
     });
@@ -666,16 +667,18 @@ void WiiUMenuApp::createSettings() {
         focusManager().setFocus(m_controllerTest.get());
         m_audio.playSfx(Sfx::ModalShow);
     });
-    m_settings->onSoftwareDelete([this](uint64_t titleId, const std::string& title) {
-        startSoftwareDeletion(titleId, title, false);
+    m_settings->onSoftwareDelete([this](const std::vector<std::pair<std::uint64_t, std::string>>& titles) {
+        startSoftwareDeletion(titles, false);
     });
-    m_settings->onSleepRequest([this]() {
-        if (m_settings) m_settings->hide();
-        m_launcher.enterSleep();
-    });
-    m_settings->onShutdownRequest([this]() {
-        if (m_settings) m_settings->hide();
-        m_launcher.shutdown();
+    m_settings->onOpenTitle([this]() { return m_launcher.suspendedTitleId(); });
+    m_settings->onGamePicture([this](nxui::Renderer& ren, std::uint64_t titleId, const nxui::Rect& at, float opacity) {
+        const float side = std::min(at.width, at.height);
+        const nxui::Rect slot{at.x, at.center().y - side * 0.5f, side, side};
+        nxui::Rect source;
+        if (m_iconThumbs.ready() && m_iconThumbs.sourceRect(titleId, source))
+            ren.drawTextureSubRounded(m_iconThumbs.texture(), source, slot, 9.f, nxui::Color::white().withAlpha(opacity));
+        else
+            ren.drawRoundedRect(slot, m_theme.panelBorder.withAlpha(0.16f * opacity), 9.f);
     });
     m_settings->onRebootRequest([this]() {
         if (m_settings) m_settings->hide();
@@ -791,15 +794,35 @@ void WiiUMenuApp::createSettings() {
 }
 
 void WiiUMenuApp::syncArtworkSettings() {
-    m_themeShop->setSteamGridDbState(m_config.steamGridDbEnabled,
-                                     !m_config.steamGridDbApiKey.empty(),
-                                     m_config.steamGridDbShowInGrid,
-                                     m_config.rowBackgrounds,
-                                     m_config.steamGridDbShowInFolders,
+    m_themeShop->setSteamGridDbState(!m_config.steamGridDbApiKey.empty(),
+                                     m_config.backgrounds,
                                      m_config.steamGridDbShowLogoInDynamicLine,
                                      m_config.steamGridDbHeroQuality,
                                      m_config.steamGridDbHeroBlur,
                                      steamGridDbScanKinds());
+}
+
+void WiiUMenuApp::countArtwork() {
+    m_artworkCountAgain = m_artworkCount.valid();
+    if (m_artworkCountAgain) return;
+    std::vector<std::uint64_t> games;
+    for (const auto& app : m_allApps)
+        if (app.isApplication() && app.titleId != 0) games.push_back(app.titleId);
+    auto work = std::make_shared<std::packaged_task<std::vector<steamgriddb::TitleArt>()>>([games = std::move(games)]() {
+        std::vector<steamgriddb::TitleArt> art;
+        for (const std::uint64_t id : games) art.push_back(SteamGridDbManager::artOf(id));
+        return art;
+    });
+    m_artworkCount = work->get_future();
+    m_threadPool.submitQuiet([work]() { (*work)(); });
+}
+
+void WiiUMenuApp::showLostArtwork() {
+    ThemeShopScreen::LostGames games;
+    for (const std::uint64_t id : m_lostArtwork)
+        for (const auto& app : m_allApps)
+            if (app.titleId == id) games.emplace_back(id, app.title);
+    m_themeShop->setSteamGridDbLost(std::move(games));
 }
 
 void WiiUMenuApp::editSteamGridDbApiKey() {
@@ -999,9 +1022,13 @@ void WiiUMenuApp::createQuickSettings() {
         }
         switchu::radios::setVibration(on ? m_config.vibrationVolume : 0.f);
     };
-    callbacks.onAlbum = [this]() {
-        closeQuickSettings(false);
-        leaveToNative([this]() { m_launcher.launchAlbum(); });
+    callbacks.onUsbToggled = [this](bool on) {
+        if (m_usbJob.valid()) return; // it is on its way
+        m_usbWanted = on;
+        m_usbJob = m_threadPool.submit([this, on]() {
+            m_usbDone = on ? switchu::usb::start() : switchu::usb::stop();
+        });
+        pollUsb();
     };
     callbacks.onControllers = [this]() {
         closeQuickSettings(false);
@@ -1146,6 +1173,29 @@ void WiiUMenuApp::openQuickSettings(bool player) {
     m_audio.playSfx(Sfx::ModalShow);
 }
 
+void WiiUMenuApp::pollUsb() {
+    m_usbLink = switchu::usb::link();
+    if (m_usbJob.valid()) {
+        if (m_usbJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+            // On its way: the tile says what was asked for.
+            if (!m_usbWanted) m_usbLink = switchu::usb::Link::Off;
+            else if (m_usbLink == switchu::usb::Link::Off) m_usbLink = switchu::usb::Link::Waiting;
+        } else if (m_usbJob.get(); m_usbWanted && !m_usbDone && m_dialog) {
+            auto& i18n = nxui::I18n::instance();
+            m_dialogReturnFocus = focusManager().current();
+            m_dialog->show(i18n.tr("quicksettings.usb", "USB connection"),
+                switchu::usb::installed()
+                    ? i18n.tr("quicksettings.usb_failed",
+                          "It could not start. Another app may be using the USB port: close it and try again.")
+                    : i18n.tr("quicksettings.usb_missing",
+                          "Its module is missing (atmosphere/contents/01000000000008FE). Extract SwitchU-LilyPad.zip onto the SD card again."),
+                {{i18n.tr("button.ok", "OK"), []() {}, true}});
+            focusManager().setFocus(m_dialog.get());
+        }
+    }
+    if (m_quickSettings) m_quickSettings->setUsbLink(m_usbLink);
+}
+
 void WiiUMenuApp::closeQuickSettings(bool sfx) {
     if (!m_quickSettings || !m_quickSettings->isActive()) return;
     m_quickSettings->hide();
@@ -1165,7 +1215,7 @@ void WiiUMenuApp::closeQuickSettings(bool sfx) {
 SteamGridDbManager::ScrapeKinds WiiUMenuApp::steamGridDbScanKinds() const {
     const auto& c = m_config;
     return {.square = (c.steamGridDbScanSquare & 1) != 0, .icon = (c.steamGridDbScanSquare & 2) != 0,
-            .wide = (c.steamGridDbScanWide & 1) != 0, .heroTile = (c.steamGridDbScanWide & 2) != 0,
+            .wide = (c.steamGridDbScanWide & 1) != 0, .heroTile = c.steamGridDbScanWide == 2, // (one or the other)
             .posters = c.steamGridDbScanPosters, .heroes = c.steamGridDbScanHeroes,
             .logos = c.steamGridDbScanLogos, .all = c.steamGridDbScanAll};
 }
@@ -1183,9 +1233,7 @@ void WiiUMenuApp::startSteamGridDbScrape() {
                 "settings.steamgriddb.already_running", "A SteamGridDB operation is already running."));
         return;
     }
-    auto kinds = steamGridDbScanKinds();
-    kinds.heroes = kinds.heroes && m_config.steamGridDbHeroQuality != 0;
-    if (!m_steamGridDb.start(m_config.steamGridDbApiKey, m_allApps, kinds)) {
+    if (!m_steamGridDb.start(m_config.steamGridDbApiKey, m_allApps, steamGridDbScanKinds())) {
         if (m_themeShop)
             m_themeShop->requestToast(nxui::I18n::instance().tr(
                 "settings.steamgriddb.start_failed", "The artwork scan could not be started."));
@@ -1196,7 +1244,7 @@ void WiiUMenuApp::startSteamGridDbScrape() {
         m_progressDialog->setTheme(&m_theme);
         m_progressDialog->setCancellable(true, [this]() {
             cancelSteamGridDbScrape();
-        });
+        }, nxui::I18n::instance().tr("button.stop", "Stop"));
         raiseProgressDialogAboveOverlays();
         m_progressDialog->show(nxui::I18n::instance().tr(
             "settings.steamgriddb.download_title", "Downloading artwork"),
@@ -1235,7 +1283,8 @@ void WiiUMenuApp::confirmSteamGridDbClearDecodeCaches() {
                 "Rebuild SteamGridDB image caches? Downloaded artwork stays."),
         {{i18n.tr("button.cancel", "Cancel"), []() {}, true},
          {i18n.tr("button.clear", "Clear"), [this]() {
-              const int n = SteamGridDbManager::clearDecodeCaches();
+              const int n = SteamGridDbManager::clearDecodeCaches()
+                  + switchu::covers::forget(switchu::covers::kDir, 0);
               if (m_steamGridDbBackdrop)
                   m_steamGridDbBackdrop->invalidateArtworkCaches();
               if (m_themeShop) {
@@ -1270,6 +1319,7 @@ void WiiUMenuApp::confirmSteamGridDbClearUnused() {
               for (const auto& widget : m_widgetStore.all())
                   keep.push_back(switchu::widgets::widgetTitleId(widget.id));
               const int n = SteamGridDbManager::clearUnusedArtwork(keep);
+              switchu::covers::forgetAllBut(switchu::covers::kDir, keep);
               if (m_steamGridDbBackdrop) {
                   m_steamGridDbBackdrop->invalidateArtworkCaches();
                   m_steamGridDbBackdrop->releaseGpuArtwork();
@@ -1440,6 +1490,7 @@ void WiiUMenuApp::openSteamGridDbPickerForTitle(std::uint64_t titleId,
         else if (m_gameOptions && m_gameOptions->isActive()) m_gameOptions->requestToast(msg);
         else if (m_folderOptions && m_folderOptions->isActive()) m_folderOptions->requestToast(msg);
         else if (m_widgetEdit && m_widgetEdit->isActive()) m_widgetEdit->requestToast(msg);
+        else if (m_themeShop && m_themeShop->isActive()) m_themeShop->requestToast(msg);
         else if (m_settings) m_settings->requestToast(msg);
     };
     if (m_config.steamGridDbApiKey.empty()) {
@@ -1477,12 +1528,12 @@ void WiiUMenuApp::openSteamGridDbPickerForTitle(std::uint64_t titleId,
     if (titleId < kFolderTitleIdPrefix) {
         look.shells = true;
         look.shell = m_lookBack ? static_cast<RowShape>(m_lookBack->shape) : gameShell(titleId).shell;
-        look.draw = [this, titleId](nxui::Renderer& ren, const nxui::Rect& area, RowShape shell,
+        look.onRow = shellsAsOnRow();
+        look.draw = [this, titleId](nxui::Renderer& ren, const nxui::Rect& body, RowShape shell,
                                     const nxui::Texture* cover, int coverColor, float time) {
             m_previewsBoxes |= isGameBox(shell);
             const float turn = m_config.batterySaver ? -0.30f : switchu::widgets::pinSwing(time);
-            settings::shells::drawShell(ren, settings::shells::shellIn(area, shell),
-                                        std::abs(turn) < 0.001f ? 0.001f : turn, shell,
+            settings::shells::drawShell(ren, body, std::abs(turn) < 0.001f ? 0.001f : turn, shell,
                                         gameShellColor(titleId, shell, m_lookBack ? m_lookBack->color
                                                                                   : gameShell(titleId).color, coverColor),
                                         m_theme.textSecondary.withAlpha(0.4f), cover, 1.f, 1.f, spineOf(titleId));
@@ -1490,6 +1541,21 @@ void WiiUMenuApp::openSteamGridDbPickerForTitle(std::uint64_t titleId,
     }
     m_steamGridDbPicker->open(titleId, title, query, managerKind, std::move(look));
     focusManager().setFocus(m_steamGridDbPicker.get());
+}
+
+void WiiUMenuApp::findLostArtwork(std::uint64_t titleId) {
+    const auto entry = std::find_if(m_allApps.begin(), m_allApps.end(), [titleId](const auto& app) { return app.titleId == titleId; });
+    if (entry == m_allApps.end()) return;
+    std::string query = SteamGridDbManager::savedSearchQuery(titleId);
+    if (query.empty()) query = entry->steamGridDbTitle();
+    requestTextEntry("Artwork", nxui::I18n::instance().tr("artwork.search_name", "Name to look for on SteamGridDB"), query,
+        128, false, [this, titleId, title = entry->title](const std::string& value) {
+            if (value.empty()) return;
+            // The first of what was asked for; the picker has the others.
+            const auto plan = steamgriddb::planTitle(steamGridDbScanKinds(), SteamGridDbManager::artOf(titleId));
+            openSteamGridDbPickerForTitle(titleId, title, optionsKindOf(plan.get.empty() ? SteamGridDbManager::ArtworkKind::GridSquare
+                                                                                         : plan.get.front()), value);
+        });
 }
 
 nxui::Color WiiUMenuApp::gameShellColor(std::uint64_t titleId, RowShape shell, int color, int coverColor) const {
@@ -1893,9 +1959,12 @@ void WiiUMenuApp::syncSteamGridDb() {
                 m_folderOptions->requestToast(msg, 2.6f);
             else if (m_widgetEdit && m_widgetEdit->isActive())
                 m_widgetEdit->requestToast(msg, 2.6f);
+            else if (m_themeShop && m_themeShop->isActive())
+                m_themeShop->requestToast(msg, 2.6f);
             else if (m_settings) m_settings->requestToast(msg, 2.6f);
         };
         if (result.success) {
+            if (std::erase(m_lostArtwork, result.titleId) > 0) showLostArtwork(); // found
             // A game or a folder may want another kind too; a widget has the one.
             const bool here = m_steamGridDbPicker && m_steamGridDbPicker->isActive()
                 && m_steamGridDbPicker->titleId() == result.titleId;
@@ -1935,10 +2004,16 @@ void WiiUMenuApp::syncSteamGridDb() {
             m_steamGridDbBackdrop->invalidateArtworkCaches();
         showFocusedSteamGridDbArtwork(true);
         reloadTilesArtwork(removed);
+        countArtwork();
         m_themeShop->requestToast(formatSteamGridDbCountToast(
             nxui::I18n::instance().tr("settings.steamgriddb.clear_all_done",
                                       "Deleted the artwork of %d games and folders."),
             static_cast<int>(removed.size())));
+    }
+
+    if (m_artworkCount.valid() && m_artworkCount.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        m_themeShop->setSteamGridDbArt(m_artworkCount.get());
+        if (std::exchange(m_artworkCountAgain, false)) countArtwork();
     }
 
     const auto state = m_steamGridDb.status();
@@ -1949,15 +2024,24 @@ void WiiUMenuApp::syncSteamGridDb() {
             auto& i18n = nxui::I18n::instance();
             if (state.cancelled)
                 m_progressDialog->updateState(i18n.tr("settings.steamgriddb.cancelling", "Cancelling..."), -1.f);
-            else
+            else {
+                using Kind = SteamGridDbManager::ArtworkKind;
+                std::string now = state.currentTitle;
+                if (const std::string what = state.currentKind == Kind::Poster ? i18n.tr("game.cover_tall", "Vertical cover")
+                        : state.currentKind == Kind::GridWide ? i18n.tr("game.cover_wide", "Wide cover")
+                        : state.currentKind == Kind::GridSquare ? i18n.tr("game.cover_square", "Square cover")
+                        : state.currentKind == Kind::Icon ? i18n.tr("settings.steamgriddb.kind_icon", "Icon")
+                        : state.currentKind == Kind::Hero ? i18n.tr("settings.steamgriddb.kind_hero", "Background")
+                        : state.currentKind == Kind::Logo ? i18n.tr("settings.steamgriddb.kind_logo", "Logo") : std::string();
+                    !what.empty())
+                    now = what + "  \u00B7  " + now;
                 m_progressDialog->updateState(
-                    std::to_string(std::min(state.completed + 1, state.total)) + " / "
-                        + std::to_string(state.total) + "  \u00B7  " + state.currentTitle + "\n"
-                        + i18n.tr("settings.steamgriddb.count_new", "With new art:") + " "
-                        + std::to_string(state.matched) + "  \u00B7  "
-                        + i18n.tr("settings.steamgriddb.count_missing", "Not found:") + " "
-                        + std::to_string(state.failed),
+                    formatSteamGridDbCountToast(formatSteamGridDbCountToast(
+                        i18n.tr("settings.steamgriddb.progress", "Game %d of %d"), std::min(state.completed + 1, state.total)), state.total)
+                        + "\n" + now + "\n"
+                        + i18n.tr("settings.steamgriddb.stop_note", "If you stop, next time it goes on from here."),
                     state.progress01);
+            }
             if (focusManager().current() != m_progressDialog.get())
                 focusManager().setFocus(m_progressDialog.get());
         }
@@ -1984,24 +2068,34 @@ void WiiUMenuApp::syncSteamGridDb() {
             m_steamGridDbBackdrop->invalidateArtworkCaches();
         showFocusedSteamGridDbArtwork(true);
         reloadTilesArtwork(m_steamGridDb.takeChanged());
+        countArtwork();
+        m_lostArtwork = m_steamGridDb.takeNotFound();
+        showLostArtwork();
         if (m_themeShop->isActive() && m_dialog) {
             auto& i18n = nxui::I18n::instance();
-            const auto line = [&i18n](const char* key, const char* fallback, int count) {
-                return i18n.tr(key, fallback) + " " + std::to_string(count);
+            const auto count = [&i18n](const char* key, const char* fallback, int number) {
+                return formatSteamGridDbCountToast(i18n.tr(key, fallback), number);
             };
-            std::string summary = line("settings.steamgriddb.count_new", "With new art:", state.matched)
-                + "\n" + line("settings.steamgriddb.count_had", "Already had it:",
-                              state.completed - state.matched - state.failed)
-                + "\n" + line("settings.steamgriddb.count_missing", "Not found:", state.failed);
-            if (const int left = state.total - state.completed; left > 0)
-                summary += "\n" + line("settings.steamgriddb.count_left", "Left to do:", left);
+            const std::string pictures = state.pictures == 0 ? i18n.tr("settings.steamgriddb.pictures_none", "No new pictures")
+                : state.pictures == 1 ? i18n.tr("settings.steamgriddb.pictures_one", "1 new picture")
+                : count("settings.steamgriddb.pictures", "%d new pictures", state.pictures);
+            const bool whole = !state.cancelled && state.error.empty();
+            std::string summary = whole ? std::string() : pictures;
+            const auto add = [&summary](const std::string& line) { summary += (summary.empty() ? "" : "\n") + line; };
+            if (state.failed > 0)
+                add(count("settings.steamgriddb.done_lost",
+                          "Not found: %d. They are under the Download button, to look for them by another name.", state.failed));
+            if (state.bare > 0)
+                add(count("settings.steamgriddb.done_bare", "Games with nothing new to get: %d.", state.bare));
+            if (!whole) add(i18n.tr("settings.steamgriddb.stop_note", "If you stop, next time it goes on from here."));
+            if (summary.empty()) summary = i18n.tr("settings.steamgriddb.done_all", "Your games have all you ticked.");
             if (!state.error.empty()) summary = state.error + "\n\n" + summary;
             m_dialogReturnFocus = m_themeShop.get();
             m_dialog->show(state.cancelled
                     ? i18n.tr("settings.steamgriddb.scan_cancelled", "Artwork scan cancelled.")
                 : !state.error.empty()
                     ? i18n.tr("settings.steamgriddb.scan_stopped", "The download stopped")
-                    : i18n.tr("settings.steamgriddb.scan_done", "Covers downloaded"),
+                    : pictures,
                 summary, {{i18n.tr("button.ok", "OK"), {}, true}});
             focusManager().setFocus(m_dialog.get());
         }
@@ -2042,13 +2136,7 @@ void WiiUMenuApp::applySteamGridDbHeroPresentation() {
 }
 
 bool WiiUMenuApp::steamGridDbArtworkAllowedHere() const {
-    if (!m_config.steamGridDbEnabled)
-        return false;
-    if (m_openFolderId != 0)
-        return m_config.steamGridDbShowInFolders;
-    if (presentationLayoutMode() == AppLayoutMode::DynamicLine)
-        return m_config.rowBackgrounds || logosOn();
-    return m_config.steamGridDbShowInGrid;
+    return heroesHere() || (logosOn() && presentationLayoutMode() == AppLayoutMode::DynamicLine);
 }
 
 void WiiUMenuApp::showFocusedSteamGridDbArtwork(bool forceReload) {
@@ -2072,7 +2160,7 @@ void WiiUMenuApp::showFocusedSteamGridDbArtwork(bool forceReload) {
     }
     m_steamGridDbBackdrop->setEnabled(true);
     m_steamGridDbBackdrop->setLayoutMode(presentationLayoutMode());
-    applySteamGridDbHeroPresentation(); // the row can go without backgrounds, the grid with them
+    applySteamGridDbHeroPresentation(); // each view can go with backgrounds or without
 
     std::uint64_t heroTitleId = 0;
     std::uint64_t logoTitleId = 0;
@@ -2651,20 +2739,8 @@ void WiiUMenuApp::createThemeShop() {
         if (m_grid) m_grid->setShellColors(colors);
         queueConfigSave();
     });
-    m_themeShop->onSteamGridDbEnabledChange([this](bool enabled) {
-        m_config.steamGridDbEnabled = enabled;
-        if (m_steamGridDbBackdrop) {
-            m_steamGridDbBackdrop->invalidateArtworkCaches();
-            m_steamGridDbBackdrop->setEnabled(enabled && steamGridDbArtworkAllowedHere());
-            if (enabled) showFocusedSteamGridDbArtwork(true);
-            else m_steamGridDbBackdrop->showTitle(0, true);
-        }
-        syncSteamGridDbLogoArea();
-    });
-    m_themeShop->onSteamGridDbViewFlagsChange([this](bool grid, bool line, bool folders) {
-        m_config.steamGridDbShowInGrid = grid;
-        m_config.rowBackgrounds = line;
-        m_config.steamGridDbShowInFolders = folders;
+    m_themeShop->onBackgroundsChange([this](int places) {
+        m_config.backgrounds = places;
         queueConfigSave();
         refreshBackdropPlaces();
     });
@@ -2719,13 +2795,12 @@ void WiiUMenuApp::createThemeShop() {
         syncSteamGridDbLogoArea();
     });
     m_themeShop->onSteamGridDbHeroQualityChange([this](int quality) {
-        m_config.steamGridDbHeroQuality = std::clamp(quality, 0, 3);
+        m_config.steamGridDbHeroQuality = std::clamp(quality, 1, 3);
         queueConfigSave();
         applySteamGridDbHeroPresentation();
         if (m_steamGridDbBackdrop) {
             m_steamGridDbBackdrop->releaseGpuArtwork();
-            m_steamGridDbBackdrop->setEnabled(m_config.steamGridDbEnabled
-                                              && steamGridDbArtworkAllowedHere());
+            m_steamGridDbBackdrop->setEnabled(steamGridDbArtworkAllowedHere());
         }
         showFocusedSteamGridDbArtwork(true);
     });
@@ -2735,8 +2810,7 @@ void WiiUMenuApp::createThemeShop() {
         applySteamGridDbHeroPresentation();
         if (m_steamGridDbBackdrop) {
             m_steamGridDbBackdrop->invalidateArtworkCaches();
-            m_steamGridDbBackdrop->setEnabled(m_config.steamGridDbEnabled
-                                              && steamGridDbArtworkAllowedHere());
+            m_steamGridDbBackdrop->setEnabled(steamGridDbArtworkAllowedHere());
         }
         showFocusedSteamGridDbArtwork(true);
     });
@@ -2755,6 +2829,7 @@ void WiiUMenuApp::createThemeShop() {
         m_config.steamGridDbScanAll = kinds.all;
         queueConfigSave();
     });
+    m_themeShop->onSteamGridDbFindLost([this](std::uint64_t titleId) { findLostArtwork(titleId); });
     m_themeShop->onSteamGridDbClearDecodeCaches([this]() {
         confirmSteamGridDbClearDecodeCaches();
     });
@@ -2767,6 +2842,7 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->setHeroPreview([this]() -> const nxui::Texture* {
         return m_steamGridDbBackdrop ? m_steamGridDbBackdrop->displayedHero() : nullptr;
     });
+    m_themeShop->setLaunchSample([this]() { return launchSample(); });
     m_themeShop->onHomeStripChange([this](const switchu::sidebar::StripSetup& setup) {
         m_config.homeStripRow = static_cast<int>(setup.row);
         m_config.homeStripAlign = static_cast<int>(setup.align);
@@ -3006,6 +3082,7 @@ void WiiUMenuApp::createThemeShop() {
         // HOME and the screens that open over it leave the route first.
         const bool byUser = m_navigator.route() == switchu::navigation::Route::ThemeShop;
         m_navigator.routeDidClose(switchu::navigation::Route::ThemeShop);
+        m_launchSample.reset();
         queueConfigSave();
         DebugLog::log("[config] save queued");
         clearCompletedThemeTransferState();
@@ -3030,8 +3107,7 @@ void WiiUMenuApp::refreshBackdropPlaces() {
         // artwork" or kept a stale set from before the toggle; drop both so
         // the hero comes back instead of staying blank.
         m_steamGridDbBackdrop->invalidateArtworkCaches();
-        m_steamGridDbBackdrop->setEnabled(m_config.steamGridDbEnabled
-                                          && steamGridDbArtworkAllowedHere());
+        m_steamGridDbBackdrop->setEnabled(steamGridDbArtworkAllowedHere());
     }
     showFocusedSteamGridDbArtwork(true);
 }
@@ -3629,22 +3705,32 @@ std::vector<switchu::icons::IconPackInfo> cachedSdPacks() {
 
 } // namespace
 
-void WiiUMenuApp::warmThemeShopScan() {
-    if (m_themeShopScanWarmStarted)
+void WiiUMenuApp::warmThemeShopScan(bool urgent) {
+    if (m_themeShopScanWarmStarted && !urgent)
         return;
     m_themeShopScanWarmStarted = true;
-    (void)m_threadPool.submit([presets = m_allPresets]() {
+    auto scan = [this, presets = m_allPresets]() {
         const auto t0 = std::chrono::steady_clock::now();
-        for (const auto& preset : presets)
+        const auto stop = [this]() { return !m_threadPool.acceptingTasks(); }; // a game is waiting to start
+        for (const auto& preset : presets) {
+            if (stop()) return;
             (void)scanPreset(preset);
-        for (const auto& pack : cachedSdPacks())
+        }
+        for (const auto& pack : cachedSdPacks()) {
+            if (stop()) return;
             (void)scanPack(pack);
-        for (const auto& pack : switchu::icons::discoverThemePacks())
+        }
+        for (const auto& pack : switchu::icons::discoverThemePacks()) {
+            if (stop()) return;
             (void)scanPack(pack);
+        }
+        m_themeShopScanDone = true;
         DebugLog::log("[themeshop] scan cache warmed in %lldms",
                       static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
                           std::chrono::steady_clock::now() - t0).count()));
-    });
+    };
+    if (urgent) m_threadPool.submit(std::move(scan), true); // (beside the quiet one: each thing is read once)
+    else m_threadPool.submitQuiet(std::move(scan));
 }
 
 std::vector<ThemeShopScreen::ThemeShopEntry> WiiUMenuApp::buildThemeShopEntries() {
@@ -3705,6 +3791,18 @@ std::string WiiUMenuApp::resolvedIconPackId() const {
         return switchu::icons::kDefaultPackId;
     }
     return normalized;
+}
+
+// resolvedIconPackId() stats the SD, and a stat queued behind a worker's artwork
+// read froze whole frames (60-380 ms): asked again only for another pack.
+// ponytail: misses a pack folder deleted outside SwitchU while selected;
+// every in-app removal path also rewrites m_config.iconPack.
+const std::string& WiiUMenuApp::activeIconPackId() {
+    if (m_activePackKey != m_config.iconPack || m_activePackId.empty()) {
+        m_activePackKey = m_config.iconPack;
+        m_activePackId = resolvedIconPackId();
+    }
+    return m_activePackId;
 }
 
 std::string WiiUMenuApp::iconsDirectoryForPack(const std::string& packId) const {
@@ -3889,8 +3987,8 @@ std::string WiiUMenuApp::resolveActiveIconGlyphPath(const char* fileName) const 
 }
 
 // What the bar's icons are made of.
-std::string WiiUMenuApp::sidebarIconsKey() const {
-    const std::string packId = resolvedIconPackId();
+std::string WiiUMenuApp::sidebarIconsKey() {
+    const std::string packId = activeIconPackId();
     const switchu::icons::HslAdjust& hsl = m_sidebar.iconHslAdjust();
     std::string key = packId + '|' + iconsDirectoryForPack(packId);
     if (hsl.enabled)
@@ -3901,7 +3999,7 @@ std::string WiiUMenuApp::sidebarIconsKey() const {
 
 void WiiUMenuApp::reloadSidebarIcons() {
     m_sidebarIconsKey = sidebarIconsKey();
-    const std::string packId = resolvedIconPackId();
+    const std::string packId = activeIconPackId();
     // Theme packs resolve to their on-disk icons dir; SD packs leave this empty
     // and SidebarManager loads from icons/<packId>/ via packId.
     const std::string customIconsBase = iconsDirectoryForPack(packId);
@@ -3920,26 +4018,28 @@ void WiiUMenuApp::reloadSidebarIcons() {
     m_sidebar.invalidateAssetsCache();
     m_sidebar.reloadAssets(app().gpu(), app().renderer(), SD_ASSETS, customIconsBase, fallbackPackId);
     m_sidebar.reloadAppIcons(app().gpu(), app().renderer());
-    if (m_glyphPredecode.valid()) {
-        try { m_glyphPredecode.get(); } catch (...) {}
-    }
     switchu::icons::loadPackGlyphs(app().gpu(), app().renderer(), SD_ASSETS, packId,
                                    m_sidebar.iconHslAdjust());
     // A new pack or tint: the next return from a title decodes these ahead.
     saveSidebarMemo(packId);
     // The layout-flip chrome button uses the same pack, so refresh it too.
-    if (m_layoutFlip) {
-        m_layoutFlip->setIconHslAdjust(m_sidebar.iconHslAdjust());
-        m_layoutFlip->setColourIconContrast(m_sidebar.colourIconContrast());
-        m_layoutFlip->reloadIcon(app().gpu(), app().renderer(),
-                                 resolveActiveIconGlyphPath(switchu::icons::kChangeViewFile));
-    }
-    if (m_orientationBtn) {
-        m_orientationBtn->setIconHslAdjust(m_sidebar.iconHslAdjust());
-        m_orientationBtn->setColourIconContrast(m_sidebar.colourIconContrast());
-        m_orientationBtn->reloadIcon(app().gpu(), app().renderer(),
-                                     resolveActiveIconGlyphPath(switchu::icons::kScreenRotateFile));
-    }
+    if (m_readyKey != m_sidebarMemoText) m_readyButtons.clear();
+    const auto reloadButton = [this](auto& button, const char* file) {
+        button->setIconHslAdjust(m_sidebar.iconHslAdjust());
+        button->setColourIconContrast(m_sidebar.colourIconContrast());
+        const auto ready = std::find_if(m_readyButtons.begin(), m_readyButtons.end(),
+                                        [file](const auto& picture) { return picture.name == file; });
+        if (ready != m_readyButtons.end())
+            button->reloadIcon(app().gpu(), app().renderer(), ready->path, &ready->icon);
+        else
+            button->reloadIcon(app().gpu(), app().renderer(), resolveActiveIconGlyphPath(file));
+    };
+    if (m_layoutFlip) reloadButton(m_layoutFlip, switchu::icons::kChangeViewFile);
+    if (m_orientationBtn) reloadButton(m_orientationBtn, switchu::icons::kScreenRotateFile);
+    m_readyButtons.clear();
+    m_iconsShownStamp = std::exchange(m_readyStamp, 0);
+    m_iconsCheck = true;
+    m_iconsStill = 0.f;
 }
 
 void WiiUMenuApp::applyIconPack(const std::string& packId) {
@@ -3956,6 +4056,7 @@ void WiiUMenuApp::applyIconPack(const std::string& packId) {
     DebugLog::log("[icon-pack] apply pack=%s changed=%d", id.c_str(), packChanged ? 1 : 0);
     // Bake once with the pack's current HSL (avoid reload → sync → reload).
     applyActivePackHslToSidebar();
+    forgetReadyIcons(); // the same pack may have come again with other pictures
     reloadSidebarIcons();
     if (m_quickSettings) {
         m_quickSettings->invalidateMusicControlIcons();
@@ -3978,10 +4079,6 @@ void WiiUMenuApp::refreshThemeShopIconPackEntries() {
 void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
     if (!m_themeShop) return;
     PerfProbe probeTotal("themeshop.refreshState total", 15);
-
-    ThemePreset* activePreset = findPresetPtr(m_activePresetName);
-    std::string activeId = activePreset ? (activePreset->id.empty() ? activePreset->name : activePreset->id)
-                                        : m_activePresetName;
 
     // Normalize legacy theme:package:* ids without clobbering a valid selection.
     const std::string activePackId = resolvedIconPackId();
@@ -4012,6 +4109,7 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
                                 m_config.folderCaseOpen, m_config.folderCaseShell,
                                 m_folderStore.all().empty() ? 0 : m_folderStore.all().front().colorIndex);
     syncArtworkSettings();
+    countArtwork();
     m_themeShop->setGiftWrapNewInstallsState(m_config.giftWrapNewInstalls);
     m_themeShop->setPageTransitionModeState(m_config.pageTransitionMode);
     m_themeShop->setEndlessScrollState(m_config.endlessScroll);
@@ -4023,8 +4121,16 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
                                      m_activeColors.accentS,
                                      m_activeColors.accentL);
     m_themeShop->setIconPackTintState(m_config.iconPackTints);
+    refreshThemeShopEntries(forceEntries);
+    if (rebuildTab) {
+        PerfProbe probe("themeshop.refreshState rebuildCurrentTab", 8);
+        m_themeShop->rebuildCurrentTab();
+    }
+}
+
+void WiiUMenuApp::refreshThemeShopEntries(bool force) {
     // The entry scans stat / parse every installed theme and icon pack on the SD
-    // card (~350 ms). Mutations call this with forceEntries=true; the open path
+    // card (up to 1.4 s). Mutations call this with force=true; the open path
     // only rebuilds when the inputs the lists depend on actually changed.
     std::string entriesSig = m_activePresetName;
     entriesSig += '|';
@@ -4035,25 +4141,30 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
         entriesSig += '@';
         entriesSig += preset.installPath;
     }
-    if (forceEntries || entriesSig != m_themeShopEntriesSig) {
+    const bool changed = force || entriesSig != m_themeShopEntriesSig;
+    // Opened before they have been read: they come as soon as they are, and it opens at once.
+    const bool wait = changed && !force && !m_themeShopScanDone;
+    if (wait) warmThemeShopScan(true); // (again each time: a game that started may have stopped it)
+    m_themeShopEntriesWait = wait;
+    m_themeShop->setShelvesComing(wait);
+    if (changed && !wait) {
         {
             PerfProbe probe("themeshop.refreshState themeEntries", 8);
+            const ThemePreset* activePreset = findPresetPtr(m_activePresetName);
+            const std::string activeId = activePreset && !activePreset->id.empty() ? activePreset->id
+                : activePreset ? activePreset->name : m_activePresetName;
             m_themeShop->setThemeShopState(buildThemeShopEntries(), activeId);
         }
         {
             PerfProbe probe("themeshop.refreshState iconPackEntries", 8);
-            m_themeShop->setIconPackState(buildIconPackEntries(), activePackId);
+            m_themeShop->setIconPackState(buildIconPackEntries(), resolvedIconPackId());
         }
         m_themeShopEntriesSig = std::move(entriesSig);
-    }
-    if (rebuildTab) {
-        PerfProbe probe("themeshop.refreshState rebuildCurrentTab", 8);
-        m_themeShop->rebuildCurrentTab();
     }
 }
 
 void WiiUMenuApp::applyActivePackHslToSidebar() {
-    const AppConfig::IconPackTint packTint = m_config.iconPackTintFor(resolvedIconPackId());
+    const AppConfig::IconPackTint packTint = m_config.iconPackTintFor(activeIconPackId());
     switchu::icons::HslAdjust hsl;
     hsl.enabled = packTint.enabled;
     hsl.flatten = packTint.flatten;
@@ -4656,7 +4767,9 @@ void WiiUMenuApp::applyThemeResources(const ThemePreset& preset) {
                       1,
                       gameCardLoaded ? 1 : 0);
         if (!gameCardLoaded) {
-            gameCardLoaded = m_gameCardTex.loadFromFile(gpu, ren, defaultGameCardPath);
+            // (back from a title it is ready with HOME's own icons)
+            if (m_earlyAssets.valid()) m_earlyAssets.wait();
+            gameCardLoaded = loadStaticTexture(m_gameCardTex, defaultGameCardPath);
             DebugLog::log("[theme-apply] gamecard fallback: path=%s loaded=%d",
                           defaultGameCardPath.c_str(),
                           gameCardLoaded ? 1 : 0);
@@ -5204,6 +5317,7 @@ void WiiUMenuApp::forgetUninstalledTitle(std::uint64_t titleId) {
         applyDisplayModel(buildOpenFolderModel(m_openFolderId), focusId, false, {}, true);
     else
         applyDisplayModel(buildRootFolderModel(), focusId, false, {}, true);
+    m_iconStreamer.forgetGoneTitle(titleId); // (the tile above left its picture behind)
 
     if (m_grid) {
         bool focused = false;
@@ -5241,16 +5355,19 @@ void WiiUMenuApp::forgetUninstalledTitle(std::uint64_t titleId) {
                   static_cast<unsigned long long>(titleId));
 }
 
-void WiiUMenuApp::startSoftwareDeletion(uint64_t titleId, const std::string& title,
+void WiiUMenuApp::startSoftwareDeletion(std::vector<std::pair<std::uint64_t, std::string>> titles,
                                         bool closeGameOptionsOnSuccess) {
+    if (titles.empty()) return;
     if (m_softwareDeleteFuture.valid()
         && m_softwareDeleteFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
         return;
     }
 
     auto& i18n = nxui::I18n::instance();
-    m_softwareDeleteTitleId = titleId;
-    m_softwareDeleteTitle = title;
+    m_softwareDeletes = std::move(titles);
+    m_softwareDeleteResults.assign(m_softwareDeletes.size(), MAKERESULT(Module_Libnx, LibnxError_BadInput));
+    m_softwareDeleteAt.store(0);
+    m_softwareDeleteShown = 0;
     m_softwareDeleteClosesGameOptions = closeGameOptionsOnSuccess;
     m_dialogReturnFocus = closeGameOptionsOnSuccess
         ? static_cast<nxui::Widget*>(m_gameOptions.get())
@@ -5262,30 +5379,37 @@ void WiiUMenuApp::startSoftwareDeletion(uint64_t titleId, const std::string& tit
         m_progressDialog->show(
             i18n.tr("game.uninstall_progress_title", "Deleting software"),
             i18n.tr("game.uninstall_progress", "Please wait. Do not turn off the console.")
-                + std::string("\n") + title,
-            -1.f);
+                + std::string("\n") + m_softwareDeletes.front().second,
+            m_softwareDeletes.size() > 1 ? 0.f : -1.f);
         focusManager().setFocus(m_progressDialog.get());
     }
 
-    DebugLog::log("[software-delete] queued title=%016llX",
-                  static_cast<unsigned long long>(titleId));
-    m_softwareDeleteResult = MAKERESULT(Module_Libnx, LibnxError_BadInput);
+    for (const auto& [titleId, title] : m_softwareDeletes)
+        DebugLog::log("[software-delete] queued title=%016llX", static_cast<unsigned long long>(titleId));
     m_softwareDeleteStartTick = armGetSystemTick();
-    m_softwareDeleteFuture = m_threadPool.submit([this, titleId]() {
-        m_softwareDeleteResult = nsDeleteApplicationCompletely(titleId);
+    m_softwareDeleteFuture = m_threadPool.submit([this]() {
+        for (std::size_t i = 0; i < m_softwareDeletes.size(); ++i) {
+            m_softwareDeleteAt.store(i);
+            m_softwareDeleteResults[i] = nsDeleteApplicationCompletely(m_softwareDeletes[i].first);
+        }
     });
 }
 
 void WiiUMenuApp::syncSoftwareDeletion() {
-    if (!m_softwareDeleteFuture.valid()
-        || m_softwareDeleteFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    if (!m_softwareDeleteFuture.valid()) return;
+    if (m_softwareDeleteFuture.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        if (const std::size_t at = m_softwareDeleteAt.load(); at != m_softwareDeleteShown && m_progressDialog) {
+            m_softwareDeleteShown = at;
+            m_progressDialog->updateState(
+                nxui::I18n::instance().tr("game.uninstall_progress", "Please wait. Do not turn off the console.")
+                    + std::string("\n") + m_softwareDeletes[at].second,
+                static_cast<float>(at) / static_cast<float>(m_softwareDeletes.size()));
+        }
         return;
     }
 
-    Result rc = MAKERESULT(Module_Libnx, LibnxError_BadInput);
     try {
         m_softwareDeleteFuture.get();
-        rc = m_softwareDeleteResult;
     } catch (const std::exception& ex) {
         DebugLog::log("[software-delete] worker exception: %s", ex.what());
     } catch (...) {
@@ -5296,49 +5420,55 @@ void WiiUMenuApp::syncSoftwareDeletion() {
         m_progressDialog->hide();
 
     auto& i18n = nxui::I18n::instance();
-    if (R_SUCCEEDED(rc)) {
-        DebugLog::log("[software-delete] complete in %lums: %s",
-                      static_cast<unsigned long>(
-                          armTicksToNs(armGetSystemTick() - m_softwareDeleteStartTick)
-                          / 1'000'000ULL),
-                      m_softwareDeleteTitle.c_str());
-        const std::uint64_t deletedId = m_softwareDeleteTitleId;
-        // Drop NACP/icon cache so a reinstall with a new icon is not stuck
-        // on the previous control_cache entry.
-        if (deletedId != 0)
-            switchu::control_cache::remove(deletedId);
+    Result rc = 0; // of the first that failed
+    std::string failed;
+    std::vector<std::uint64_t> deleted;
+    for (std::size_t i = 0; i < m_softwareDeletes.size(); ++i) {
+        const auto& [titleId, title] = m_softwareDeletes[i];
+        const Result one = m_softwareDeleteResults[i];
+        DebugLog::log("[software-delete] title=%016llX rc=0x%08X", static_cast<unsigned long long>(titleId), one);
+        if (R_SUCCEEDED(one)) {
+            deleted.push_back(titleId);
+            continue;
+        }
+        if (failed.empty()) rc = one;
+        failed += "\n" + title;
+    }
+    DebugLog::log("[software-delete] %zu of %zu in %lums", deleted.size(), m_softwareDeletes.size(),
+                  static_cast<unsigned long>(armTicksToNs(armGetSystemTick() - m_softwareDeleteStartTick) / 1'000'000ULL));
+    if (!deleted.empty()) {
         m_audio.playSfx(Sfx::ConfirmPositive);
-        // Before the screens below: rebuilding the grid moves the focus. The id
-        // stays filtered until the daemon's catalog drops it too; its rebuild
-        // pushes AppRecordsChanged, so no early refresh is queued here (that
-        // was the second grid rebuild).
-        forgetUninstalledTitle(deletedId);
+        for (const std::uint64_t titleId : deleted) {
+            // Drop NACP/icon cache so a reinstall with a new icon is not stuck
+            // on the previous control_cache entry.
+            switchu::control_cache::remove(titleId);
+            // Before the screens below: rebuilding the grid moves the focus. The id
+            // stays filtered until the daemon's catalog drops it too; its rebuild
+            // pushes AppRecordsChanged, so no early refresh is queued here (that
+            // was the second grid rebuild).
+            forgetUninstalledTitle(titleId);
+        }
         if (m_softwareDeleteClosesGameOptions && m_gameOptions) {
             m_gameOptions->hide();
         } else if (m_settings) {
-            m_settings->requestToast(
-                i18n.tr("settings.storage.uninstall_success", "Uninstalled successfully."), 2.8f);
+            if (failed.empty())
+                m_settings->requestToast(
+                    i18n.tr("settings.storage.uninstall_success", "Uninstalled successfully."), 2.8f);
             m_settings->rebuildCurrentTab();
             focusManager().setFocus(m_settings.get());
         }
-    } else {
-        DebugLog::log("[software-delete] failed rc=0x%08X module=%u description=%u",
-                      rc, R_MODULE(rc), R_DESCRIPTION(rc));
-        const std::string details = fmt::format(
-            "{}\nResult: 0x{:08X} (module {}, description {})",
-            i18n.tr("settings.storage.uninstall_failed", "Failed to uninstall the selected title."),
-            rc, R_MODULE(rc), R_DESCRIPTION(rc));
-        if (m_dialog) {
-            m_dialog->show(
-                i18n.tr("settings.storage.uninstall_failed_title", "Uninstall Failed"),
-                details,
-                {{i18n.tr("button.ok", "OK"), []() {}, true}});
-            focusManager().setFocus(m_dialog.get());
-        }
+    }
+    if (!failed.empty() && m_dialog) {
+        m_dialog->show(
+            i18n.tr("settings.storage.uninstall_failed_title", "Uninstall Failed"),
+            fmt::format("{}{}\nResult: 0x{:08X} (module {}, description {})",
+                i18n.tr("settings.storage.uninstall_failed", "Failed to uninstall the selected title."),
+                m_softwareDeletes.size() > 1 ? failed : std::string(), rc, R_MODULE(rc), R_DESCRIPTION(rc)),
+            {{i18n.tr("button.ok", "OK"), []() {}, true}});
+        focusManager().setFocus(m_dialog.get());
     }
 
-    m_softwareDeleteTitleId = 0;
-    m_softwareDeleteTitle.clear();
+    m_softwareDeletes.clear();
     m_softwareDeleteClosesGameOptions = false;
 }
 
@@ -5425,16 +5555,7 @@ void WiiUMenuApp::syncColourIconContrast() {
         && m_steamGridDbBackdrop->hasDisplayedHero();
     const bool adaptColour = m_config.iconContrastAdapt && fullHero;
 
-    // Runs every frame: resolvedIconPackId() stats the SD, and a stat queued
-    // behind a worker's artwork read froze whole frames (60-380 ms). Re-resolve
-    // only when the configured pack changes.
-    // ponytail: misses a pack folder deleted outside SwitchU while selected;
-    // every in-app removal path also rewrites m_config.iconPack.
-    if (m_contrastPackKey != m_config.iconPack || m_contrastPackId.empty()) {
-        m_contrastPackKey = m_config.iconPack;
-        m_contrastPackId = resolvedIconPackId();
-    }
-    const std::string& activePackId = m_contrastPackId;
+    const std::string& activePackId = activeIconPackId();
     const AppConfig::IconPackTint packTint = m_config.iconPackTintFor(activePackId);
     switchu::icons::HslAdjust hsl;
     hsl.enabled = packTint.enabled;

@@ -3,19 +3,27 @@
     "program_id": "0x01000000000008FE",
     "program_id_range_min": "0x01000000000008FE",
     "program_id_range_max": "0x01000000000008FE",
-    "main_thread_stack_size": "0x00040000",
-    "main_thread_priority": 44,
-    "default_cpu_id": 2,
-    "process_category": 1,
+    "main_thread_stack_size": "0x00020000",
+    "main_thread_priority": 40,
+    "default_cpu_id": 3,
     "is_retail": true,
-    "pool_partition": 2,
+    "process_category": 0,
+    "pool_partition": 1,
     "is_64_bit": true,
     "address_space_type": 3,
     "filesystem_access": {
-        "permissions": "0xFFFFFFFFFFFFFFFF"
+        "permissions": "0x0000000000200000"
     },
-    "service_access": [ "*" ],
-    "service_host": [],
+    "service_access": [
+        "fsp-srv",
+        "set:sys",
+        "usb:ds"
+    ],
+    "service_host": [
+        "swumtp",
+        "swumtp1",
+        "swumtp2"
+    ],
     "kernel_capabilities": [
         {
             "type": "kernel_flags",
@@ -74,36 +82,26 @@
                 "svcFlushDataCache": "0x2B",
                 "svcMapPhysicalMemory": "0x2C",
                 "svcUnmapPhysicalMemory": "0x2D",
+                "svcGetFutureThreadInfo": "0x2E",
+                "svcGetLastThreadInfo": "0x2F",
+                "svcGetResourceLimitLimitValue": "0x30",
+                "svcGetResourceLimitCurrentValue": "0x31",
+                "svcSetThreadActivity": "0x32",
+                "svcGetThreadContext3": "0x33",
                 "svcWaitForAddress": "0x34",
                 "svcSignalToAddress": "0x35",
+                "svcSynchronizePreemptionState": "0x36",
                 "svcCreateSession": "0x40",
                 "svcAcceptSession": "0x41",
-                "svcReplyAndReceiveLight": "0x42",
                 "svcReplyAndReceive": "0x43",
-                "svcReplyAndReceiveWithUserBuffer": "0x44",
                 "svcCreateEvent": "0x45",
-                "svcMapPhysicalMemoryUnsafe": "0x48",
-                "svcUnmapPhysicalMemoryUnsafe": "0x49",
-                "svcSetUnsafeLimit": "0x4A",
-                "svcCreateSharedMemory": "0x50",
-                "svcMapTransferMemory": "0x51",
-                "svcUnmapTransferMemory": "0x52",
-                "svcCreateDeviceAddressSpace": "0x56",
-                "svcAttachDeviceAddressSpace": "0x57",
-                "svcDetachDeviceAddressSpace": "0x58",
-                "svcMapDeviceAddressSpaceByForce": "0x59",
-                "svcMapDeviceAddressSpaceAligned": "0x5A",
-                "svcMapDeviceAddressSpace": "0x5B",
-                "svcUnmapDeviceAddressSpace": "0x5C",
-                "svcCreatePort": "0x70",
-                "svcManageNamedPort": "0x71",
-                "svcConnectToPort": "0x72",
-                "svcCallSecureMonitor": "0x7F"
+                "svcGetThreadList": "0x66",
+                "svcGetSystemInfo": "0x6F"
             }
         },
         {
             "type": "application_type",
-            "value": 1
+            "value": 2
         },
         {
             "type": "min_kernel_version",
@@ -111,7 +109,15 @@
         },
         {
             "type": "handle_table_size",
-            "value": 256
+            "value": 512
+        },
+        {
+            "type": "debug_flags",
+            "value": {
+                "allow_debug": false,
+                "force_debug": false,
+                "force_debug_prod": false
+            }
         }
     ]
 }

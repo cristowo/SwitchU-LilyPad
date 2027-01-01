@@ -64,5 +64,13 @@ int main() {
                   {.square = true, .icon = true, .wide = true, .poster = true,
                    .hero = true, .logo = true});
     assert(p.get.empty());
+
+    // What is said to be missing: a picture for each, the icon only instead of the cover.
+    using steamgriddb::missingOf;
+    wide = none;
+    wide.square = wide.icon = true;
+    assert(missingOf(planTitle(wide, {})) == 1 && missingOf(wide, {{}, {.icon = true}, {}}) == 2);
+    wide.posters = true;
+    assert(missingOf(wide, {{}, {.square = true, .poster = true}}) == 2 && missingOf(wide, {}) == 0);
     return 0;
 }

@@ -34,6 +34,66 @@ SettingsScreen::Tab settings::tabs::SleepTab::build(SettingsScreen& screen) {
     SetSysSleepSettings sleep{};
     setsysGetSleepSettings(&sleep);
 
+    // Handheld and TV side by side.
+    addSection(t, i18n.tr("settings.sleep.auto_sleep", "Auto-Sleep"));
+    const std::string handheld = i18n.tr("settings.sleep.on_handheld", "Handheld"), tv = i18n.tr("settings.sections.tv", "TV");
+    {
+        SettingItem it;
+        it.type = ItemType::Info;
+        it.enabled = false;
+        it.tableColumns = 2;
+        it.options = {handheld, tv};
+        it.checkGlyphs = {0xE338, 0xE333}; // videogame_asset, tv
+        t.items.push_back(std::move(it));
+    }
+    const auto change = [](auto&& with) {
+        SetSysSleepSettings s{};
+        setsysGetSleepSettings(&s);
+        with(s);
+        setsysSetSleepSettings(&s);
+    };
+    {
+        SettingItem it; it.label = i18n.tr("settings.sleep.untouched", "Without touching it");
+        it.description = i18n.tr("settings.sleep.untouched_desc", "How long it waits before going to sleep by itself.");
+        it.type = ItemType::Selector;
+        it.tableColumns = 2;
+        it.cells = {{handheld, handLabels, std::clamp((int)sleep.handheld_sleep_plan, 0, 5)},
+                    {tv, dockLabels, std::clamp((int)sleep.console_sleep_plan, 0, 5)}};
+        it.onChange = [change](SettingItem& self) {
+            const int plan = std::clamp(self.intVal, 0, 5);
+            self.cells[self.focusedCell()].value = plan;
+            change([&](SetSysSleepSettings& s) { (self.focusedCell() == 0 ? s.handheld_sleep_plan : s.console_sleep_plan) = plan; });
+        };
+        t.items.push_back(std::move(it));
+    }
+    {
+        // (the console has one setting for the two)
+        SettingItem it; it.label = i18n.tr("settings.sleep.watching", "Watching videos");
+        it.description = i18n.tr("settings.sleep.watching_desc", "While an app plays a video or music.");
+        it.type = ItemType::Selector;
+        it.tableColumns = 2;
+        it.cells = {{handheld + " / " + tv, {i18n.tr("settings.sleep.watching_never", "Does not go to sleep"),
+                                             i18n.tr("settings.sleep.watching_same", "The same as above")},
+                     static_cast<int>(sleep.flags & 1u)}};
+        it.onChange = [change](SettingItem& self) {
+            self.cells[0].value = std::clamp(self.intVal, 0, 1);
+            change([&](SetSysSleepSettings& s) { s.flags = (s.flags & ~1u) | static_cast<u32>(self.cells[0].value); });
+        };
+        t.items.push_back(std::move(it));
+    }
+    {
+        SettingItem it; it.label = i18n.tr("settings.sleep.wake_power", "Wake at Power State Change"); it.type = ItemType::Toggle;
+        it.description = i18n.tr("settings.sleep.wake_power_desc", "Wake the console on AC connect or disconnect.");
+        bool val = (sleep.flags & (1u << 1)) != 0;
+        it.boolVal = val;
+        it.anim01 = val ? 1.f : 0.f;
+        it.onChange = [change](SettingItem& self) {
+            change([&](SetSysSleepSettings& s) { s.flags = (s.flags & ~2u) | (self.boolVal ? 2u : 0u); });
+        };
+        t.items.push_back(std::move(it));
+    }
+
+    addSection(t, i18n.tr("packedit.battery", "Battery"));
     const std::size_t batteryIndex = t.items.size();
     {
         SettingItem it;
@@ -100,136 +160,11 @@ SettingsScreen::Tab settings::tabs::SleepTab::build(SettingsScreen& screen) {
     t.items.push_back(screen.movedRow(i18n.tr("settings.sleep.lock_screen", "Lock Screen"),
                                       SettingsScreen::kLockTab));
 
+    addSection(t, i18n.tr("settings.sections.console", "Console"));
     {
-        SettingItem it; it.label = i18n.tr("settings.sleep.auto_sleep", "Auto-Sleep");
-        it.type = ItemType::Section;
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.handheld", "Handheld Auto-Sleep"); it.type = ItemType::Selector;
-        it.description = i18n.tr("settings.sleep.handheld_desc", "Idle delay before automatic sleep in handheld mode.");
-        it.options = handLabels;
-        it.intVal = std::clamp((int)sleep.handheld_sleep_plan, 0, 5);
-        it.onChange = [](SettingItem& self) {
-            SetSysSleepSettings s{};
-            setsysGetSleepSettings(&s);
-            s.handheld_sleep_plan = std::clamp(self.intVal, 0, 5);
-            setsysSetSleepSettings(&s);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.docked", "Docked Auto-Sleep"); it.type = ItemType::Selector;
-        it.description = i18n.tr("settings.sleep.docked_desc", "Idle delay before automatic sleep while docked.");
-        it.options = dockLabels;
-        it.intVal = std::clamp((int)sleep.console_sleep_plan, 0, 5);
-        it.onChange = [](SettingItem& self) {
-            SetSysSleepSettings s{};
-            setsysGetSleepSettings(&s);
-            s.console_sleep_plan = std::clamp(self.intVal, 0, 5);
-            setsysSetSleepSettings(&s);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.media_sleep", "Sleep While Playing Media"); it.type = ItemType::Toggle;
-        it.description = i18n.tr("settings.sleep.media_sleep_desc", "Allow the console to auto-sleep even during media playback.");
-        bool val = (sleep.flags & (1u << 0)) != 0;
-        it.boolVal = val;
-        it.anim01 = val ? 1.f : 0.f;
-        it.onChange = [](SettingItem& self) {
-            SetSysSleepSettings s{};
-            setsysGetSleepSettings(&s);
-            if (self.boolVal)
-                s.flags |= (1u << 0);
-            else
-                s.flags &= ~(1u << 0);
-            setsysSetSleepSettings(&s);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.wake_power", "Wake at Power State Change"); it.type = ItemType::Toggle;
-        it.description = i18n.tr("settings.sleep.wake_power_desc", "Wake the console on AC connect or disconnect.");
-        bool val = (sleep.flags & (1u << 1)) != 0;
-        it.boolVal = val;
-        it.anim01 = val ? 1.f : 0.f;
-        it.onChange = [](SettingItem& self) {
-            SetSysSleepSettings s{};
-            setsysGetSleepSettings(&s);
-            if (self.boolVal)
-                s.flags |= (1u << 1);
-            else
-                s.flags &= ~(1u << 1);
-            setsysSetSleepSettings(&s);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sections.console", "Console");
-        it.type = ItemType::Section;
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.sleep_now_title", "Sleep Mode");
-        it.buttonLabel = i18n.tr("power.sleep", "Sleep");
-        it.type = ItemType::Action;
-        it.description = i18n.tr("settings.sleep.sleep_now_desc", "Put the console into sleep mode.");
-        it.onChange = [&screen, &i18n](SettingItem&) {
-            screen.requestDialog(
-                i18n.tr("settings.sleep.sleep_now", "Sleep"),
-                i18n.tr("settings.sleep.sleep_confirm", "Put the console into sleep mode?"),
-                {
-                    { i18n.tr("settings.sleep.sleep_now", "Sleep"), [&screen]() {
-                        if (screen.m_sleepCb) screen.m_sleepCb();
-                    } },
-                    { i18n.tr("button.cancel", "Cancel"), []() {} }
-                });
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.reboot_title", "Restart Console");
-        it.buttonLabel = i18n.tr("power.reboot", "Reboot");
-        it.type = ItemType::Action;
-        it.description = i18n.tr("settings.sleep.reboot_desc", "Restart the console.");
-        it.onChange = [&screen, &i18n](SettingItem&) {
-            screen.requestDialog(
-                i18n.tr("settings.sleep.reboot", "Reboot"),
-                i18n.tr("settings.sleep.reboot_confirm", "Restart the console?"),
-                {
-                    { i18n.tr("settings.sleep.reboot", "Reboot"), [&screen]() {
-                        if (screen.m_rebootCb) screen.m_rebootCb();
-                    } },
-                    { i18n.tr("button.cancel", "Cancel"), []() {} }
-                });
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it; it.label = i18n.tr("settings.sleep.shutdown_title", "Power Off");
-        it.buttonLabel = i18n.tr("power.shutdown", "Shutdown");
-        it.type = ItemType::Action;
-        it.description = i18n.tr("settings.sleep.shutdown_desc", "Completely power off the console.");
-        it.onChange = [&screen, &i18n](SettingItem&) {
-            screen.requestDialog(
-                i18n.tr("settings.sleep.shutdown", "Shutdown"),
-                i18n.tr("settings.sleep.shutdown_confirm", "Power off the console?"),
-                {
-                    { i18n.tr("settings.sleep.shutdown", "Shutdown"), [&screen]() {
-                        if (screen.m_shutdownCb) screen.m_shutdownCb();
-                    } },
-                    { i18n.tr("button.cancel", "Cancel"), []() {} }
-                });
-        };
+        SettingItem it; it.label = i18n.tr("settings.sleep.power_moved", "Sleep, restart and power off");
+        it.type = ItemType::Info;
+        it.description = i18n.tr("settings.sleep.power_moved_desc", "In Quick Settings, with the sound and the brightness.");
         t.items.push_back(std::move(it));
     }
 

@@ -1,41 +1,37 @@
-![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/banner.jpg)
+![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/banner.jpg)
 
-The one-row view your way, styles to save, your own themes, and groups you manage from one window. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+New ways for a game to start, every picture in one go, the SD card over USB, and a HOME that comes back sooner. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
 
-![Four places for the chosen game in the one-row view](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/row-places.jpg)
+| Into its background | The others move away | Its logo goes to the middle |
+| --- | --- | --- |
+| ![A game opens into its background](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-scene.webp) | ![Only the chosen game is left](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-apart.webp) | ![The logo on HOME goes to the middle](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-logo.webp) |
 
 ### New
 
-- **The row, your way.** More places for the chosen game, the size of covers and cartridges, with or without borders, the time played, where the logo goes and how big, and each game's background on or off. In **Customize → One-row view**, with a drawing that changes as you choose.
-- **Saved styles.** Up to 8, each with its view, order, covers, colours, folders and backgrounds. In **Customize → HOME menu**.
-- **Make your own theme** from any other, with a live preview. [How it is done](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/THEMES.md).
-- **Groups in one window** (**+ → Groups**): each with its icon, and what goes in it ticked over its cover. **L** and **R** go through them, and their names are at the bottom.
-- **Search**: a game (**+ → Find a game**), or an option in Settings and Customize (**X**).
-- **A game's artwork, tidied up.** One square image, cover or icon; and beside the background, an eye to hide it on HOME and a full-screen editor to frame it.
-- **"Apply to all" also asks "only this group?"**, for the look of a game and for what is inside its box.
-- **The logo of a folder** is shown on HOME, like that of a game.
-- **The buttons of your controller**, PlayStation, Xbox or Switch, drawn and named in the menu.
-- **White Lily**, a white icon pack of our own.
+- **More ways to start a game**, for cartridges, boxes, discs and now plain icons and covers too. They have their own section, **Customize → When a game starts**, which plays each one with one of your games as you go over it. Tick several and they take turns. If HOME already shows the background of the game, its logo can go to the middle.
+- **Every picture in one go**, from SteamGridDB: tick covers, backgrounds or logos, and it counts what is missing and downloads only that. Nothing you have is deleted, and if you stop it, it goes on from there. In **Customize → Backgrounds and covers → Download**.
+- **The SD card on your PC, over USB**: *USB connection* in the quick settings, and plug the cable in. It takes the place of *Album*, which is still on HOME.
+- **Storage**: what your games and each folder in `switch` take, and several games deleted at once.
+- **Music** and **Power**, tidied up: a table with what plays on HOME, when locked and with the screen off; and auto-sleep for handheld and TV, side by side.
+- **Backgrounds** in the grid, the row, the shelves or the folders: you choose where, in one place.
+- **The shops** are now inside *Themes* and *Icons*.
 
-| Saved styles | Groups in one window | Your own theme |
-| --- | --- | --- |
-| ![Three saved styles](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/styles.jpg) | ![The games ticked are in the group](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/library.jpg) | ![The theme editor](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/theme-editor.jpg) |
+| The animations, with preview | Every picture at once |
+| --- | --- |
+| ![Choosing the animations of cartridges, with a preview](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-options.jpg) | ![What to download, with what is missing](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/artwork-download.jpg) |
 
-| A game's artwork | The background, framed | A folder with its logo |
-| --- | --- | --- |
-| ![The artwork of a game, with its buttons](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/start-inside.jpg) | ![Framing the background of a game](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/crop.jpg) | ![A case with six games, with its logo on HOME](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/folder-logo.jpg) |
-
-**White Lily**, the new white icons:
-
-![The White Lily icons](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/icons-whitelily.jpg)
+| USB connection | The space, at a glance |
+| --- | --- |
+| ![Quick settings, with the USB connection on](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/quick-settings.jpg) | ![What takes the space of the SD card](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/storage.jpg) |
 
 ### Faster and fixed
 
-- **Back to HOME from a game**: its background is there from the start, and the rest of the covers begin to load at once.
-- **Changing a background or a theme** no longer freezes the menu.
-- **Long YouTube playlists** would not open: the service ran out of memory with them, and lost a bit more on each try.
-- **While a game starts**, only its own sounds are heard.
-- When YouTube refuses a song ("confirm you're not a bot"), the player says so. It is up to them, and usually goes away after a while.
+- **Back to HOME from a game**: the first picture takes 0.3 to 0.6 s on our console, and the covers you left are already there.
+- **Covers, icons and backgrounds** are kept ready to draw, and covers and backgrounds use a quarter of the memory. The first time, the menu prepares them while you do nothing.
+- **Changing view** no longer gets stuck.
+- **The preview of a cartridge** is the same one you then see on HOME.
+
+Do you make homebrew? [How it was done, and what did not work](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/PERFORMANCE.md).
 
 ### Install
 
@@ -50,40 +46,34 @@ The one-row view your way, styles to save, your own themes, and groups you manag
 <details>
 <summary><b>Español</b></summary>
 
-La vista de una fila a tu manera, estilos para guardar, tus propios temas y los grupos en una sola ventana. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
+Más formas de iniciar un juego, todas las imágenes de una vez, la SD por USB y un HOME que vuelve antes. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
 
 ### Nuevo
 
-- **La fila, a tu manera.** Más sitios para el juego elegido, el tamaño de carátulas y cartuchos, con o sin bordes, el tiempo jugado, dónde va el logo y cómo de grande, y el fondo de cada juego, si lo quieres. En **Personalizar → Vista de una fila**, con un dibujo que cambia mientras eliges.
-- **Estilos guardados.** Hasta 8, cada uno con su vista, orden, carátulas, colores, carpetas y fondos. En **Personalizar → Menú principal**.
-- **Haz tu propio tema** a partir de cualquiera, viéndolo al momento. [Cómo se hace](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/TEMAS.md).
-- **Los grupos en una ventana** (**+ → Grupos**): cada uno con su icono, y lo que va dentro marcado sobre su carátula. Con **L** y **R** pasas de uno a otro, y sus nombres están abajo.
-- **Buscar**: un juego (**+ → Buscar un juego**), o una opción en Ajustes y en Personalizar (**X**).
-- **Las carátulas de un juego, ordenadas.** Una sola imagen cuadrada, carátula o icono; y junto al fondo, un ojo para ocultarlo en HOME y un editor a pantalla completa para encuadrarlo.
-- **«Aplicar a todos» también pregunta si «solo este grupo»**, para el aspecto de un juego y para lo que lleva dentro su caja.
-- **El logo de una carpeta** sale en HOME, como el de un juego.
-- **Los botones de tu mando**, PlayStation, Xbox o Switch, dibujados y nombrados en el menú.
-- **White Lily**, un pack de iconos blancos hecho por nosotros.
+- **Más formas de iniciar un juego**, para cartuchos, cajas, discos y ahora también iconos y carátulas planas. Tienen su propia sección, **Personalizar → Al iniciar un juego**, que reproduce cada una con un juego tuyo al pasar por ella. Marca varias y se turnan. Si HOME ya muestra el fondo del juego, su logo puede ir al centro.
+- **Todas las imágenes de una vez**, de SteamGridDB: marca carátulas, fondos o logos, y cuenta lo que falta y baja solo eso. No se borra nada de lo que tienes y, si lo paras, sigue desde ahí. En **Personalizar → Fondos y carátulas → Descargar**.
+- **La SD en tu PC, por USB**: *Conexión USB* en los ajustes rápidos, y conecta el cable. Ocupa el lugar de *Álbum*, que sigue en HOME.
+- **Almacenamiento**: lo que pesan tus juegos y cada carpeta de `switch`, y varios juegos borrados a la vez.
+- **Música** y **Energía**, ordenadas: una tabla con lo que suena en HOME, en el bloqueo y con la pantalla apagada; y el reposo automático en portátil y en el televisor, lado a lado.
+- **Los fondos** en la cuadrícula, la fila, la estantería o las carpetas: eliges dónde, en un solo sitio.
+- **Las tiendas** están ahora dentro de *Temas* y de *Iconos*.
 
-| Estilos guardados | Los grupos en una ventana | Tu propio tema |
-| --- | --- | --- |
-| ![Tres estilos guardados](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/styles.jpg) | ![Los juegos marcados están en el grupo](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/library.jpg) | ![El editor de temas](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/theme-editor.jpg) |
+| Las animaciones, con vista previa | Todas las imágenes de una vez |
+| --- | --- |
+| ![Elegir las animaciones de los cartuchos, con vista previa](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-options.jpg) | ![Qué descargar, con lo que falta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/artwork-download.jpg) |
 
-| Las carátulas de un juego | El fondo, encuadrado | Una carpeta con su logo |
-| --- | --- | --- |
-| ![Las carátulas de un juego, con sus botones](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/start-inside.jpg) | ![Encuadrar el fondo de un juego](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/crop.jpg) | ![Un estuche con seis juegos, con su logo en HOME](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/folder-logo.jpg) |
-
-**White Lily**, los iconos blancos nuevos:
-
-![Los iconos White Lily](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.4.0/screenshots/icons-whitelily.jpg)
+| Conexión USB | El espacio, de un vistazo |
+| --- | --- |
+| ![Ajustes rápidos, con la conexión USB encendida](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/quick-settings.jpg) | ![Lo que ocupa el espacio de la tarjeta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/storage.jpg) |
 
 ### Más rápido y arreglado
 
-- **Al volver a HOME desde un juego**, su fondo está desde el principio y las demás carátulas empiezan a cargarse enseguida.
-- **Cambiar un fondo o un tema** ya no congela el menú.
-- **Las playlists largas de YouTube** no se abrían: el servicio se quedaba sin memoria con ellas, y perdía un poco más en cada intento.
-- **Mientras se inicia un juego**, solo se oyen sus propios sonidos.
-- Cuando YouTube rechaza una canción («confirma que no eres un bot»), el reproductor lo dice. Depende de ellos y suele pasarse al cabo de un rato.
+- **Al volver a HOME desde un juego**, la primera imagen tarda de 0,3 a 0,6 s en nuestra consola, y las carátulas que dejaste ya están ahí.
+- **Las carátulas, los iconos y los fondos** se guardan listos para dibujar, y las carátulas y los fondos ocupan la cuarta parte de la memoria. La primera vez, el menú los prepara mientras no haces nada.
+- **Cambiar de vista** ya no se queda pegado.
+- **La vista previa de un cartucho** es la misma que después ves en HOME.
+
+¿Haces homebrew? [Cómo se hizo, y lo que no funcionó](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/RENDIMIENTO.md).
 
 ### Instalar
 

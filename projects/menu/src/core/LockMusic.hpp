@@ -25,3 +25,11 @@ constexpr LockMusicMasks withLockMusic(LockMusicMasks masks, int source, LockMus
     if (mode == LockMusic::Off) set(masks.screenOff, false);
     return masks;
 }
+
+// With the screen off it plays on the lock screen too, and there it stays.
+constexpr LockMusicMasks withScreenOffMusic(LockMusicMasks masks, int source, bool on) {
+    const LockMusic mode = lockMusicOf(masks, source);
+    masks = withLockMusic(masks, source, mode == LockMusic::Off && on ? LockMusic::Bars : mode);
+    masks.screenOff = on ? masks.screenOff | source : masks.screenOff & ~source;
+    return masks;
+}

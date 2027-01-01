@@ -147,9 +147,8 @@ void ThemeShopScreen::setRenderContext(nxui::GpuDevice* gpu, nxui::Renderer* ren
 void ThemeShopScreen::show() {
     m_catalogNeedsNetworkRefresh = true;
     m_lastCustomTabIndex = -1;
-    m_shopBranchFocused = showsShelfBranch() && activeShelfMode() == ShelfMode::Shop;
     TabbedOverlayScreen::show();
-    if (m_shopBranchFocused) ensureCommunityCatalogWarm();
+    if (showsCatalogRefresh()) ensureCommunityCatalogWarm();
 }
 
 void ThemeShopScreen::refreshCommunityCatalog(bool forceNetwork) {

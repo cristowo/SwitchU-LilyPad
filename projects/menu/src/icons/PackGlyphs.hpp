@@ -9,6 +9,7 @@
 #include "widgets/AdaptiveIconLoad.hpp"
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace nxui { class GpuDevice; class Renderer; }
 
@@ -24,7 +25,7 @@ enum class PackSlot {
     SettingsBluetooth, SettingsSleep, SettingsAbout,
     // The tabs of Customize, and those of the options of a game, a folder or a widget.
     CustomizeThemes, CustomizeShop, CustomizeIcons, CustomizeChange, CustomizeEffects,
-    CustomizeHome, CustomizeRow, CustomizeFolders, CustomizeLock,
+    CustomizeHome, CustomizeRow, CustomizeFolders, CustomizeLock, CustomizeLaunch,
     OptionsGame, OptionsSize, OptionsMedals, OptionsWidget, OptionsFrame,
     // The battery by charge: 100 for 75-100 %, 75 for 40-75, 50 for 15-40,
     // 25 for 5-15, 0 below 5. Each shows its own level, so none is filled.
@@ -44,10 +45,12 @@ struct PackGlyph {
 // Null when the active pack doesn't bring it.
 const PackGlyph* packGlyph(PackSlot slot);
 
-// HOME's glyphs decoded ahead on a worker (no GPU); loadPackGlyphs then only
-// uploads them, if it asks for the same pack and tint.
-void predecodePackGlyphs(const std::string& assetsBase, const std::string& packId,
-                         const HslAdjust& tint);
+// Where the pack has them: any thread. home: what HOME's bars draw; else the rest.
+std::vector<ReadyPicture> findPackGlyphs(const std::string& assetsBase, const std::string& packId,
+                                         const HslAdjust& tint, bool home);
+// HOME's, decoded ahead on a worker (no GPU); loadPackGlyphs then only uploads
+// them, if it asks for the same pack and tint.
+void takePackGlyphs(std::vector<ReadyPicture> glyphs, const std::string& packId, const HslAdjust& tint);
 
 // Loads what HOME draws of the active pack; a no-op while pack and tint are
 // the same. The Settings tabs and the menus' plain copies follow: run the task

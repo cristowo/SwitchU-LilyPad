@@ -609,10 +609,7 @@ void WiiUMenuApp::useLook(int index) {
     syncLayoutFlipState();
     refreshRow();
     syncColourIconContrast();
-    if (before.steamGridDbShowInGrid != look.steamGridDbShowInGrid
-        || before.rowBackgrounds != look.rowBackgrounds
-        || before.steamGridDbShowInFolders != look.steamGridDbShowInFolders)
-        refreshBackdropPlaces();
+    if (before.backgrounds != look.backgrounds) refreshBackdropPlaces();
     if (isCurrentFocusableWidget(screen)) focusManager().setFocus(screen);
     queueConfigSave();
     if (m_themeShop) {

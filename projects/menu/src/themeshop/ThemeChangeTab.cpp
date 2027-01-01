@@ -11,7 +11,7 @@ ThemeShopScreen::Tab themeshop::tabs::ThemeChangeTab::build(ThemeShopScreen& scr
     auto& i18n = nxui::I18n::instance();
 
     Tab t;
-    t.name = i18n.tr("themeshop.tabs.theme_change", "Theme change");
+    t.name = i18n.tr("themeshop.tabs.theme_options", "Theme options");
     t.glyph = ThemeShopScreen::TabGlyph::ThemeChange;
 
     settings::tabs::addSection(t, i18n.tr("themeedit.section", "Your themes"));

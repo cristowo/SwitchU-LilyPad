@@ -53,6 +53,11 @@ std::string itemValueText(const TabbedOverlayScreen::SettingItem& item) {
         }
         case TabbedOverlayScreen::ItemType::Selector: {
             if (const auto* extra = item.focusedExtra()) return extra->note;
+            if (!item.cells.empty()) {
+                const auto& cell = item.cells[static_cast<std::size_t>(item.focusedCell())];
+                return (cell.column.empty() ? std::string() : cell.column + ", ")
+                    + cell.options[static_cast<std::size_t>(std::clamp(cell.value, 0, (int)cell.options.size() - 1))];
+            }
             if (item.options.empty())
                 return {};
             int idx = std::clamp(item.intVal, 0, (int)item.options.size() - 1);
@@ -250,6 +255,10 @@ void TabbedOverlayScreen::setupActions() {
     addAction(static_cast<uint64_t>(nxui::Button::B), [this]() { onPressB(); });
     addAction(static_cast<uint64_t>(nxui::Button::A), [this]() { onPressA(); });
     addAction(static_cast<uint64_t>(nxui::Button::X), [this]() { onPressX(); });
+    addAction(static_cast<uint64_t>(nxui::Button::Plus), [this]() {
+        if (!m_active || m_animating || m_dropdownOpen || m_palette.isOpen() || plusHint().empty()) return;
+        if (const auto plus = m_tabs[static_cast<std::size_t>(m_tabIndex)].plus) plus(); // (a copy: the tab may be made again)
+    });
     addAction(static_cast<uint64_t>(nxui::Button::Y), [this]() {
         if (!m_active || m_animating) return;
         if (m_palette.isOpen()) paletteDid(m_palette.remove());
@@ -444,7 +453,8 @@ void TabbedOverlayScreen::focusButton(int button) {
     auto& items = m_tabs[m_tabIndex].items;
     if (raw < 0 || raw >= (int)items.size() || items[raw].isChecks()) return;
     auto& item = items[raw];
-    if (button == 1 ? item.hasSecondaryAction() : button >= 2 && button - 2 < (int)item.extras.size())
+    if (button < (int)item.cells.size()
+        || (button == 1 ? item.hasSecondaryAction() : button >= 2 && button - 2 < (int)item.extras.size()))
         item.actionButtonFocus = button;
 }
 
@@ -523,9 +533,7 @@ void TabbedOverlayScreen::onNavUp() {
             if (raw >= 0 && raw < (int)m_tabs[m_tabIndex].items.size()) {
                 auto& next = m_tabs[m_tabIndex].items[raw];
                 // A box column stays put from one checkbox row to the next.
-                next.actionButtonFocus = onGroups() ? groupedTab()->group : next.isChecks()
-                    ? next.checkEntered(prevFocus, true)
-                    : (prevFocus == 1 && next.hasSecondaryAction()) ? 1 : 0;
+                next.actionButtonFocus = onGroups() ? groupedTab()->group : next.buttonEntered(prevFocus, true);
             }
         }
         if (m_navSfxCb) m_navSfxCb();
@@ -613,9 +621,7 @@ void TabbedOverlayScreen::onNavDown() {
             if (raw >= 0 && raw < (int)m_tabs[m_tabIndex].items.size()) {
                 auto& next = m_tabs[m_tabIndex].items[raw];
                 // A box column stays put from one checkbox row to the next.
-                next.actionButtonFocus = next.isChecks()
-                    ? next.checkEntered(prevFocus, false)
-                    : (prevFocus == 1 && next.hasSecondaryAction()) ? 1 : 0;
+                next.actionButtonFocus = next.buttonEntered(prevFocus, false);
             }
         }
         if (m_navSfxCb) m_navSfxCb();
@@ -680,7 +686,7 @@ void TabbedOverlayScreen::onNavLeft() {
         if (item.onChange) item.onChange(item);
         if (m_sliderSfxCb) m_sliderSfxCb(false);
         announceCurrentValue();
-    } else if (item.isChecks() && item.actionButtonFocus > 0) {
+    } else if (item.isChecks() && item.actionButtonFocus % item.columnsOfChecks() > 0) { // (only along its line)
         --item.actionButtonFocus;
         if (m_navSfxCb) m_navSfxCb();
         announceCurrentFocus();
@@ -756,8 +762,8 @@ void TabbedOverlayScreen::onNavRight() {
         if (m_sliderSfxCb) m_sliderSfxCb(true);
         announceCurrentValue();
     } else if (item.isChecks()) {
-        if (item.actionButtonFocus < (int)item.checkGlyphs.size() - 1) {
-            ++item.actionButtonFocus;
+        if (const int next = item.actionButtonFocus + 1; next < item.checkCount() && next % item.columnsOfChecks() != 0) {
+            item.actionButtonFocus = next;
             if (m_navSfxCb) m_navSfxCb();
             announceCurrentFocus();
         }
@@ -790,6 +796,14 @@ void TabbedOverlayScreen::scrollToFocused() {
         if (itemFocusable(item)) {
             if (focusIndex == m_contentIdx) {
                 focusedHeight = height;
+                // A table is seen whole, with what is said of it in the row under it.
+                if (item.tableColumns)
+                    for (const auto* next = &item + 1; next != items.data() + items.size(); ++next) {
+                        const bool note = next->type == ItemType::Info && next->label.empty() && !next->tableColumns;
+                        if (!next->tableColumns && !note) break;
+                        focusedHeight += itemHeight(*next, cr.width);
+                        if (note) break;
+                    }
                 if (item.isChecks() && item.linesOfChecks() > 1) { // only the line of the focused box
                     const float line = item.extraHeight / static_cast<float>(item.linesOfChecks());
                     const float before = height - item.extraHeight
@@ -1028,7 +1042,6 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
         float ty = input.touchY();
         m_touchTarget = TouchTarget::None;
         m_touchHitIndex = -1;
-        m_touchTabBranch = false;
         m_touchOnSelected = false;
         m_touchDirectControl = false;
         m_touchStartX = tx;
@@ -1055,29 +1068,24 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
         if (tr.contains(tx, ty)) {
             m_touchTarget = TouchTarget::Tab;
             m_touchStartScroll = m_tabScrollY;
-            m_touchTabBranch = false;
             int idx = -1;
             if (useTopTabRail() && m_tabBar) {
-                if (tabBranchHitTest(tx, ty, idx)) {
-                    m_touchTabBranch = true;
-                } else {
-                    const int slotCount = topRailSlotCount();
-                    const auto& tabChildren = m_tabBar->children();
-                    for (int i = 0; i < (int)tabChildren.size() && i < slotCount; ++i) {
-                        if (tabChildren[i]->rect().contains(tx, ty)) {
-                            idx = i;
-                            break;
-                        }
+                const int slotCount = topRailSlotCount();
+                const auto& tabChildren = m_tabBar->children();
+                for (int i = 0; i < (int)tabChildren.size() && i < slotCount; ++i) {
+                    if (tabChildren[i]->rect().contains(tx, ty)) {
+                        idx = i;
+                        break;
                     }
-                    if (idx < 0 && slotCount > 0) {
-                        const float gap = useIconOnlyTopTabs() ? 4.f : 8.f;
-                        const float inset = 14.f;
-                        const float avail = std::max(0.f, tr.width - inset * 2.f
-                            - gap * static_cast<float>(std::max(0, slotCount - 1)));
-                        const float tabW = avail / static_cast<float>(std::max(1, slotCount));
-                        idx = (int)((tx - tr.x - inset) / std::max(1.f, tabW + gap));
-                        idx = std::clamp(idx, 0, slotCount - 1);
-                    }
+                }
+                if (idx < 0 && slotCount > 0) {
+                    const float gap = useIconOnlyTopTabs() ? 4.f : 8.f;
+                    const float inset = 14.f;
+                    const float avail = std::max(0.f, tr.width - inset * 2.f
+                        - gap * static_cast<float>(std::max(0, slotCount - 1)));
+                    const float tabW = avail / static_cast<float>(std::max(1, slotCount));
+                    idx = (int)((tx - tr.x - inset) / std::max(1.f, tabW + gap));
+                    idx = std::clamp(idx, 0, slotCount - 1);
                 }
             } else if (railUsesPeerSlots() && m_tabBar) {
                 const int slotCount = topRailSlotCount();
@@ -1099,15 +1107,6 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                         break;
                     }
                     cursorY += tabH + 10.f;
-                    const float extra = tabBranchExtraHeight(i);
-                    if (extra > 0.5f) {
-                        if (ty >= cursorY && ty < cursorY + extra) {
-                            idx = i;
-                            m_touchTabBranch = true;
-                            break;
-                        }
-                        cursorY += extra;
-                    }
                 }
                 if (idx < 0) {
                     idx = (int)((ty - tr.y + m_tabScrollY - 14.f) / kTabRowHeight);
@@ -1119,8 +1118,7 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                 m_touchOnSelected = (idx == topRailFocusIndex()
                     && m_focusArea == FocusArea::Tabs);
             } else {
-                m_touchOnSelected = (idx == m_tabIndex && m_focusArea == FocusArea::Tabs
-                    && m_touchTabBranch == tabBranchConsumesFocus());
+                m_touchOnSelected = idx == m_tabIndex && m_focusArea == FocusArea::Tabs;
             }
             return;
         }
@@ -1293,28 +1291,7 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                         if (m_navSfxCb) m_navSfxCb();
                     }
                 } else if (m_touchHitIndex >= 0 && m_touchHitIndex < (int)m_tabs.size()) {
-                    if (m_touchTabBranch) {
-                        m_focusArea = FocusArea::Tabs;
-                        if (m_tabIndex != m_touchHitIndex) {
-                            m_tabSwitchDir = (m_touchHitIndex > m_tabIndex) ? 1 : -1;
-                            m_tabIndex = m_touchHitIndex;
-                            m_contentIdx = 0;
-                            m_scrollY = 0;
-                            m_scrollTarget = 0;
-                            m_tabReveal.setImmediate(1.f);
-                            m_tabAccentW.setImmediate(3.f);
-                            m_contentSlideAnim.setImmediate(0.f);
-                            m_contentSlideAnim.set(1.f, 0.20f, nxui::Easing::outCubic);
-                            m_contentStaggerT = 0.f;
-                            closeDropdown(false);
-                            rebuildContentItems();
-                        }
-                        if (onTabRailBranchActivated(m_touchHitIndex)) {
-                            if (m_activateSfxCb) m_activateSfxCb();
-                        } else if (m_navSfxCb) {
-                            m_navSfxCb();
-                        }
-                    } else if (m_touchOnSelected) {
+                    if (m_touchOnSelected) {
                         if (usesCustomContentLayout() || focusableCount() > 0) {
                             m_focusArea = FocusArea::Content;
                             m_contentIdx = 0;
@@ -1337,7 +1314,6 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                             closeDropdown(false);
                             rebuildContentItems();
                         }
-                        onTabRailParentActivated(m_touchHitIndex);
                         if (m_navSfxCb) m_navSfxCb();
                     }
                 }
@@ -1492,10 +1468,8 @@ void TabbedOverlayScreen::onContentUpdate(float dt) {
             above += railGroupHeight(focused);
         } else
             for (int i = 0; i < m_tabIndex && i < (int)m_tabs.size(); ++i)
-                rowTop += kTabRowHeight + tabBranchExtraHeight(i);
-        float rowBottom = rowTop + (kTabRowHeight - 10.f);
-        if (tabBranchConsumesFocus())
-            rowBottom += tabBranchExtraHeight(m_tabIndex);
+                rowTop += kTabRowHeight;
+        const float rowBottom = rowTop + (kTabRowHeight - 10.f);
         const float viewTop = m_tabScrollTarget + above;
         const float viewBottom = m_tabScrollTarget + tr.height - 10.f;
         if (rowTop < viewTop)

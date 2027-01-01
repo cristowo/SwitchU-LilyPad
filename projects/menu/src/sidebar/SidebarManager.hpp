@@ -90,10 +90,14 @@ public:
     // Photoshop-style HSL adjust baked into colour glyphs on the next reload.
     void setIconHslAdjust(const switchu::icons::HslAdjust& adj);
     const switchu::icons::HslAdjust& iconHslAdjust() const { return m_hslAdjust; }
-    // Decode the pack's icons ahead, on a worker (no GPU): loadAssets() then
-    // only uploads them. The caller waits for it before reloadAssets().
-    void predecodeAssets(const std::string& assetsBase, const std::string& customIconsBase,
-                         const std::string& iconPackId, const switchu::icons::HslAdjust& hsl);
+    // Where the pack has the bar's pictures and animations: any thread.
+    static void findIcons(const std::string& assetsBase, const std::string& customIconsBase,
+                          const std::string& iconPackId, const switchu::icons::HslAdjust& hsl,
+                          switchu::icons::ReadyIcons& out);
+    // Those, decoded on a worker (no GPU): loadAssets() then only uploads them.
+    // The caller waits for it before reloadAssets().
+    void takeIcons(switchu::icons::ReadyIcons& icons, const std::string& customIconsBase,
+                   const std::string& iconPackId, const switchu::icons::HslAdjust& hsl);
 
     std::vector<std::shared_ptr<AppletButton>>& leftButtons()  { return m_leftButtons; }
     std::vector<std::shared_ptr<AppletButton>>& rightButtons() { return m_rightButtons; }
@@ -135,13 +139,8 @@ private:
     bool m_colourContrastAdapt = true;
     switchu::icons::HslAdjust m_hslAdjust;
     switchu::icons::HslAdjust m_appIconHsl; // baked into the apps' pictures
-    struct Predecoded {
-        const char* file = nullptr; // kSidebarIconFiles entry
-        std::string path;
-        switchu::icons::HslAdjust hsl;
-        switchu::icons::DecodedAdaptiveIcon icon;
-    };
-    std::vector<Predecoded> m_predecoded;
+    std::vector<switchu::icons::ReadyPicture> m_predecoded;
+    switchu::icons::HslAdjust m_preHsl;
     // The WebP animations' paths, looked up on the worker too: each missing
     // one cost ~13 ms of SD lookups on the first frame. Key: custom + pack.
     std::string m_preAnimKey;

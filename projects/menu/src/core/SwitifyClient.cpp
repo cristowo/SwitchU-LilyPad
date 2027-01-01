@@ -127,6 +127,8 @@ void writeFileAtomically(const std::string& path, const std::vector<std::uint8_t
         std::remove(temporary.c_str());
 }
 
+} // namespace
+
 // Atmosphere defers GetService for an unregistered name, which would block
 // this thread until Switify starts. sm:AtmosphereHasService (65100) answers
 // immediately.
@@ -138,7 +140,18 @@ bool serviceRegistered(const char* service) {
     return (present & 1) != 0;
 }
 
-} // namespace
+Result launchProgram(std::uint64_t programId) {
+    Result rc = pmshellInitialize();
+    if (R_SUCCEEDED(rc)) {
+        NcmProgramLocation location{};
+        location.program_id = programId;
+        location.storageID = NcmStorageId_None;
+        u64 pid = 0;
+        rc = pmshellLaunchProgram(0, &location, &pid);
+        pmshellExit();
+    }
+    return rc;
+}
 
 void Client::start() {
     // stop() is final: HOME is shutting down.
@@ -360,15 +373,7 @@ void Client::execute(const Request& request) {
     }
     if (request.isLaunch) {
         if (m_connected || serviceRegistered(m_target.serviceName)) return;
-        Result rc = pmshellInitialize();
-        if (R_SUCCEEDED(rc)) {
-            NcmProgramLocation location{};
-            location.program_id = m_target.programId;
-            location.storageID = NcmStorageId_None;
-            u64 pid = 0;
-            rc = pmshellLaunchProgram(0, &location, &pid);
-            pmshellExit();
-        }
+        const Result rc = launchProgram(m_target.programId);
         DebugLog::log("%s launch rc=0x%X", m_target.tag, static_cast<unsigned>(rc));
         // An already-running process (still registering) also fails here;
         // either way the next polls report Starting until it registers.

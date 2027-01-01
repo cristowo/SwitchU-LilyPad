@@ -117,6 +117,7 @@ jobs:
           test -d "$package_root/switch"
           test -d "$package_root/config"
           test -f "$package_root/atmosphere/contents/420000000059544D/exefs.nsp"
+          test -f "$package_root/atmosphere/contents/01000000000008FE/exefs.nsp"
 
           mkdir -p "$repo_root/artifacts"
           cd "$package_root"

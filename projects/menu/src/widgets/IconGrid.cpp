@@ -651,6 +651,39 @@ IconGrid::Worn IconGrid::wornBy(GlossyIcon& icon) const {
     return worn;
 }
 
+void IconGrid::drawAt(nxui::Renderer& ren, GlossyIcon& icon, const nxui::Rect& seen, float turn, float opacity) const {
+    float open = 0.f;
+    for (int i = 0; i < (int)m_allIcons.size(); ++i)
+        if (m_allIcons[(std::size_t)i].get() == &icon) open = openAmount(i);
+    const nxui::Rect rect = icon.rect();
+    const bool running = icon.isSuspended(); // (marked already, for the picture of HOME)
+    const float was = icon.opacity(), radius = icon.cornerRadius(), grown = std::max(0.01f, icon.focusScaleValue());
+    const nxui::Vec2 c = seen.center();
+    const float w = seen.width / grown, h = seen.height / grown;
+    icon.setRect({c.x - w * 0.5f, c.y - h * 0.5f, w, h});
+    icon.setOpacity(opacity);
+    icon.setCornerRadius(radius * w / std::max(1.f, rect.width)); // as round as it is there
+    icon.setSuspended(false);
+    dress(icon, turn, open);
+    icon.render(ren);
+    icon.setSuspended(running);
+    icon.setCartridge(0.f);
+    icon.setCornerRadius(radius);
+    icon.setOpacity(was);
+    icon.setRect(rect);
+}
+
+// The outer ones leave first, to make room; at 1 they are all out, whatever the screen's shape.
+nxui::Rect IconGrid::parted(const nxui::Rect& tile) const {
+    if (m_parting <= 0.f) return tile;
+    const float dx = tile.center().x - m_partingFrom.x, dy = tile.center().y - m_partingFrom.y;
+    const float far = std::hypot(dx, dy);
+    if (far < 1.f) return tile;
+    const float go = clamp01(m_parting * 1.25f - 0.25f * std::max(0.f, 1.f - far / 1000.f));
+    const float out = go * go * go * 1500.f / far;
+    return {tile.x + dx * out, tile.y + dy * out, tile.width, tile.height};
+}
+
 RowTile IconGrid::rowTileOf(const GlossyIcon& icon) const {
     if (icon.isSquareCase()) return rowTile(isShell(m_rowShape) ? RowShape::Disc : RowShape::Square);
     const bool shell = isCartridge(icon);
@@ -1295,9 +1328,12 @@ void IconGrid::renderShelves(nxui::Renderer& ren, int page, float dx, float opac
 
 void IconGrid::renderGridIcon(nxui::Renderer& ren, GlossyIcon& icon) {
     if (emptyUnseen(icon)) return;
+    const nxui::Rect saved = icon.rect();
+    icon.setRect(parted(saved));
     dress(icon);
     icon.render(ren);
     icon.setCartridge(0.f);
+    icon.setRect(saved);
 }
 
 void IconGrid::renderPageAt(nxui::Renderer& ren, int page, float dx) {
@@ -1352,7 +1388,7 @@ void IconGrid::renderDynamicLine(nxui::Renderer& ren) {
         const nxui::Rect savedRect = icon->rect();
         const float savedOp = icon->opacity();
 
-        icon->setRect(c.rect);
+        icon->setRect(parted(c.rect));
         icon->setOpacity(savedOp * c.a);
         dress(*icon, cartridgeTurn(c.index), openAmount(c.index));
         icon->render(ren);
@@ -1440,7 +1476,7 @@ void IconGrid::render(nxui::Renderer& ren) {
         return;
     }
 
-    renderShelves(ren, m_page, 0.f, 1.f);
+    renderShelves(ren, m_page, 0.f, 1.f - m_parting);
     for (auto& c : m_children) renderGridIcon(ren, static_cast<GlossyIcon&>(*c));
 }
 

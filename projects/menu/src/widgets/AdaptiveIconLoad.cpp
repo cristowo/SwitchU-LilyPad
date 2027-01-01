@@ -517,15 +517,17 @@ bool loadMaybeAdaptiveIcon(nxui::Texture& out,
                            int maxSide,
                            float* outMeanLuma,
                            nxui::Texture* outContrastMask,
-                           const HslAdjust* hslAdjust) {
+                           const HslAdjust* hslAdjust,
+                           const DecodedAdaptiveIcon* ready) {
     if (outAdaptive)
         *outAdaptive = false;
     if (outMeanLuma)
         *outMeanLuma = 0.5f;
 
-    DecodedAdaptiveIcon decoded;
-    if (!decodeMaybeAdaptiveIcon(path, decoded, maxSide, hslAdjust, outContrastMask != nullptr))
+    DecodedAdaptiveIcon here;
+    if (!ready && !decodeMaybeAdaptiveIcon(path, here, maxSide, hslAdjust, outContrastMask != nullptr))
         return false;
+    const DecodedAdaptiveIcon& decoded = ready ? *ready : here;
 
     if (outMeanLuma)
         *outMeanLuma = decoded.meanLuma;

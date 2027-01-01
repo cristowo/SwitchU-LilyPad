@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include "usb/Mtp.hpp"
 #include <cstdint>
 
 namespace nxui {
@@ -28,8 +29,8 @@ public:
     // The panel's focus: its rows, and one of the columns of each.
     enum Row { RowSong, RowTransport, RowMusic, RowSounds, RowBrightness, RowTiles, RowPower = RowTiles + 3, RowCount };
     static constexpr int kTileColumns = 3;
-    // On or off up to the saver; from the album on they open something.
-    enum class Tile { Wifi, Bluetooth, Airplane, Vibration, BatterySaver, Album, Controllers, BluetoothAudio, Settings, Count };
+    // On or off up to USB; from the controllers on they open something.
+    enum class Tile { Wifi, Bluetooth, Airplane, Vibration, BatterySaver, Usb, Controllers, BluetoothAudio, Settings, Count };
 
     enum class MusicControl {
         Prev = 0,
@@ -99,9 +100,10 @@ public:
         std::function<void(float)> onBgmVolumeChanged;
         std::function<void(float)> onSfxVolumeChanged;
         std::function<void(bool)>  onVibrationToggled;
-        std::function<void()>      onAlbum, onControllers, onBluetoothAudio, onSettings; // the panel closes
+        std::function<void()>      onControllers, onBluetoothAudio, onSettings; // the panel closes
         std::function<std::string()> clock; // the time, as HOME writes it
         std::function<void(bool)>  onBatterySaverToggled;
+        std::function<void(bool)>  onUsbToggled;
         std::function<void()>      onSleepRequested;
         std::function<void()>      onHekateRequested;
         std::function<void()>      onRebootRequested;
@@ -176,6 +178,7 @@ public:
     void onBatterySampled(std::function<void(int, bool)> cb) {
         m_batterySampledCb = std::move(cb);
     }
+    void setUsbLink(switchu::usb::Link link) { m_usb = link; }
     void setBatterySaver(bool enabled) { m_batterySaver = enabled; }
     bool batterySaver() const { return m_batterySaver; }
     // When Frame Tap's viewer holds lite, lock the Battery Saver row ON and
@@ -325,6 +328,7 @@ private:
     bool  m_bluetoothEnabled = true;
     bool  m_vibration = true;
     bool  m_batterySaver = false;
+    switchu::usb::Link m_usb = switchu::usb::Link::Off;
     bool  m_frameTapLiteEngaged = false;
 
     MusicUiState m_music;

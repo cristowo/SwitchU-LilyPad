@@ -50,10 +50,12 @@ void LaunchAnimation::start(const nxui::Rect& from, const nxui::Texture* tex, fl
                             const nxui::Color& panelColor, const nxui::Color& borderColor,
                             uint64_t titleId, AccountUid uid,
                             LaunchCallback onLaunch, nxui::VoidCallback onDone,
-                            bool preservePosterAspect, std::optional<ShellLook> shell)
+                            bool preservePosterAspect, std::optional<ShellLook> shell, TileLook tile, SceneLook scene)
 {
     m_shell        = std::move(shell);
-    m_from         = preservePosterAspect && !m_shell ? posterFrameInTile(from) : from; // (a shell has its own shape)
+    m_tile         = std::move(tile);
+    m_scene        = std::move(scene);
+    m_from         = preservePosterAspect && !m_shell && !flat() ? posterFrameInTile(from) : from; // (those have their own shape)
     m_tex          = tex;
     m_cornerRadius = cornerRadius;
     m_panelColor   = panelColor;
@@ -93,6 +95,8 @@ void LaunchAnimation::startResume(nxui::VoidCallback onDone) {
     m_target = {};
     m_tex = nullptr;
     m_shell.reset();
+    m_tile = {};
+    m_scene = {};
     m_titleId = 0;
     m_uid = {};
     m_onLaunch = {};
@@ -125,7 +129,7 @@ void LaunchAnimation::onUpdate(float dt) {
         return;
     }
 
-    if (const float click = m_shell ? launchTimes(m_shell->motion, m_shell->out).click : -1.f;
+    if (const float click = m_shell ? times().click : -1.f;
         click >= 0.f && m_shell->onClick && m_timer >= click)
         std::exchange(m_shell->onClick, {})();
     if (m_timer >= total()) {
@@ -160,8 +164,16 @@ void LaunchAnimation::onRender(nxui::Renderer& ren) {
         return;
     }
 
+    if (ontoScene(motion())) {
+        renderShown(ren);
+        return;
+    }
     if (m_shell) {
         renderShell(ren);
+        return;
+    }
+    if (flat()) {
+        renderTile(ren);
         return;
     }
 
@@ -331,7 +343,8 @@ void LaunchAnimation::drawBox(nxui::Renderer& ren, const nxui::Rect& body, float
         ren.drawRoundedRect(bed.expanded(0.8f * u), tone(0.62f), 5.8f * u);
         ren.drawRoundedRect(bed, tone(0.22f), 5.f * u);
     }
-    if (full) drawInside(ren, c, body.width);
+    if (m_shell->motion == LaunchMotion::Scene) drawScene(ren, tray, 2.5f * u, 1.f, 1.f); // it is in there
+    else if (full) drawInside(ren, c, body.width);
     // The lid; inside, the sheet is seen through the plastic.
     drawTurned(ren, shape, body, body.x, -open, body.width * shellDepth(shape) * 0.25f, color, {}, [&] {
         settings::shells::drawShell(ren, body, 0.f, shape, color, nxui::Color(1.f, 1.f, 1.f, 0.35f), m_tex, 1.f);
@@ -351,17 +364,23 @@ nxui::Rect LaunchAnimation::placeFor(const nxui::Rect& from) const {
     return around({m_canvasW * 0.5f, m_canvasH * 0.486f}, width, width * aspect);
 }
 
+void LaunchAnimation::drawPiece(nxui::Renderer& ren, const Piece& piece, const nxui::Rect& body, float turn, float angle) const {
+    if (piece.shape == RowShape::Disc) drawDisc(ren, body.center(), body.width, angle, piece.color, piece.art, turn);
+    else drawShellTurned(ren, piece.shape, body, turn, piece.color, piece.art, m_shell->spine);
+}
+
+float LaunchAnimation::arrival(LaunchMotion motion, float t) {
+    return motion == LaunchMotion::Apart ? smooth(seg(t, 0.32f, 0.80f)) : outCubic(seg(t, 0.f, 0.36f)); // (once it is alone)
+}
+
 void LaunchAnimation::drawLeaving(nxui::Renderer& ren, const Piece& piece, LaunchMotion motion, float t, Eye& eye) const {
     const float k = std::min(m_canvasW, m_canvasH) / 720.f, midY = m_canvasH * 0.5f;
-    const float come = outCubic(seg(t, 0.f, 0.36f));
+    const float come = arrival(motion, t);
     const nxui::Rect place = placeFor(piece.from), body = nxui::Rect::lerp(piece.from, place, come);
     nxui::Vec2 at = body.center();
     eye.at = place.center();
     const auto draw = [&](float scale, float turn, float angle) {
-        turn += piece.turn * (1.f - come);
-        if (piece.shape == RowShape::Disc) drawDisc(ren, at, body.width * scale, angle, piece.color, piece.art, turn);
-        else drawShellTurned(ren, piece.shape, around(at, body.width * scale, body.height * scale), turn, piece.color, piece.art,
-                             m_shell->spine);
+        drawPiece(ren, piece, around(at, body.width * scale, body.height * scale), turn + piece.turn * (1.f - come), angle);
     };
     switch (motion) {
     case LaunchMotion::Fall:
@@ -387,6 +406,9 @@ void LaunchAnimation::drawLeaving(nxui::Renderer& ren, const Piece& piece, Launc
         draw(std::pow(whole, in), 0.f, spun(t - 0.10f));
         break;
     }
+    case LaunchMotion::Apart: // (the grid moves the others: parting())
+        draw(1.f + 2.f * inCubic(seg(t, 1.00f, launchTimes(motion).close[3])), 0.f, spun(t - 0.32f));
+        break;
     default: { // Click, Middle
         const bool turns = motion == LaunchMotion::Click;
         const float in = launchTimes(motion).click; // up, and down into its place
@@ -401,17 +423,19 @@ void LaunchAnimation::drawLeaving(nxui::Renderer& ren, const Piece& piece, Launc
 }
 
 void LaunchAnimation::renderShell(nxui::Renderer& ren) const {
-    const LaunchTimes when = launchTimes(m_shell->motion, m_shell->out);
+    const LaunchTimes when = times();
     const float t = m_timer, k = std::min(m_canvasW, m_canvasH) / 720.f;
     const nxui::Rect screen{0.f, 0.f, m_canvasW, m_canvasH};
     if (t >= when.close[3]) {
         ren.drawRect(screen, nxui::Color(0.f, 0.f, 0.f, 1.f));
         return;
     }
-    const float come = outCubic(seg(t, 0.f, 0.36f));
+    const float come = arrival(m_shell->motion, t);
     ren.drawRect(screen, nxui::Color(0.f, 0.f, 0.f, 0.55f * come));
     Eye eye;
-    if (opensBox(m_shell->motion)) {
+    if (m_shell->motion == LaunchMotion::Scene) {
+        openSceneOfShell(ren);
+    } else if (opensBox(m_shell->motion)) {
         const nxui::Rect place = placeFor(m_from), body = nxui::Rect::lerp(m_from, place, come);
         const float turn = m_shell->turn * (1.f - come), aside = body.width * 0.42f; // room for its lid
         nxui::Vec2 at = body.center();
@@ -451,4 +475,212 @@ void LaunchAnimation::renderShell(nxui::Renderer& ren) const {
         : eye.open * k * (1.f - inCubic(seg(t, when.close[2], when.close[3])));
     const float far = std::hypot(m_canvasW, m_canvasH) * 2.f;
     ren.drawRoundedRectOutline(around(eye.at, far * 2.f, far * 2.f), nxui::Color(0.f, 0.f, 0.f, 1.f), far, far - open);
+}
+
+// Its background -------------------------------------------------------------
+float LaunchAnimation::parting() const {
+    const float since = motion() == LaunchMotion::Open && m_shell->out == LaunchMotion::Apart ? m_timer - kBoxOpened : m_timer;
+    return m_playing && !m_resume && (motion() == LaunchMotion::Apart || ontoScene(motion()) || since < m_timer)
+        ? seg(since, 0.06f, 0.62f) : 0.f;
+}
+
+void LaunchAnimation::dim(nxui::Renderer& ren, float alpha) const {
+    if (alpha > 0.f) ren.drawRect({0.f, 0.f, m_canvasW, m_canvasH}, nxui::Color(0.f, 0.f, 0.f, alpha));
+}
+
+// Its background, where the whole screen would have it, seen through a window.
+void LaunchAnimation::drawScene(nxui::Renderer& ren, const nxui::Rect& window, float radius, float zoom, float alpha) const {
+    const float w = static_cast<float>(m_scene.picture->width()), h = static_cast<float>(m_scene.picture->height());
+    const float k = std::max(m_canvasW / w, m_canvasH / h) * zoom; // pixels of the screen for each of its own
+    const nxui::Rect all = around({m_canvasW * 0.5f, m_canvasH * 0.5f}, w * k, h * k);
+    ren.drawTextureSubRounded(m_scene.picture, {(window.x - all.x) / k, (window.y - all.y) / k, window.width / k, window.height / k},
+                              window, radius, nxui::Color::white().withAlpha(alpha));
+}
+
+// In the middle, as large as it fits: its logo or, with none, its name.
+nxui::Rect LaunchAnimation::logoPlace() const {
+    const float k = std::min(m_canvasW, m_canvasH) / 720.f;
+    nxui::Vec2 size;
+    float fit = 0.f;
+    if (m_scene.logo) {
+        size = {static_cast<float>(m_scene.logo->width()), static_cast<float>(m_scene.logo->height())};
+        fit = std::min(500.f * k / size.x, 250.f * k / size.y);
+    } else if (m_scene.font && !m_scene.name.empty()) {
+        size = m_scene.font->measure(m_scene.name);
+        fit = std::min(1.7f * k, m_canvasW * 0.84f / std::max(1.f, size.x));
+    }
+    return around({m_canvasW * 0.5f, m_canvasH * 0.5f}, size.x * fit, size.y * fit);
+}
+
+void LaunchAnimation::drawLogo(nxui::Renderer& ren, const nxui::Rect& at, float alpha) const {
+    if (alpha <= 0.f || at.width < 1.f) return;
+    if (m_scene.logo) {
+        ren.drawTexture(m_scene.logo, at, nxui::Color::white().withAlpha(alpha));
+        return;
+    }
+    const float scale = at.height / std::max(1.f, m_scene.font->measure(m_scene.name).y);
+    ren.drawText(m_scene.name, {at.x + 2.f * scale, at.y + 2.f * scale}, m_scene.font, nxui::Color(0.f, 0.f, 0.f, 0.6f * alpha), scale);
+    ren.drawText(m_scene.name, {at.x, at.y}, m_scene.font, nxui::Color::white().withAlpha(alpha), scale);
+}
+
+// From there to the whole screen, and the logo. `t`: since it began.
+void LaunchAnimation::openScene(nxui::Renderer& ren, const nxui::Rect& from, float radius, float t) const {
+    const nxui::Rect screen{0.f, 0.f, m_canvasW, m_canvasH};
+    const float open = smooth(seg(t, 0.f, 0.56f));
+    drawScene(ren, nxui::Rect::lerp(from, screen, open), nxui::lerpf(radius, 0.f, open), 1.f + 0.06f * seg(t, 0.f, 1.71f),
+              seg(t, -0.04f, 0.08f)); // (the frame of a tile lets it through)
+}
+
+void LaunchAnimation::drawSceneLogo(nxui::Renderer& ren, float t) const {
+    const float come = outCubic(seg(t, 0.48f, 0.86f));
+    dim(ren, 0.22f * come);
+    nxui::Rect at = logoPlace();
+    at.y += 26.f * std::min(m_canvasW, m_canvasH) / 720.f * (1.f - come);
+    drawLogo(ren, at, come);
+}
+
+// A cartridge, by its label; a box, by what is in it; a disc, by its hole.
+void LaunchAnimation::openSceneOfShell(nxui::Renderer& ren) const {
+    const float t = m_timer, since = t - sceneFrom(kind());
+    const float come = outCubic(seg(t, 0.f, 0.36f)), turn = m_shell->turn * (1.f - come);
+    nxui::Rect body = nxui::Rect::lerp(m_from, placeFor(m_from), come);
+    const nxui::Vec2 middle{m_canvasW * 0.5f, m_canvasH * 0.5f};
+    if (kind() == LaunchKind::Box) {
+        const float open = smooth(seg(t, 0.28f, 0.66f));
+        body.x += body.width * 0.42f * open; // room for its lid
+        if (since < 0.56f) drawBox(ren, body, turn, open * 2.75f, false);
+        if (since > 0.f) { // (it is there already, as it was seen in the tray)
+            const float grown = smooth(seg(since, 0.f, 0.56f)), u = body.width / 108.f;
+            drawScene(ren, nxui::Rect::lerp(body.shrunk(4.5f * u), {0.f, 0.f, m_canvasW, m_canvasH}, grown),
+                      2.5f * u * (1.f - grown), 1.f + 0.06f * seg(since, 0.f, 1.71f), 1.f);
+        }
+    } else if (kind() == LaunchKind::Disc) {
+        const float in = std::pow(seg(since, 0.f, 0.60f), 1.5f), hole = body.width * 6.5f / 108.f;
+        const float whole = std::hypot(m_canvasW, m_canvasH) * 0.55f / hole; // it ends as large as the screen
+        const nxui::Vec2 at{nxui::lerpf(body.center().x, middle.x, in), nxui::lerpf(body.center().y, middle.y, in)};
+        const float width = body.width * std::pow(whole, in * 0.6f), radius = hole * std::pow(whole, in);
+        if (in < 1.f) drawPiece(ren, {m_shell->shape, m_shell->color, m_tex, m_from, 0.f}, around(at, width, width), turn, spun(t - 0.10f));
+        if (since > 0.f)
+            drawScene(ren, in < 1.f ? around(at, radius * 2.f, radius * 2.f) : nxui::Rect{0.f, 0.f, m_canvasW, m_canvasH},
+                      in < 1.f ? radius : 0.f, 1.f + 0.06f * seg(since, 0.f, 1.71f), seg(since, 0.f, 0.08f));
+    } else {
+        if (since < 0.56f) drawPiece(ren, {m_shell->shape, m_shell->color, m_tex, m_from, 0.f}, body, turn, 0.f);
+        if (since > -0.04f) openScene(ren, GlossyIcon::cartridgeLabel(m_shell->shape, body), body.width * 0.04f, since);
+    }
+    drawSceneLogo(ren, since);
+}
+
+// HOME shows it already: the rest goes, and the logo is what is left.
+void LaunchAnimation::renderShown(nxui::Renderer& ren) const {
+    const LaunchTimes when = times();
+    const float t = m_timer, k = std::min(m_canvasW, m_canvasH) / 720.f;
+    if (t >= when.close[3]) {
+        dim(ren, 1.f);
+        return;
+    }
+    const auto game = [&](const nxui::Rect& body, float turn) {
+        if (m_shell) drawPiece(ren, {m_shell->shape, m_shell->color, m_tex, m_from, 0.f}, body, turn, 0.f);
+        else drawTile(ren, body, turn);
+    };
+    const float lean = m_shell ? m_shell->turn : 0.f;
+    // The same picture in the same place: over HOME, it takes all else away.
+    drawScene(ren, {0.f, 0.f, m_canvasW, m_canvasH}, 0.f, 1.f + 0.05f * seg(t, 0.55f, when.total), smooth(seg(t, 0.10f, 0.55f)));
+    const nxui::Rect place = logoPlace();
+    const bool there = m_scene.logoFrom.width >= 1.f;
+    if (motion() == LaunchMotion::Into) {
+        const nxui::Vec2 hole{m_canvasW * 0.5f, m_canvasH * 0.36f};
+        if (there) drawLogo(ren, m_scene.logoFrom, 0.96f * (1.f - seg(t, 0.f, 0.26f)));
+        const float leap = seg(t, 0.04f, 0.80f), e = smooth(leap), size = nxui::lerpf(1.f, 0.04f, e);
+        if (leap < 1.f)
+            game(around({nxui::lerpf(m_from.center().x, hole.x, e),
+                         nxui::lerpf(m_from.center().y, hole.y, e) - 120.f * k * std::sin(kPi * leap)},
+                        m_from.width * size, m_from.height * size), nxui::lerpf(lean, 2.f * kPi, e));
+        if (const float ring = seg(t, 0.76f, 1.16f); ring > 0.f && ring < 1.f) {
+            const float radius = (16.f + 210.f * outCubic(ring)) * k;
+            ren.drawRoundedRectOutline(around(hole, radius * 2.f, radius * 2.f), nxui::Color(1.f, 1.f, 1.f, 0.8f * (1.f - ring)), radius, 5.f * k);
+        }
+        const float out = outCubic(seg(t, 0.80f, 1.22f));
+        dim(ren, 0.22f * out);
+        drawLogo(ren, nxui::Rect::lerp(around(hole, place.width * 0.12f, place.height * 0.12f), place, out), out);
+    } else {
+        const float down = inCubic(seg(t, 0.04f, 0.58f));
+        if (down < 1.f) {
+            nxui::Rect body = m_from;
+            body.y += down * (m_canvasH * 1.05f - m_from.y);
+            game(body, lean);
+        }
+        const float go = there ? smooth(seg(t, 0.20f, 0.86f)) : outCubic(seg(t, 0.40f, 0.82f));
+        const bool dark = motion() == LaunchMotion::LogoDark;
+        dim(ren, dark ? smooth(seg(t, 0.72f, 1.36f)) : 0.22f * go);
+        nxui::Rect at = there ? nxui::Rect::lerp(m_scene.logoFrom, place, go) : place;
+        if (!there) at.y += 26.f * k * (1.f - go);
+        drawLogo(ren, at, (there ? nxui::lerpf(0.96f, 1.f, go) : go));
+    }
+    dim(ren, seg(t, when.close[2], when.close[3] - 0.02f));
+}
+
+// Flat ----------------------------------------------------------------------
+void LaunchAnimation::drawTile(nxui::Renderer& ren, const nxui::Rect& body, float turn) const {
+    if (std::cos(turn) > 0.f) m_tile.draw(ren, body, turn, 1.f);
+    else drawCardBack(ren, body, m_cornerRadius * body.width / std::max(1.f, m_from.width), turn);
+}
+
+void LaunchAnimation::drawCardBack(nxui::Renderer& ren, const nxui::Rect& body, float radius, float turn) const {
+    const nxui::Color& c = m_tile.back;
+    const auto tone = [&c](float k) { return nxui::Color(c.r * k, c.g * k, c.b * k, 1.f); };
+    constexpr float kDepth = 10.f; // as HOME draws the edge of a tile
+    ren.beginTilt({body.center(), {turn, 0.f}});
+    GlossyIcon::drawShellSides(ren, RowShape::Square, body, radius, kDepth, tone(1.f));
+    ren.setTiltHeight(-kDepth);
+    ren.drawRoundedGradient(body, tone(1.f), tone(0.72f), radius);
+    const float side = std::min(body.width, body.height), in = side * 0.06f;
+    ren.drawRoundedRectOutline(body.shrunk(in), m_tile.mark.withAlpha(0.55f), std::max(2.f, radius - in), side * 0.012f);
+    // A lily pad: a leaf with its cut, and its veins.
+    const nxui::Vec2 at = body.center();
+    const float leaf = side * 0.25f;
+    const auto out = [&](float angle, float far) { return nxui::Vec2{at.x + std::cos(angle) * far, at.y + std::sin(angle) * far}; };
+    constexpr float kCut = -0.9f; // towards where
+    ren.drawCircle(at, leaf, m_tile.mark, 48);
+    ren.drawTriangle(at, out(kCut - 0.24f, leaf * 1.06f), out(kCut + 0.24f, leaf * 1.06f), tone(0.86f));
+    for (int i = 1; i < 7; ++i) ren.drawLine(at, out(kCut + i * 2.f * kPi / 7.f, leaf * 0.80f), tone(0.86f), leaf * 0.05f);
+    ren.drawRoundedRect(body, nxui::Color(0.f, 0.f, 0.f, 0.34f * std::abs(std::sin(turn))), radius);
+    ren.endTilt();
+}
+
+void LaunchAnimation::renderTile(nxui::Renderer& ren) const {
+    const LaunchTimes when = times();
+    const float t = m_timer, k = std::min(m_canvasW, m_canvasH) / 720.f;
+    const nxui::Rect screen{0.f, 0.f, m_canvasW, m_canvasH};
+    if (t >= when.close[3]) {
+        dim(ren, 1.f);
+        return;
+    }
+    const auto larger = [](const nxui::Rect& body, float s) { return around(body.center(), body.width * s, body.height * s); };
+    switch (m_tile.motion) {
+    case LaunchMotion::Scene: {
+        const float since = t - sceneFrom(LaunchKind::Flat), open = smooth(seg(since, 0.f, 0.56f));
+        dim(ren, 0.35f * open);
+        const nxui::Rect window = nxui::Rect::lerp(m_from, screen, open);
+        openScene(ren, m_from, m_cornerRadius, since);
+        if (const float tile = 1.f - seg(t, 0.12f, 0.38f); tile > 0.f)
+            m_tile.draw(ren, around(window.center(), m_from.width * (1.f + 0.4f * open), m_from.height * (1.f + 0.4f * open)), 0.f, tile);
+        drawSceneLogo(ren, since);
+        break;
+    }
+    case LaunchMotion::Flip: {
+        const float turnT = smooth(seg(t, 0.f, 0.72f)), come = inCubic(seg(t, 0.90f, when.close[3]));
+        nxui::Rect body = larger(nxui::Rect::lerp(m_from, m_target, turnT), 1.f + 2.6f * come);
+        body.y -= 70.f * k * std::sin(kPi * turnT);
+        dim(ren, 0.5f * turnT);
+        drawTile(ren, body, 2.f * kPi * turnT);
+        break;
+    }
+    default: { // Apart (the grid moves the others: parting())
+        const float go = arrival(LaunchMotion::Apart, t), come = inCubic(seg(t, 1.00f, when.close[3]));
+        dim(ren, 0.35f * go);
+        m_tile.draw(ren, larger(nxui::Rect::lerp(m_from, m_target, go), 1.f + 2.f * come), 0.f, 1.f);
+        break;
+    }
+    }
+    dim(ren, seg(t, when.close[2], when.close[3] - 0.02f));
 }

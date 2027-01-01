@@ -70,8 +70,8 @@ void drawShell(nxui::Renderer& ren, const nxui::Rect& body, float turn, RowShape
     if (turn != 0.f) ren.endTilt(); // (it may be on something that is turned)
 }
 
-nxui::Rect shellIn(const nxui::Rect& area, RowShape shell) {
-    const float aspect = folderShellAspect(shell);
+nxui::Rect shellIn(const nxui::Rect& area, RowShape shell, bool onRow) {
+    const float aspect = onRow ? rowShellAspect(shell) : folderShellAspect(shell);
     const float width = std::min(area.width, area.height / aspect);
     return {area.center().x - width * 0.5f, area.center().y - width * aspect * 0.5f, width, width * aspect};
 }

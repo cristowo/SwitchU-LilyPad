@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 
 namespace nxui {
 
@@ -69,6 +70,7 @@ void Font::closePrimary() {
         TTF_CloseFont(m_font);
         m_font = nullptr;
     }
+    m_bytes = {};
 }
 
 void Font::clearFallbacks() {
@@ -80,12 +82,34 @@ void Font::clearFallbacks() {
 bool Font::load(GpuDevice& gpu, Renderer& ren,
                 const std::string& path, int ptSize)
 {
+    if (loadFromBytes(gpu, ren, readFile(path), ptSize))
+        return true;
     TTF_Font* newFont = TTF_OpenFont(path.c_str(), ptSize);
     if (!newFont) {
         std::fprintf(stderr, "[Font] TTF_OpenFont failed: %s\n", TTF_GetError());
         return false;
     }
     return adopt(gpu, ren, newFont, ptSize);
+}
+
+std::vector<std::uint8_t> Font::readFile(const std::string& path) {
+    constexpr std::streamoff kMaxBytes = 2 << 20; // (a theme's with all of CJK is left on the card)
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    const std::streamoff size = file ? static_cast<std::streamoff>(file.tellg()) : 0;
+    if (size <= 0 || size > kMaxBytes)
+        return {};
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    file.seekg(0);
+    if (!file.read(reinterpret_cast<char*>(bytes.data()), size))
+        return {};
+    return bytes;
+}
+
+bool Font::loadFromBytes(GpuDevice& gpu, Renderer& ren, std::vector<std::uint8_t> bytes, int ptSize) {
+    if (!adopt(gpu, ren, openMemoryFace(bytes.data(), bytes.size(), ptSize), ptSize))
+        return false;
+    m_bytes = std::move(bytes); // (moved, they stay where the font reads them)
+    return true;
 }
 
 bool Font::loadFromMemory(GpuDevice& gpu, Renderer& ren,

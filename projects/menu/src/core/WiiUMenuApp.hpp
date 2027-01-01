@@ -56,6 +56,7 @@
 #include "core/HomeLayoutMetrics.hpp"
 #include "core/FolderStore.hpp"
 #include "core/SwitifyClient.hpp"
+#include "usb/Mtp.hpp"
 #include "core/YtPlaylists.hpp"
 #include "core/LockPressCounter.hpp"
 #include "core/LockPasswordEntry.hpp"
@@ -297,10 +298,12 @@ private:
     void refreshOpenFolderChrome();
     void placeFolderHeader(const nxui::Rect& panel);
     void syncSteamGridDbLogoArea();
-    bool heroesHere() const { // the games' backgrounds, unless the row goes without them
-        return m_config.rowBackgrounds || presentationLayoutMode() != AppLayoutMode::DynamicLine;
+    bool heroesHere() const { // the games' backgrounds, in what is on screen
+        if (m_openFolderId != 0) return (m_config.backgrounds & kFolderBackground) != 0;
+        const bool row = presentationLayoutMode() == AppLayoutMode::DynamicLine;
+        return (m_config.backgrounds & homeViewBit(row ? HomeView::Row : slotsView())) != 0;
     }
-    bool logosOn() const { return m_config.steamGridDbEnabled && m_config.steamGridDbShowLogoInDynamicLine; }
+    bool logosOn() const { return m_config.steamGridDbShowLogoInDynamicLine; }
     bool logoOnPicture() const { // a game without a wide one has it where it usually goes
         return logosOn() && m_config.logoPlace == LogoPlace::Picture && m_config.rowOpens
             && switchu::row::opensOut(m_config.rowShape) && !m_homeLayout.isPortrait();
@@ -483,6 +486,7 @@ private:
     void pauseLocalForSpotify();
     void requestSwitifyPlayback();
     void signInToSpotify();
+    SettingsScreen::MusicService musicServiceState(int source) const; // for Settings > Music
     void startSpotifySignIn();
     void askSpotifySignIn(std::string url, std::string form);
     void pollSpotifySignIn(float dt);
@@ -564,6 +568,8 @@ private:
     void leaveScreenOff();
     // Thumbnail atlases (WiiUMenuAppThumbs.cpp).
     void pollThumbnailAtlases(float dt);
+    void startNextThumbnails();
+    bool coversMissing() const;
     void applyThumbnailsToIcon(GlossyIcon& icon) const;
     ShellSpine spineOf(std::uint64_t titleId) const; // the logo on its box
     void syncThumbnailsToIcons(std::uint64_t onlyTitleId);
@@ -639,7 +645,24 @@ private:
                              bool replaceConfirmed = false);
     // How it leaves HOME, if `source` is in a shell there (none, as a tile).
     std::optional<LaunchAnimation::ShellLook> launchShell(GlossyIcon& source);
-    // The tile of a game in a shell is gone while it is in the middle of the screen.
+    LaunchMotion pickLaunch(LaunchKind kind, std::uint64_t titleId, bool inside = false);
+    // And if it is flat: what it does, and its look once it goes.
+    LaunchMotion launchFlat(const GlossyIcon& source);
+    LaunchAnimation::TileLook flatLook(LaunchMotion motion, std::uint64_t titleId);
+    // Its background, asked for as A is pressed (it may have to be read), and as it goes.
+    struct SceneLaunch {
+        std::shared_ptr<SteamGridDbBackdrop::Scene> read; // null: HOME has it
+        std::shared_future<void> ready;
+    };
+    SceneLaunch launchScene(std::uint64_t titleId);
+    LaunchAnimation::SceneLook sceneLook(const SceneLaunch& launch, std::uint64_t titleId, const std::string& name);
+    nxui::Texture m_launchSceneTex, m_launchLogoTex;
+    // The game that Customize shows the motions with, from when it asks for it until it closes.
+    struct LaunchSampleRead;
+    std::shared_ptr<LaunchSampleRead> m_launchSample;
+    const ThemeShopScreen::LaunchSample* launchSample();
+    GlossyIcon* gridTileOf(std::uint64_t titleId) const;
+    // The tile of a game is gone while it is in the middle of the screen.
     void hideLaunched(std::uint64_t titleId);
     std::uint64_t m_launchedTitleId = 0;
     BoxInside boxInside(std::uint64_t titleId) const {
@@ -685,6 +708,12 @@ private:
                           const std::string& initial, int maxLength, bool password,
                           std::function<void(const std::string&)> onAccept);
     void syncArtworkSettings(); // what Themes > Artwork shows
+    void countArtwork();        // and what the games have, read away from the screen
+    void findLostArtwork(std::uint64_t titleId); // one SteamGridDB did not know: by another name
+    std::future<std::vector<steamgriddb::TitleArt>> m_artworkCount;
+    bool m_artworkCountAgain = false;
+    std::vector<std::uint64_t> m_lostArtwork;
+    void showLostArtwork();
     void editSteamGridDbApiKey();
     void startSteamGridDbScrape();
     void cancelSteamGridDbScrape();
@@ -728,7 +757,7 @@ private:
     std::string resolveThemeAssetPath(const ThemePreset& preset, const std::string& rawPath) const;
     ThemePreset* findPresetPtr(const std::string& name);
     void deletePreset(const std::string& presetId);
-    void startSoftwareDeletion(uint64_t titleId, const std::string& title,
+    void startSoftwareDeletion(std::vector<std::pair<std::uint64_t, std::string>> titles,
                                bool closeGameOptionsOnSuccess);
     void syncSoftwareDeletion();
     // Drop a title from the local HOME model immediately after uninstall so the
@@ -945,6 +974,8 @@ private:
     // L held: how the focused one looks, at a glance: the shell of a game, where
     // each shows its own; the colour of a folder; the style and colour of a widget.
     bool ownShellsShown() const;
+    // Their proportions, in a preview: a Switch cartridge is longer there than on the shelves.
+    bool shellsAsOnRow() const { return m_appLayoutMode == AppLayoutMode::DynamicLine || !cartridgeGrid(); }
     int quickLookIndex(); // of the focused one, in the model; -1, it has nothing to choose
     void openQuickLook();
     // A context menu, or Artwork (it opens over HOME from that window).
@@ -1072,13 +1103,15 @@ private:
     // forceEntries=false (Theme Shop open path) skips the SD-heavy theme / icon-pack
     // entry scans when nothing they depend on has changed since the last build.
     void refreshThemeShopState(bool rebuildTab = true, bool forceEntries = true);
+    void refreshThemeShopEntries(bool force);
     void refreshThemeShopIconPackEntries();
-    void warmThemeShopScan();
+    void warmThemeShopScan(bool urgent = false);
     std::string m_themeShopEntriesSig;
     std::vector<ThemeShopScreen::ThemeShopEntry> buildThemeShopEntries();
     std::vector<ThemeShopScreen::ThemeShopEntry> buildIconPackEntries();
     std::string resolvedIconPackId() const;
-    std::string m_contrastPackKey, m_contrastPackId; // syncColourIconContrast cache
+    const std::string& activeIconPackId();
+    std::string m_activePackKey, m_activePackId;
     std::string iconsDirectoryForPack(const std::string& packId) const;
     void applyIconPack(const std::string& packId);
     void syncColourIconContrast();
@@ -1088,7 +1121,7 @@ private:
     // syncSidebar=false: config/shop only (Activate rematches before one sidebar bake).
     void rematchIconPackTintsToTheme(bool syncSidebar = true);
     void reloadSidebarIcons();
-    std::string sidebarIconsKey() const;
+    std::string sidebarIconsKey();
     std::string resolveActiveIconGlyphPath(const char* fileName) const;
     void startThemePackageTransfer(const ThemeCatalogClient::Entry& entry, bool installMode);
     void syncThemePackageTransfer();
@@ -1761,6 +1794,11 @@ private:
         std::shared_ptr<std::pair<long, std::string>> answer;
         std::future<void> job;
     } m_signIn;
+    void pollUsb(); // the side panel's USB tile, and whether it could start
+    std::future<void> m_usbJob;
+    std::atomic<bool> m_usbDone{false}; // the job's answer
+    bool m_usbWanted = false;
+    switchu::usb::Link m_usbLink = switchu::usb::Link::Off;
     std::future<void> m_powerJob; // AM power/link calls, off the UI thread
     NetPollResult m_netPollResult;
     // nifm can say Connected while nothing gets through (seen after the screen
@@ -1843,9 +1881,10 @@ private:
         std::uint64_t titleId = 0;
         bool wantWide = false;
         bool wantTall = false;
-        steamgriddb::artwork::DecodedImage hero;
-        steamgriddb::artwork::DecodedImage logo;
-        steamgriddb::artwork::DecodedImage poster;
+        SteamGridDbBackdrop::DecodedImage hero;
+        SteamGridDbBackdrop::DecodedImage logo;
+        SteamGridDbBackdrop::DecodedImage poster;
+        std::vector<std::shared_ptr<SteamGridDbBackdrop::Bake>> bakes; // what is not kept yet
         std::atomic<bool> cancelled{false};
         std::int64_t elapsedMs = 0;
     };
@@ -1918,6 +1957,9 @@ private:
     LayoutTransitionState m_layoutTransition{};
     // Focused title only — neighbours lazy-load after the morph.
     static constexpr float kLayoutArtPrefetchTimeout = 0.70f;
+    // A change of view answers at once: past this it goes with the art it has,
+    // and the selected game's comes in on the way.
+    static constexpr float kLayoutFocusWait = 0.12f;
     bool m_pendingNeighborArtBurst = false;
     // Spread remaining folder peek/cover decodes across frames after morph.
     bool m_pendingFolderCoverFill = false;
@@ -2023,6 +2065,8 @@ private:
     int  m_settingsPreloadDelayFrames = 0;
     bool m_posterPresenceWarmStarted  = false;
     bool m_themeShopScanWarmStarted   = false;
+    std::atomic<bool> m_themeShopScanDone{false};
+    bool m_themeShopEntriesWait       = false; // for it, to be shown
     int  m_themeShopScanWarmDelay     = 150;
     // Orientation (1=portrait, 0=landscape) the theme wallpaper/resources were
     // last applied for; -1 until the first applyThemeResources(). Lets
@@ -2050,19 +2094,28 @@ private:
     std::future<void> m_fontPreload;
     std::future<void> m_fontPreload2;
     std::mutex m_fontOpenMutex; // FreeType: faces are opened one at a time
-    TTF_Font* m_preFonts[3] = {};
+    TTF_Font* m_preFonts[2] = {};
+    std::vector<std::uint8_t> m_iconFontFiles[2]; // the buttons' and Material's, read ahead
     // The sidebar's icons (for the pack and adjust of last time) and the small
     // fixed pictures, decoded on a worker from the very start.
     static constexpr const char* kSidebarMemoPath = "sdmc:/config/SwitchU/cache/last_sidebar.txt";
-    struct PreTexture {
-        std::string path;
-        int w = 0;
-        int h = 0;
-        std::vector<std::uint8_t> rgba;
-    };
     std::shared_future<void> m_earlyAssets;
-    std::future<void> m_glyphPredecode; // the pack's glyphs for HOME's bars, likewise
-    std::vector<PreTexture> m_preTextures;
+    std::vector<switchu::icons::ReadyPicture> m_preTextures;
+    // HOME's icons from their one file, or made for it (WiiUMenuAppIcons.cpp).
+    struct IconsJob;
+    std::shared_ptr<IconsJob> m_iconsJob;
+    bool m_iconsCheck = true;            // the file is not known to be what there is now
+    std::uint64_t m_readyStamp = 0;      // of those read and not up yet; 0: not from the file
+    std::uint64_t m_iconsShownStamp = 0; // of those up
+    float m_iconsStill = 0.f;            // seconds since they were loaded
+    std::string m_readyKey;              // what m_readyButtons are for
+    std::vector<switchu::icons::ReadyPicture> m_readyButtons;
+    void readIconsAhead();
+    void decodeIconsAhead(const std::string& memo);
+    void takeIconsAhead(switchu::icons::ReadyIcons& icons);
+    void tendReadyIcons();
+    void stopReadyIcons();
+    void forgetReadyIcons();
     std::string m_sidebarMemoText;
     bool loadStaticTexture(nxui::Texture& texture, const std::string& path);
     bool saveSidebarMemo(const std::string& packId);
@@ -2089,7 +2142,7 @@ private:
     std::size_t m_startupLettersDrawn = 0;
     bool m_sharedUiFonts = false; // regular and small opened with the splash
     // A wide tile on the page shown still without its logo/hero.
-    bool visibleGameArtworkPending() const;
+    std::vector<std::uint64_t> visibleGameArtworkMissing() const;
     void warmNextGlyph();
     std::uint64_t m_profTtfMicros = 0;
     unsigned m_profTextCount = 0;
@@ -2154,10 +2207,12 @@ private:
                                AccountUid uid = {});
     std::future<void> m_themePackageTransferFuture;
     std::future<void> m_softwareDeleteFuture;
-    Result m_softwareDeleteResult = 0;
-    std::uint64_t m_softwareDeleteTitleId = 0;
     std::uint64_t m_softwareDeleteStartTick = 0;
-    std::string m_softwareDeleteTitle;
+    // One after the other on a worker, which says which it is at.
+    std::vector<std::pair<std::uint64_t, std::string>> m_softwareDeletes;
+    std::vector<Result> m_softwareDeleteResults;
+    std::atomic<std::size_t> m_softwareDeleteAt{0};
+    std::size_t m_softwareDeleteShown = 0;
     bool m_softwareDeleteClosesGameOptions = false;
     // Titles deleted locally while the daemon catalog may still list them.
     // Filtered out of composeRootPending until a refresh no longer reports them.
@@ -2176,6 +2231,7 @@ private:
     // The leave frame's SD write: ~0.5 s that stalled the fade, so a native
     // leave runs it once the screen is black.
     std::function<void()> m_leaveSaveJob;
+    bool m_restoringLeave = false;
     static constexpr float kNativeLeaveDur = 0.45f;
     float m_tutorialStartupFadeTimer = 0.f;
     std::uint64_t m_tutorialStartupFadeDeadlineTick = 0;

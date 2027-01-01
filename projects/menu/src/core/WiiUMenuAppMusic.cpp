@@ -339,6 +339,17 @@ void WiiUMenuApp::showSpotifySignIn(const std::string& text, bool failed, bool s
     focusManager().setFocus(m_dialog.get());
 }
 
+SettingsScreen::MusicService WiiUMenuApp::musicServiceState(int source) const {
+    auto& i18n = nxui::I18n::instance();
+    sw::NowPlaying now;
+    static_cast<sw::PlayStatus&>(now) = (source == 1 ? m_switify : m_youtube).status();
+    if (now.state == sw::ServiceState::Ready)
+        return {source == 1 ? i18n.tr("settings.music.signed_in", "Signed in")
+                            : i18n.tr("settings.music.ready", "Ready")};
+    return {switifyStatusText(now, source != 1), source == 1
+            && (now.state == sw::ServiceState::NotInstalled || now.state == sw::ServiceState::WaitingForCredentials)};
+}
+
 void WiiUMenuApp::signInToSpotify() {
     auto& i18n = nxui::I18n::instance();
     const auto now = m_switify.status();
@@ -2475,6 +2486,7 @@ void WiiUMenuApp::pollMusicLink(float dt) {
     m_musicLinkPollIn = kMusicLinkPeriod;
     m_switify.watchdog();
     m_youtube.watchdog();
+    pollUsb();
 
     // Linked sources: Spotify or YouTube starting (from here, or Spotify from
     // the Switify overlay) takes over, so nothing else plays on top of it.
@@ -2520,8 +2532,10 @@ void WiiUMenuApp::pollMusicLink(float dt) {
     const int linkState = (screenOffWanted ? 1 : 0) | (remotePlaying() ? 2 : 0);
     // The system's own auto-sleep (Settings, Sleep) waits while music plays.
     // It belongs to this applet: it ends with HOME, and a game keeps its own.
-    // Covers for every game take minutes with nobody touching the console.
-    const bool keepAwake = m_steamGridDb.running() || (m_config.musicKeepsAwake &&
+    // Covers for every game, or a copy over USB, take minutes with nobody
+    // touching the console.
+    const bool keepAwake = m_steamGridDb.running() || m_usbLink == switchu::usb::Link::Moving
+        || (m_config.musicKeepsAwake &&
         (remotePlaying() || m_switify.status().reloading || m_audio.isPlaying()));
     // These are IPC into AM. Music starting as a title closes flipped them, and
     // the UI thread waited out the close (250-600 ms). One job at a time keeps

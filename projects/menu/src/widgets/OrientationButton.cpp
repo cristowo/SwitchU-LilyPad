@@ -54,7 +54,8 @@ void OrientationButton::onUpdate(float dt) {
 }
 
 void OrientationButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
-                                   const std::string& path) {
+                                   const std::string& path,
+                                  const switchu::icons::DecodedAdaptiveIcon* ready) {
     if (m_iconLoadAttempted && m_iconPath == path)
         return;
     m_iconLoadAttempted = true;
@@ -68,7 +69,7 @@ void OrientationButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     if (!switchu::icons::loadMaybeAdaptiveIcon(m_icon, gpu, ren, path,
                                                &m_iconAdaptive, 128,
                                                &meanLuma, &m_iconContrastMask,
-                                               m_hslAdjust.enabled ? &m_hslAdjust : nullptr)) {
+                                               m_hslAdjust.enabled ? &m_hslAdjust : nullptr, ready)) {
         m_iconAdaptive = false;
         return;
     }
@@ -76,10 +77,11 @@ void OrientationButton::ensureIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
 }
 
 void OrientationButton::reloadIcon(nxui::GpuDevice& gpu, nxui::Renderer& ren,
-                                   const std::string& path) {
+                                   const std::string& path,
+                                  const switchu::icons::DecodedAdaptiveIcon* ready) {
     m_iconLoadAttempted = false;
     m_iconAdaptive = false;
-    ensureIcon(gpu, ren, path);
+    ensureIcon(gpu, ren, path, ready);
 }
 
 void OrientationButton::setColourIconContrast(bool enabled) {

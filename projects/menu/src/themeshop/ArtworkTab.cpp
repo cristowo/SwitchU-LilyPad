@@ -2,8 +2,40 @@
 
 #include <nxui/core/I18n.hpp>
 
+#include "settings/SettingItemWidgets.hpp"
+
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
+
+namespace {
+
+constexpr float kStepHeight = 40.f;
+
+std::string formatCount(std::string pattern, int count) {
+    if (const auto at = pattern.find("%d"); at != std::string::npos) pattern.replace(at, 2, std::to_string(count));
+    return pattern;
+}
+
+// What each picture looks like.
+enum class Shape { Tall, Wide, Square, Hero, Logo };
+void drawShape(nxui::Renderer& ren, const nxui::Rect& area, Shape shape, const nxui::Theme& theme, float opacity) {
+    const float aspect = shape == Shape::Tall ? 2.f / 3.f : shape == Shape::Square ? 1.f : shape == Shape::Wide ? 460.f / 215.f : 16.f / 9.f;
+    const float h = std::min(area.height - 8.f, area.width / aspect), w = h * aspect;
+    const nxui::Rect r{area.center().x - w * 0.5f, area.center().y - h * 0.5f, w, h};
+    const nxui::Color color = theme.cursorNormal;
+    const bool logo = shape == Shape::Logo; // (the background it goes on, dim)
+    ren.drawRoundedRect(r, color.withAlpha((logo ? 0.10f : 0.26f) * opacity), 5.f);
+    ren.drawRoundedRectOutline(r, color.withAlpha((logo ? 0.35f : 0.9f) * opacity), 5.f, 1.6f);
+    if (logo) ren.drawRoundedRect({r.center().x - w * 0.3f, r.center().y - 5.f, w * 0.6f, 10.f}, color.withAlpha(0.95f * opacity), 5.f);
+    if (shape == Shape::Hero) { // the line of a land, and its sun
+        ren.drawCircle({r.x + w * 0.72f, r.y + h * 0.34f}, h * 0.13f, color.withAlpha(0.9f * opacity));
+        ren.drawRoundedRect({r.x + 4.f, r.bottom() - h * 0.34f, w - 8.f, h * 0.34f - 4.f}, color.withAlpha(0.55f * opacity), 3.f);
+    }
+}
+
+} // namespace
 
 ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen) {
     using ItemType = ThemeShopScreen::ItemType;
@@ -11,76 +43,64 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     auto& i18n = nxui::I18n::instance();
 
     ThemeShopScreen::Tab tab;
-    tab.name = i18n.tr("themeshop.tabs.artwork", "Artwork");
+    tab.name = i18n.tr("themeshop.tabs.backgrounds_covers", "Backgrounds and covers");
     tab.glyph = ThemeShopScreen::TabGlyph::SteamGridDb;
 
-    SettingItem section;
-    section.type = ItemType::Section;
-    section.label = i18n.tr("settings.steamgriddb.section", "Game artwork");
-    tab.items.push_back(std::move(section));
-
-    SettingItem enabled;
-    enabled.type = ItemType::Toggle;
-    enabled.label = i18n.tr("settings.steamgriddb.enabled", "Display SteamGridDB artwork");
-    enabled.description = i18n.tr("settings.steamgriddb.enabled_desc",
-        "Where artwork appears.");
-    enabled.boolVal = screen.m_steamGridDbEnabled;
-    enabled.anim01 = enabled.boolVal ? 1.f : 0.f;
-    enabled.onChange = [&screen](SettingItem& item) {
-        screen.m_steamGridDbEnabled = item.boolVal;
-        if (screen.m_steamGridDbEnabledCb)
-            screen.m_steamGridDbEnabledCb(item.boolVal);
+    enum Group { OnHome, Download };
+    tab.pictureHeight = 0.f;
+    tab.items.push_back(ThemeShopScreen::Tab::groupsRow({i18n.tr("settings.steamgriddb.on_home", "On HOME"),
+                                                         i18n.tr("button.download", "Download")}));
+    auto group = [&tab, grouped = std::size_t{1}](Group of) mutable { // those added since
+        for (; grouped < tab.items.size(); ++grouped) tab.items[grouped].group = of;
     };
-    tab.items.push_back(std::move(enabled));
-
-    auto addViewToggle = [&](const char* labelKey, const char* label,
-                             const char* descKey, const char* desc,
-                             bool& flag) {
-        SettingItem item;
-        item.type = ItemType::Toggle;
-        item.label = i18n.tr(labelKey, label);
-        item.description = i18n.tr(descKey, desc);
-        item.boolVal = flag;
-        item.anim01 = item.boolVal ? 1.f : 0.f;
-        item.indentLevel = 1;
-        item.enabled = screen.m_steamGridDbEnabled;
-        item.onChange = [&screen, &flag](SettingItem& self) {
-            if (!screen.m_steamGridDbEnabled)
-                return;
-            flag = self.boolVal;
-            if (screen.m_steamGridDbViewFlagsCb) {
-                screen.m_steamGridDbViewFlagsCb(screen.m_steamGridDbShowInGrid,
-                                                screen.m_rowBackgrounds,
-                                                screen.m_steamGridDbShowInFolders);
-            }
-        };
-        tab.items.push_back(std::move(item));
+    const auto addSection = [&tab](std::string label) {
+        SettingItem section;
+        section.type = ItemType::Section;
+        section.label = std::move(label);
+        tab.items.push_back(std::move(section));
     };
+    const std::size_t homeIndex = tab.items.size();
+    const auto change = [&screen](int places) {
+        screen.m_backgrounds = places;
+        if (screen.m_backgroundsCb) screen.m_backgroundsCb(places);
+    };
+    SettingItem shown;
+    shown.type = ItemType::Toggle;
+    shown.label = i18n.tr("themeshop.options.backgrounds_show", "Show the backgrounds");
+    shown.description = i18n.tr("themeshop.options.row_backgrounds_desc",
+        "On: every game with a background shows it. Off: none does.");
+    shown.boolVal = screen.m_backgrounds != 0;
+    shown.anim01 = shown.boolVal ? 1.f : 0.f;
+    // On again: where they were.
+    shown.onChange = [&screen, change, last = kEveryBackground](SettingItem& self) mutable {
+        if (!self.boolVal) last = screen.m_backgrounds;
+        change(self.boolVal ? last : 0);
+    };
+    tab.items.push_back(std::move(shown));
 
-    addViewToggle("settings.steamgriddb.show_grid", "Show on grid menu",
-                  "settings.steamgriddb.show_grid_desc",
-                  "Behind the grid.",
-                  screen.m_steamGridDbShowInGrid);
-    addViewToggle("settings.steamgriddb.show_folders", "Show inside folders",
-                  "settings.steamgriddb.show_folders_desc",
-                  "Inside open folders.",
-                  screen.m_steamGridDbShowInFolders);
+    // The boxes are the bits of the config, in their order; with the last one unticked it is off.
+    SettingItem where;
+    where.type = ItemType::Toggle;
+    where.label = i18n.tr("themeshop.options.backgrounds_where", "Where they are seen");
+    where.options = {i18n.tr("page_tools.view_grid", "Grid"), i18n.tr("page_tools.view_row", "One row"),
+                     i18n.tr("game.view_cartridges", "Shelf"), i18n.tr("themeshop.tabs.folders", "Folders")};
+    where.checkGlyphs = {0xE8F0, 0xE3F4, 0xE623, 0xE2C7}; // (the view button's)
+    where.intVal = screen.m_backgrounds;
+    where.onChange = [change](SettingItem& self) { change(self.intVal); };
+    tab.items.push_back(std::move(where));
 
     SettingItem quality;
     quality.type = ItemType::Selector;
     quality.label = i18n.tr("settings.steamgriddb.hero_quality", "Hero backdrop quality");
     quality.options = {
-        i18n.tr("settings.steamgriddb.hero_quality_off", "Off (don't store files)"),
         i18n.tr("settings.steamgriddb.hero_quality_low", "Low (320, 4×)"),
         i18n.tr("settings.steamgriddb.hero_quality_medium", "Medium (640, 2×)"),
         i18n.tr("settings.steamgriddb.hero_quality_high", "High (full 1280)")
     };
-    quality.intVal = std::clamp(screen.m_steamGridDbHeroQuality, 0, 3);
-    quality.indentLevel = 1;
-    quality.enabled = screen.m_steamGridDbEnabled;
+    quality.intVal = std::clamp(screen.m_steamGridDbHeroQuality, 1, 3) - 1;
     auto applyHeroQualityDesc = [](SettingItem& self) {
         auto& i18n = nxui::I18n::instance();
-        if (self.intVal >= 3) {
+        if (self.intVal >= 2) {
             self.description = i18n.tr("settings.steamgriddb.hero_quality_high_warn",
                 "High uses full-resolution heroes and can hurt HOME performance / hitching.");
             self.descriptionAlert = true;
@@ -92,9 +112,7 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     };
     applyHeroQualityDesc(quality);
     quality.onChange = [&screen, applyHeroQualityDesc](SettingItem& self) {
-        if (!screen.m_steamGridDbEnabled)
-            return;
-        screen.m_steamGridDbHeroQuality = std::clamp(self.intVal, 0, 3);
+        screen.m_steamGridDbHeroQuality = std::clamp(self.intVal, 0, 2) + 1;
         applyHeroQualityDesc(self);
         if (screen.m_steamGridDbHeroQualityCb)
             screen.m_steamGridDbHeroQualityCb(screen.m_steamGridDbHeroQuality);
@@ -109,7 +127,6 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     blur.sliderSteps = 10;
     blur.floatVal = std::clamp(screen.m_steamGridDbHeroBlur, 0, 10) / 10.f;
     blur.anim01 = blur.floatVal;
-    blur.indentLevel = 1;
     // HOME's background in small: the panel covers the real one.
     blur.extraHeight = 150.f;
     blur.drawExtra = [&screen](nxui::Renderer& ren, const nxui::Rect& area,
@@ -122,10 +139,7 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
         if (hero) ren.drawTextureRounded(hero, box, 12.f, nxui::Color::white().withAlpha(opacity));
         else ren.drawRoundedRect(box, theme.textSecondary.withAlpha(0.14f * opacity), 12.f);
     };
-    blur.enabled = screen.m_steamGridDbEnabled && screen.m_steamGridDbHeroQuality != 0;
     blur.onChange = [&screen](SettingItem& self) {
-        if (!screen.m_steamGridDbEnabled)
-            return;
         screen.m_steamGridDbHeroBlur = std::clamp(
             static_cast<int>(std::lround(self.floatVal * 10.f)), 0, 10);
         if (screen.m_steamGridDbHeroBlurCb)
@@ -133,122 +147,148 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     };
     tab.items.push_back(std::move(blur));
 
+    group(OnHome);
+
+    const std::size_t getIndex = tab.items.size();
+    SettingItem connect; // the first time, in the place of the download
+    connect.type = ItemType::Action;
+    connect.label = i18n.tr("settings.steamgriddb.connect", "Connect SteamGridDB");
+    connect.description = i18n.tr("settings.steamgriddb.connect_desc", "Your pictures come from there. It is free, and done only once.");
+    connect.buttonLabel = i18n.tr("settings.steamgriddb.connect_button", "Write the key");
+    connect.extraHeight = 3.f * kStepHeight + 10.f;
+    connect.drawExtra = [&screen, steps = std::array{
+                             i18n.tr("settings.steamgriddb.connect_1", "On your phone, make an account at steamgriddb.com"),
+                             i18n.tr("settings.steamgriddb.connect_2", "In Preferences > API, generate the key and copy it"),
+                             i18n.tr("settings.steamgriddb.connect_3", "Write it here")}](
+                            nxui::Renderer& ren, const nxui::Rect& area, const nxui::Theme& theme, float opacity) {
+        if (!screen.m_smallFont) return;
+        for (std::size_t i = 0; i < steps.size(); ++i) {
+            const nxui::Vec2 dot{area.x + 14.f, area.y + kStepHeight * (static_cast<float>(i) + 0.5f)};
+            const auto write = [&](const std::string& text, float x, bool middle, float scale, const nxui::Color& color) {
+                const nxui::Vec2 size = screen.m_smallFont->measure(text) * scale;
+                ren.drawText(text, {middle ? x - size.x * 0.5f : x, dot.y - size.y * 0.5f}, screen.m_smallFont,
+                             color.withAlpha(opacity), scale);
+            };
+            ren.drawCircle(dot, 14.f, theme.cursorNormal.withAlpha(0.24f * opacity));
+            write(std::to_string(i + 1), dot.x, true, 0.8f, theme.textPrimary);
+            write(settings::widgets::fitTextToWidth(screen.m_smallFont, steps[i], 0.84f, area.width - 42.f), dot.x + 28.f, false,
+                  0.84f, theme.textPrimary);
+        }
+    };
+    const auto writeKey = [&screen](SettingItem&) {
+        if (screen.m_steamGridDbApiKeyCb) screen.m_steamGridDbApiKeyCb();
+    };
+    connect.onChange = writeKey;
+    tab.items.push_back(std::move(connect));
+
+    SettingItem scan;
+    scan.type = ItemType::Action;
+    scan.buttonLabel = i18n.tr("button.download", "Download");
+    scan.onChange = [&screen](SettingItem&) {
+        auto& i18n = nxui::I18n::instance();
+        const auto& wanted = screen.m_steamGridDbScan;
+        if (screen.m_steamGridDbRunning)
+            screen.requestToast(i18n.tr("settings.steamgriddb.already_running", "A scan is already running."));
+        else if (!wanted.any())
+            screen.requestToast(i18n.tr("settings.steamgriddb.scan_none", "Tick at least one kind of artwork."));
+        else if (!wanted.all && screen.m_steamGridDbArt && steamgriddb::missingOf(wanted, *screen.m_steamGridDbArt) == 0)
+            screen.requestToast(i18n.tr("settings.steamgriddb.missing_none", "Nothing is missing"));
+        else if (screen.m_steamGridDbScrapeCb)
+            screen.m_steamGridDbScrapeCb();
+    };
+    tab.items.push_back(std::move(scan));
+    const std::size_t lostIndex = tab.items.size(); // (those not found, when there are some: onUpdate)
+
+    addSection(i18n.tr("settings.steamgriddb.what", "What to download"));
+    const std::size_t kindsIndex = tab.items.size();
+    const auto changed = [&screen]() {
+        if (screen.m_steamGridDbScanKindsCb) screen.m_steamGridDbScanKindsCb(screen.m_steamGridDbScan);
+    };
+    auto& wanted = screen.m_steamGridDbScan;
+    // One of each shape, drawn before its name.
+    const auto addKind = [&](Shape shape, std::string label, std::string where, bool on, std::function<void(bool)> tick) {
+        SettingItem item;
+        item.type = ItemType::Toggle;
+        item.tick = true;
+        item.label = std::move(label);
+        item.description = std::move(where);
+        item.boolVal = on;
+        item.picture = [&screen, shape](nxui::Renderer& ren, const nxui::Rect& area, float opacity) {
+            if (screen.m_theme) drawShape(ren, area, shape, *screen.m_theme, opacity);
+        };
+        item.onChange = [tick = std::move(tick), changed](SettingItem& self) {
+            tick(self.boolVal);
+            changed();
+        };
+        tab.items.push_back(std::move(item));
+    };
+    // Under it, which one goes there. `choose` takes its place in the list, or -1: none.
+    const auto addWhich = [&](std::vector<std::string> names, int which, std::function<void(int)> choose) {
+        SettingItem item;
+        item.type = ItemType::Selector;
+        item.indentLevel = SettingItem::kUnderTick;
+        item.label = i18n.tr("settings.steamgriddb.which", "Picture to use");
+        item.options = std::move(names);
+        item.intVal = std::max(0, which);
+        item.onChange = [choose = std::move(choose), changed](SettingItem& self) {
+            choose(self.intVal);
+            changed();
+        };
+        tab.items.push_back(std::move(item));
+    };
+    const std::string cover = i18n.tr("game.cover_label", "Cover");
+    addKind(Shape::Tall, i18n.tr("game.cover_tall", "Vertical cover"),
+            i18n.tr("settings.steamgriddb.where_tall", "In one row, and on tall tiles"), wanted.posters,
+            [&wanted](bool on) { wanted.posters = on; });
+    const auto chooseWide = [&wanted](int which) {
+        wanted.wide = which == 0;
+        wanted.heroTile = which == 1;
+    };
+    addKind(Shape::Wide, i18n.tr("game.cover_wide", "Wide cover"), i18n.tr("settings.steamgriddb.where_wide", "On wide tiles"),
+            wanted.wide || wanted.heroTile,
+            [chooseWide, &screen](bool on) { chooseWide(on ? screen.m_steamGridDbWhich[0] : -1); });
+    screen.m_steamGridDbWhich = {wanted.heroTile && !wanted.wide ? 1 : 0, wanted.square && wanted.icon ? 2 : wanted.icon ? 1 : 0};
+    addWhich({cover, i18n.tr("game.cover_hero", "Background with the logo")}, screen.m_steamGridDbWhich[0],
+             [&screen, chooseWide](int which) { chooseWide(screen.m_steamGridDbWhich[0] = which); });
+    const auto chooseSquare = [&wanted](int which) {
+        wanted.square = which == 0 || which == 2;
+        wanted.icon = which == 1 || which == 2;
+    };
+    addKind(Shape::Square, i18n.tr("game.cover_square", "Square cover"),
+            i18n.tr("settings.steamgriddb.where_square", "On square tiles"), wanted.square || wanted.icon,
+            [chooseSquare, &screen](bool on) { chooseSquare(on ? screen.m_steamGridDbWhich[1] : -1); });
+    addWhich({cover, i18n.tr("settings.steamgriddb.kind_icon", "Icon"),
+              i18n.tr("settings.steamgriddb.cover_or_icon", "Cover, or icon if none")}, screen.m_steamGridDbWhich[1],
+             [&screen, chooseSquare](int which) { chooseSquare(screen.m_steamGridDbWhich[1] = which); });
+    addKind(Shape::Hero, i18n.tr("settings.steamgriddb.kind_hero", "Background"),
+            i18n.tr("settings.steamgriddb.where_hero", "Behind HOME, for the game you are on"), wanted.heroes,
+            [&wanted](bool on) { wanted.heroes = on; });
+    addKind(Shape::Logo, i18n.tr("settings.steamgriddb.kind_logo", "Logo"),
+            i18n.tr("settings.steamgriddb.where_logo", "Over the game's background"), wanted.logos,
+            [&wanted](bool on) { wanted.logos = on; });
+
+    SettingItem all;
+    all.type = ItemType::Selector;
+    all.label = i18n.tr("settings.steamgriddb.has_one", "If the game already has a cover");
+    all.description = i18n.tr("settings.steamgriddb.has_one_desc", "You keep yours either way.");
+    all.options = {i18n.tr("settings.steamgriddb.has_keep", "Keep the one shown now"),
+                   i18n.tr("settings.steamgriddb.has_change", "Show the one chosen here")};
+    all.intVal = wanted.all;
+    all.onChange = [&wanted, changed](SettingItem& self) {
+        wanted.all = self.intVal == 1;
+        changed();
+    };
+    tab.items.push_back(std::move(all));
+
+    addSection(i18n.tr("settings.steamgriddb.storage_section", "Key and clean-up"));
+    const std::size_t keyIndex = tab.items.size();
     SettingItem apiKey;
     apiKey.type = ItemType::Action;
     apiKey.label = i18n.tr("settings.steamgriddb.api_key", "API key");
     apiKey.buttonLabel = i18n.tr("button.configure", "Configure");
-    apiKey.description = screen.m_steamGridDbHasApiKey
-        ? i18n.tr("settings.steamgriddb.api_key_set", "Configured (hidden)")
-        : i18n.tr("settings.steamgriddb.api_key_missing", "Not configured");
-    apiKey.onChange = [&screen](SettingItem&) {
-        if (screen.m_steamGridDbApiKeyCb) screen.m_steamGridDbApiKeyCb();
-    };
+    apiKey.description = i18n.tr("settings.steamgriddb.api_key_set", "Configured (hidden)");
+    apiKey.onChange = writeKey;
     tab.items.push_back(std::move(apiKey));
-
-    SettingItem scanSection;
-    scanSection.type = ItemType::Section;
-    scanSection.label = i18n.tr("settings.steamgriddb.scan_section", "Covers for every game");
-    tab.items.push_back(std::move(scanSection));
-
-    // What to download: a row of boxes per kind of tile. They write to the bools.
-    // crop_square, image, panorama, wallpaper, crop_portrait, title (Material Icons)
-    struct Box { bool* on; std::uint32_t glyph; std::string name; };
-    const auto addBoxes = [&](std::string label, std::string desc, std::vector<Box> boxes) {
-        SettingItem item;
-        item.type = ItemType::Toggle;
-        item.label = std::move(label);
-        item.description = std::move(desc);
-        item.extraHeight = 54.f;
-        std::vector<bool*> flags;
-        for (std::size_t i = 0; i < boxes.size(); ++i) {
-            flags.push_back(boxes[i].on);
-            item.checkGlyphs.push_back(boxes[i].glyph);
-            item.options.push_back(std::move(boxes[i].name));
-            item.intVal |= *boxes[i].on << i;
-        }
-        item.onChange = [&screen, flags](SettingItem& self) {
-            for (std::size_t i = 0; i < flags.size(); ++i)
-                *flags[i] = (self.intVal >> i) & 1;
-            if (screen.m_steamGridDbScanKindsCb)
-                screen.m_steamGridDbScanKindsCb(screen.m_steamGridDbScan);
-        };
-        tab.items.push_back(std::move(item));
-    };
-    auto& wanted = screen.m_steamGridDbScan;
-    addBoxes(i18n.tr("settings.steamgriddb.scan_square", "Square tiles"),
-             i18n.tr("settings.steamgriddb.scan_square_desc", "1×1 and 2×2. With both, the icon only where there is no cover."),
-             {{&wanted.square, 0xE3C6, i18n.tr("game.cover_square", "Square cover")},
-              {&wanted.icon, 0xE3F4, i18n.tr("game.cover_icon", "Replacement icon")}});
-    addBoxes(i18n.tr("settings.steamgriddb.scan_wide", "Wide tiles"),
-             i18n.tr("settings.steamgriddb.scan_wide_desc", "2×1 and 4×2. With both, the cover is shown."),
-             {{&wanted.wide, 0xE40B, i18n.tr("game.cover_wide", "Wide cover")},
-              {&wanted.heroTile, 0xE1BC, i18n.tr("game.cover_hero", "Background with the logo")}});
-    addBoxes(i18n.tr("settings.steamgriddb.scan_other", "Tall tiles and HOME"),
-             i18n.tr("settings.steamgriddb.scan_other_desc",
-                     "The background isn't downloaded with its quality Off."),
-             {{&wanted.posters, 0xE3C5, i18n.tr("game.cover_tall", "Vertical cover")},
-              {&wanted.heroes, 0xE1BC, i18n.tr("settings.steamgriddb.scan_heroes", "HOME background")},
-              {&wanted.logos, 0xE264, i18n.tr("settings.steamgriddb.scan_logos", "Logos")}});
-
-    SettingItem all;
-    all.type = ItemType::Toggle;
-    all.label = i18n.tr("settings.steamgriddb.scan_all", "Also games that already have a cover");
-    all.description = i18n.tr("settings.steamgriddb.scan_all_desc",
-        "They switch to the kind chosen here; nothing you have is deleted.");
-    all.boolVal = wanted.all;
-    all.anim01 = all.boolVal ? 1.f : 0.f;
-    all.onChange = [&screen](SettingItem& self) {
-        screen.m_steamGridDbScan.all = self.boolVal;
-        if (screen.m_steamGridDbScanKindsCb)
-            screen.m_steamGridDbScanKindsCb(screen.m_steamGridDbScan);
-    };
-    tab.items.push_back(std::move(all));
-
-    SettingItem scan;
-    scan.type = ItemType::Action;
-    scan.label = i18n.tr("settings.steamgriddb.scan", "Download for every game");
-    scan.buttonLabel = i18n.tr("button.download", "Download");
-    scan.description = i18n.tr("settings.steamgriddb.scan_desc",
-        "What is ticked above. Found by name; the first one SteamGridDB shows.");
-    scan.onChange = [&screen](SettingItem&) {
-        if (screen.m_steamGridDbRunning) {
-            screen.requestToast(nxui::I18n::instance().tr(
-                "settings.steamgriddb.already_running", "A scan is already running."));
-            return;
-        }
-        if (!screen.m_steamGridDbHasApiKey) {
-            screen.requestToast(nxui::I18n::instance().tr(
-                "settings.steamgriddb.need_key", "Configure an API key first."));
-            return;
-        }
-        auto kinds = screen.m_steamGridDbScan;
-        kinds.heroes = kinds.heroes && screen.m_steamGridDbHeroQuality != 0;
-        if (!kinds.any()) {
-            screen.requestToast(nxui::I18n::instance().tr(
-                "settings.steamgriddb.scan_none", "Enable at least one artwork kind."));
-            return;
-        }
-        if (screen.m_steamGridDbScrapeCb) screen.m_steamGridDbScrapeCb();
-    };
-    tab.items.push_back(std::move(scan));
-
-    SettingItem clearAll;
-    clearAll.type = ItemType::Action;
-    clearAll.label = i18n.tr("settings.steamgriddb.clear_all", "Delete every cover");
-    clearAll.buttonLabel = i18n.tr("button.delete", "Delete");
-    clearAll.description = i18n.tr("settings.steamgriddb.clear_all_desc",
-        "Covers, backgrounds and logos of every game and folder. Asks first.");
-    clearAll.destructive = true;
-    clearAll.onChange = [&screen](SettingItem&) {
-        if (screen.m_steamGridDbClearAllCb)
-            screen.m_steamGridDbClearAllCb();
-    };
-    tab.items.push_back(std::move(clearAll));
-
-    SettingItem storageSection;
-    storageSection.type = ItemType::Section;
-    storageSection.label = i18n.tr("settings.steamgriddb.storage_section", "Artwork storage");
-    tab.items.push_back(std::move(storageSection));
 
     SettingItem clearCaches;
     clearCaches.type = ItemType::Action;
@@ -277,17 +317,102 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     };
     tab.items.push_back(std::move(clearUnused));
 
-    tab.onUpdate = [](ThemeShopScreen::Tab& current, TabbedOverlayScreen& base) {
-        auto& owner = static_cast<ThemeShopScreen&>(base);
-        // 0 section, 1 master, 2-5 views/quality/blur, 6 API key, then the download.
-        for (std::size_t i = 2; i <= 5; ++i)
-            current.items[i].enabled = owner.m_steamGridDbEnabled;
-        current.items[5].enabled = owner.m_steamGridDbEnabled
-            && owner.m_steamGridDbHeroQuality != 0;
-        current.items[6].description = owner.m_steamGridDbHasApiKey
-            ? nxui::I18n::instance().tr("settings.steamgriddb.api_key_set", "Configured (hidden)")
-            : nxui::I18n::instance().tr("settings.steamgriddb.api_key_missing", "Not configured");
+    SettingItem clearAll;
+    clearAll.type = ItemType::Action;
+    clearAll.label = i18n.tr("settings.steamgriddb.clear_all", "Delete every cover");
+    clearAll.buttonLabel = i18n.tr("button.delete", "Delete");
+    clearAll.description = i18n.tr("settings.steamgriddb.clear_all_desc",
+        "Covers, backgrounds and logos of every game and folder. Asks first.");
+    clearAll.destructive = true;
+    clearAll.onChange = [&screen](SettingItem&) {
+        if (screen.m_steamGridDbClearAllCb)
+            screen.m_steamGridDbClearAllCb();
     };
+    tab.items.push_back(std::move(clearAll));
+
+    group(Download);
+
+    tab.onUpdate = [&screen, homeIndex, getIndex, lostIndex, kindsIndex, keyIndex, lost = ThemeShopScreen::LostGames{},
+                    counted = -1, countedFor = steamgriddb::ScrapeKinds{}](ThemeShopScreen::Tab& current, TabbedOverlayScreen&) mutable {
+        auto& i18n = nxui::I18n::instance();
+        // homeIndex: whether they show; then where, quality, blur
+        SettingItem* home = &current.items[homeIndex];
+        home[0].boolVal = screen.m_backgrounds != 0;
+        home[1].intVal = screen.m_backgrounds;
+        home[1].checkColumns = screen.isPortraitCanvas() ? 2 : 4; // (upright, their names do not fit in one line)
+        home[1].extraHeight = 54.f * static_cast<float>(home[1].linesOfChecks());
+        home[2].enabled = home[3].enabled = screen.m_backgrounds != 0;
+
+        if (lost != screen.m_steamGridDbLost) {
+            const auto at = current.items.begin() + static_cast<std::ptrdiff_t>(lostIndex);
+            current.items.erase(at, at + static_cast<std::ptrdiff_t>(lost.empty() ? 0 : lost.size() + 1));
+            lost = screen.m_steamGridDbLost;
+            std::vector<SettingItem> rows(lost.empty() ? 0 : lost.size() + 1);
+            for (std::size_t i = 0; i < rows.size(); ++i) {
+                rows[i].group = Download;
+                if (i == 0) {
+                    rows[i].type = ItemType::Section;
+                    rows[i].label = i18n.tr("settings.steamgriddb.lost", "Not found");
+                    continue;
+                }
+                rows[i].type = ItemType::Action;
+                rows[i].label = lost[i - 1].second;
+                rows[i].description = i18n.tr("settings.steamgriddb.lost_desc", "Look for it by another name.");
+                rows[i].buttonLabel = i18n.tr("button.search", "Search");
+                rows[i].onChange = [&screen, id = lost[i - 1].first](SettingItem&) {
+                    if (screen.m_steamGridDbFindLostCb) screen.m_steamGridDbFindLostCb(id);
+                };
+            }
+            current.items.insert(current.items.begin() + static_cast<std::ptrdiff_t>(lostIndex),
+                                 std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+        }
+        const std::size_t more = lost.empty() ? 0 : lost.size() + 1; // the rows under them are so many further down
+        const auto& wanted = screen.m_steamGridDbScan;
+        const bool wide = wanted.wide || wanted.heroTile, square = wanted.square || wanted.icon;
+        current.items[getIndex].hidden = screen.m_steamGridDbHasApiKey;
+        current.items[getIndex + 1].hidden = current.items[keyIndex + more].hidden = !screen.m_steamGridDbHasApiKey;
+        // kindsIndex: vertical, wide, which one, square, which one, background, logo, if it has one
+        SettingItem* kinds = &current.items[kindsIndex + more];
+        kinds[2].hidden = !wide;
+        kinds[4].hidden = !square;
+        kinds[7].hidden = !wide && !square;
+
+        if (counted == screen.m_steamGridDbArtVersion && countedFor == wanted) return;
+        counted = screen.m_steamGridDbArtVersion;
+        countedFor = wanted;
+        const auto said = [&i18n](const char* key, const char* fallback, int count) {
+            return formatCount(i18n.tr(key, fallback), count);
+        };
+        SettingItem& get = current.items[getIndex + 1];
+        const auto& art = screen.m_steamGridDbArt;
+        const int missing = art ? steamgriddb::missingOf(wanted, *art) : 0;
+        get.label = !wanted.any() ? i18n.tr("settings.steamgriddb.tick_one", "Tick what you want to download")
+            : !art ? i18n.tr("settings.steamgriddb.counting", "Counting what is missing...")
+            : missing == 0 ? i18n.tr("settings.steamgriddb.missing_none", "Nothing is missing")
+            : missing == 1 ? i18n.tr("settings.steamgriddb.missing_one", "1 picture is missing")
+            : said("settings.steamgriddb.missing", "%d pictures are missing", missing);
+        get.description = art ? said("settings.steamgriddb.missing_for", "For your %d games. Nothing you have is deleted.",
+                                     static_cast<int>(art->size())) : std::string();
+        // Each on its own, ticked or not.
+        using Kinds = steamgriddb::ScrapeKinds;
+        const bool hero = screen.m_steamGridDbWhich[0] == 1, all = wanted.all;
+        const int which = screen.m_steamGridDbWhich[1];
+        const Kinds none{.wide = false, .posters = false, .heroes = false, .logos = false, .all = all};
+        Kinds alone[] = {none, none, none, none, none};
+        alone[0].posters = true;
+        (hero ? alone[1].heroTile : alone[1].wide) = true;
+        alone[2].square = which != 1;
+        alone[2].icon = which != 0;
+        alone[3].heroes = true;
+        alone[4].logos = true;
+        constexpr int rowOf[] = {0, 1, 3, 5, 6};
+        for (std::size_t i = 0; i < std::size(alone); ++i) {
+            const int left = art ? steamgriddb::missingOf(alone[i], *art) : 0;
+            kinds[rowOf[i]].infoText = !art ? std::string() : left == 0 ? i18n.tr("settings.steamgriddb.left_none", "Complete")
+                : said("settings.steamgriddb.left", "%d missing", left);
+        }
+    };
+    tab.onUpdate(tab, screen);
 
     return tab;
 }

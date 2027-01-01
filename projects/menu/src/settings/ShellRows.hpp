@@ -30,8 +30,8 @@ void drawShell(nxui::Renderer& ren, const nxui::Rect& body, float turn, RowShape
                const nxui::Color& art, const nxui::Texture* cover, float opacity, float shine = 0.f,
                const ShellSpine& spine = {});
 
-// Where it goes, as large as it fits.
-nxui::Rect shellIn(const nxui::Rect& area, RowShape shell);
+// Where it goes, as large as it fits: as it is on the row or, if not, on the shelves and in a case.
+nxui::Rect shellIn(const nxui::Rect& area, RowShape shell, bool onRow = false);
 
 using DrawShape = std::function<void(nxui::Renderer&, const nxui::Rect&, RowShape, bool on, const nxui::Theme&,
                                      float opacity)>;

@@ -31,6 +31,7 @@
     "person.png",
     "picture.png",
     "power.png",
+    "rocket.png",
     "screen.png",
     "settings.png",
     "shapes.png",
@@ -58,6 +59,7 @@
     "customize_folders": "folder.png",
     "customize_home": "home.png",
     "customize_icons": "shapes.png",
+    "customize_launch": "rocket.png",
     "customize_lock": "lock.png",
     "customize_row": "carousel.png",
     "customize_shop": "shop.png",
@@ -80,5 +82,5 @@
     "settings_storage": "storage.png",
     "settings_system": "settings.png"
   },
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

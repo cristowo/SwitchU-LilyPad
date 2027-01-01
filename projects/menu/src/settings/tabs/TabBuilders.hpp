@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../SettingsScreen.hpp"
+#include "core/LockMusic.hpp"
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -19,9 +20,6 @@ inline void addSection(SettingsScreen::Tab& tab, std::string title) {
     it.type = SettingsScreen::ItemType::Section;
     tab.items.push_back(std::move(it));
 }
-
-void addSourceSelector(SettingsScreen::Tab& tab, const std::string& label,
-                       const std::string& desc, int& sources, SettingsScreen::IntCb& callback);
 
 class SystemTab {
 public:
@@ -81,6 +79,9 @@ public:
 class LockTab {
 public:
     static SettingsScreen::Tab build(SettingsScreen& screen);
+    // The music on it: read from, and given to, its four masks.
+    static LockMusicMasks musicMasks(const SettingsScreen& screen);
+    static void keepMusic(SettingsScreen& screen, const LockMusicMasks& now);
 
 private:
     static void fillPictures(SettingsScreen& screen, SettingsScreen::SettingItem& item);
@@ -97,6 +98,7 @@ public:
 class StorageTab {
 public:
     static SettingsScreen::Tab build(SettingsScreen& screen);
+    static void forgetTicks(SettingsScreen& screen); // those to delete
 };
 
 // The end of the System tab.

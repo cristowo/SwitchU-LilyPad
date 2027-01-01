@@ -793,7 +793,6 @@ void QuickSettingsOverlay::setSlider(int row, float value) {
 void QuickSettingsOverlay::activateTile(Tile tile) {
     const auto opens = [&](const std::function<void()>& open) { if (open) open(); };
     switch (tile) {
-        case Tile::Album: return opens(m_callbacks.onAlbum);
         case Tile::Controllers: return opens(m_callbacks.onControllers);
         case Tile::BluetoothAudio: return opens(m_callbacks.onBluetoothAudio);
         case Tile::Settings: return opens(m_callbacks.onSettings);
@@ -817,6 +816,7 @@ void QuickSettingsOverlay::activateTile(Tile tile) {
             if (m_callbacks.onBatterySaverToggled) m_callbacks.onBatterySaverToggled(wanted);
         }
     }
+    if (tile == Tile::Usb && m_callbacks.onUsbToggled) m_callbacks.onUsbToggled(wanted);
     refreshHardwareStatus();
     const auto& sound = done && wanted ? m_callbacks.onActivateSfx : m_callbacks.onToggleOffSfx;
     if (sound) sound();
@@ -829,6 +829,7 @@ bool QuickSettingsOverlay::tileOn(Tile tile) const {
         case Tile::Airplane: return m_airplaneMode;
         case Tile::Vibration: return m_vibration;
         case Tile::BatterySaver: return m_batterySaver || m_frameTapLiteEngaged;
+        case Tile::Usb: return m_usb != switchu::usb::Link::Off;
         default: return false;
     }
 }
@@ -1163,7 +1164,10 @@ void QuickSettingsOverlay::renderPanel(nxui::Renderer& ren) {
         {0xE62D, i18n.tr("settings.controllers.vibration", "Vibration")},
         {0xEB3E, m_frameTapLiteEngaged ? i18n.tr("quicksettings.frame_tap_engaged", "Frame Tap Engaged")
                                        : i18n.tr("quicksettings.battery_saver", "Battery Saver")},
-        {0xE413, i18n.tr("sidebar.album", "Album")},
+        {0xE1E0, m_usb == switchu::usb::Link::Waiting ? i18n.tr("quicksettings.usb_waiting", "Connect the cable")
+               : m_usb == switchu::usb::Link::Connected ? i18n.tr("quicksettings.usb_connected", "On the PC")
+               : m_usb == switchu::usb::Link::Moving ? i18n.tr("quicksettings.usb_moving", "Copying...")
+                                                     : i18n.tr("quicksettings.usb", "USB connection")},
         {0xE30F, i18n.tr("sidebar.controllers", "Controllers")},
         {0xE60F, i18n.tr("quicksettings.bluetooth_audio", "Bluetooth audio")},
         {0xE8B8, i18n.tr("sidebar.settings", "Settings")},
@@ -1179,7 +1183,7 @@ void QuickSettingsOverlay::renderPanel(nxui::Renderer& ren) {
         else card(r);
         glyph(tiles[i].glyph, {r.x + r.width * 0.5f, r.y + 27.f}, 28.f, ink);
         centered(tiles[i].name, r.x + r.width * 0.5f, r.y + 54.f, r.width - 12.f, 0.72f, ink);
-        if (tile >= Tile::Album) // these open something: the song's mark
+        if (tile >= Tile::Controllers) // these open something: the song's mark
             glyph(0xE5CC, {r.right() - 13.f, r.y + 14.f}, 18.f, secondary);
     }
 

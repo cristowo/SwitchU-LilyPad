@@ -383,10 +383,10 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
     t.glyph = ThemeShopScreen::TabGlyph::RowView;
 
     const auto setup = [&screen]() {
-        const bool behind = screen.m_steamGridDbEnabled && screen.m_steamGridDbHeroQuality != 0 && screen.m_rowBackgrounds;
+        const bool behind = (screen.m_backgrounds & homeViewBit(HomeView::Row)) != 0;
         return RowSetup{screen.m_rowPlace, screen.m_rowShape, static_cast<float>(screen.sizeOfRow()) * 0.01f,
                         screen.m_rowOpens, screen.m_rowPlayTime,
-                        screen.m_steamGridDbEnabled && screen.m_steamGridDbShowLogoInDynamicLine,
+                        screen.m_steamGridDbShowLogoInDynamicLine,
                         screen.m_rowSidesLow, screen.m_rowNoBorders, behind, screen.m_logoLook, screen.m_homeStrip};
     };
     t.drawPicture = [&screen, setup](nxui::Renderer& ren, const nxui::Rect& area, const nxui::Theme& theme, float opacity) {
@@ -530,19 +530,6 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
         t.items.push_back(std::move(it));
     }
     {
-        SettingItem it;
-        it.label = i18n.tr("themeshop.options.row_backgrounds", "Game backgrounds");
-        it.type = ItemType::Toggle;
-        it.boolVal = screen.m_rowBackgrounds;
-        it.anim01 = it.boolVal ? 1.f : 0.f;
-        it.onChange = [&screen](SettingItem& self) {
-            screen.m_rowBackgrounds = self.boolVal;
-            if (screen.m_steamGridDbViewFlagsCb)
-                screen.m_steamGridDbViewFlagsCb(screen.m_steamGridDbShowInGrid, self.boolVal, screen.m_steamGridDbShowInFolders);
-        };
-        t.items.push_back(std::move(it));
-    }
-    {
         SettingItem low;
         low.type = ItemType::Toggle;
         low.label = i18n.tr("themeshop.options.sides_low", "Lower side covers");
@@ -563,13 +550,10 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
         logo.label = i18n.tr("settings.steamgriddb.show_logo_line",
                              "Show logo in single-row view");
         logo.description = i18n.tr("settings.steamgriddb.show_logo_line_desc",
-            "Logo above the carousel.");
+            "Above the row, for the game you are on.");
         logo.boolVal = screen.m_steamGridDbShowLogoInDynamicLine;
         logo.anim01 = logo.boolVal ? 1.f : 0.f;
-        logo.enabled = screen.m_steamGridDbEnabled;
         logo.onChange = [&screen](SettingItem& self) {
-            if (!screen.m_steamGridDbEnabled)
-                return;
             screen.m_steamGridDbShowLogoInDynamicLine = self.boolVal;
             if (screen.m_steamGridDbLogoInLineCb)
                 screen.m_steamGridDbLogoInLineCb(self.boolVal);
@@ -702,21 +686,6 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
         bare.hidden = shell; // those have none
         bare.boolVal = screen.m_rowNoBorders;
         tab.items[placeIndex + 2].boolVal = screen.m_rowPlayTime;
-        const auto artworkOff = [&i18n]() {
-            return i18n.tr("settings.steamgriddb.show_logo_line_off", "First turn on the SteamGridDB artwork, in Artwork.");
-        };
-        auto& behind = tab.items[placeIndex + 3];
-        behind.enabled = screen.m_steamGridDbEnabled && screen.m_steamGridDbHeroQuality != 0;
-        behind.boolVal = screen.m_rowBackgrounds;
-        behind.description = behind.enabled
-            ? i18n.tr("themeshop.options.row_backgrounds_desc", "On: every game with a background shows it. Off: none does.")
-            : !screen.m_steamGridDbEnabled ? artworkOff()
-            : i18n.tr("themeshop.options.row_backgrounds_quality", "First choose a background quality, in Artwork.");
-        auto& logo = tab.items[logoIndex];
-        logo.enabled = screen.m_steamGridDbEnabled;
-        logo.description = logo.enabled
-            ? i18n.tr("settings.steamgriddb.show_logo_line_desc", "The game's logo, above the row.")
-            : artworkOff();
         const RowSetup row = setup();
         auto& where = tab.items[logoIndex + 1];
         auto& height = tab.items[logoIndex + 2];
@@ -752,7 +721,7 @@ ThemeShopScreen::Tab themeshop::tabs::CoversTab::build(ThemeShopScreen& screen) 
             height.description = height.enabled
                 ? i18n.tr("themeshop.options.logo_height_desc", "Held upright it is always at the top.") : large.description;
         }
-        auto& low = tab.items[placeIndex + 4]; // the logo lowers them on its own
+        auto& low = tab.items[placeIndex + 3]; // the logo lowers them on its own
         low.hidden = screen.m_rowPlace != RowPlace::Middle; // each has them where they go
         low.enabled = !row.logos || row.onPicture();
         low.boolVal = screen.m_rowSidesLow || !low.enabled;

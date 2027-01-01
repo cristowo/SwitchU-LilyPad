@@ -83,8 +83,13 @@ nxui::Vec2 measureTextCached(nxui::Font* font, const std::string& text) {
     return size;
 }
 
+constexpr int kShelves = 2; // Installed | Shop: the first two of the header
+constexpr float kShelfWidth = 176.f;
+constexpr float kShelfGap = 8.f;
+
 struct GridLayout {
     nxui::Rect header;
+    nxui::Rect shelves[kShelves];
     nxui::Rect refreshButton;
     nxui::Rect sortButton;
     nxui::Rect searchButton;
@@ -98,7 +103,7 @@ struct GridLayout {
 };
 
 int headerActionCount(bool showRefresh, bool showClear) {
-    return (showRefresh ? 1 : 0) + 2 + (showClear ? 1 : 0);
+    return kShelves + (showRefresh ? 1 : 0) + 2 + (showClear ? 1 : 0);
 }
 
 GridLayout makeGridLayout(const nxui::Rect& content,
@@ -142,6 +147,10 @@ GridLayout makeGridLayout(const nxui::Rect& content,
     } else {
         layout.refreshButton = {cursorX, buttonY, 0.f, 46.f};
     }
+
+    const float shelfW = std::min(kShelfWidth, (cursorX - 16.f - layout.header.x - kShelfGap) / kShelves);
+    for (int i = 0; i < kShelves; ++i)
+        layout.shelves[i] = {layout.header.x + i * (shelfW + kShelfGap), buttonY, shelfW, 46.f};
 
     layout.grid = {
         content.x + kContentInsetX,
@@ -202,7 +211,7 @@ std::vector<nxui::Rect> detailButtonRects(const nxui::Rect& dialog, int count) {
 }
 
 std::vector<nxui::Rect> headerButtonRects(const GridLayout& layout, bool showRefresh, bool showClear) {
-    std::vector<nxui::Rect> rects;
+    std::vector<nxui::Rect> rects(layout.shelves, layout.shelves + kShelves);
     if (showRefresh && layout.refreshButton.width > 0.f)
         rects.push_back(layout.refreshButton);
     rects.push_back(layout.sortButton);
@@ -924,6 +933,11 @@ bool ThemeShopScreen::isThemesTab() const {
     return m_tabIndex == 0;
 }
 
+std::string ThemeShopScreen::shelfName(int shelf) const {
+    auto& i18n = nxui::I18n::instance();
+    return shelf == 1 ? i18n.tr("themeshop.shelf_shop", "Shop") : i18n.tr("themeshop.shelf_installed", "Installed");
+}
+
 bool ThemeShopScreen::isIconsTab() const {
     return m_tabIndex == 1;
 }
@@ -948,10 +962,6 @@ bool ThemeShopScreen::showsCatalogRefresh() const {
     return isCommunityTab() || isIconsShopMode();
 }
 
-bool ThemeShopScreen::showsShelfBranch() const {
-    return isThemesTab() || isIconsTab();
-}
-
 ThemeShopScreen::ShelfMode ThemeShopScreen::activeShelfMode() const {
     return isIconsTab() ? m_iconsShelfMode : m_themesShelfMode;
 }
@@ -960,8 +970,6 @@ void ThemeShopScreen::setActiveShelfMode(ShelfMode mode) {
     ShelfMode& slot = isIconsTab() ? m_iconsShelfMode : m_themesShelfMode;
     const bool modeChanged = (slot != mode);
     slot = mode;
-    m_shopBranchFocused = showsShelfBranch() && mode == ShelfMode::Shop
-        && m_focusArea == FocusArea::Tabs;
     if (!modeChanged)
         return;
     closeDetail();
@@ -972,14 +980,21 @@ void ThemeShopScreen::setActiveShelfMode(ShelfMode mode) {
     rebuildCurrentTab();
 }
 
-float ThemeShopScreen::tabBranchExtraHeight(int tabIndex) const {
-    // Theme Shop / Icon Shop are peer rail slots (same chrome as Themes / Icons).
-    (void)tabIndex;
-    return 0.f;
+// Chosen in the header, where the focus stays.
+void ThemeShopScreen::chooseShelf(int shelf) {
+    m_focusArea = FocusArea::Content;
+    m_contentFocusArea = ContentFocusArea::Header;
+    m_headerButtonIndex = shelf;
+    setActiveShelfMode(shelf == 1 ? ShelfMode::Shop : ShelfMode::Installed);
+    announceCurrentFocus();
 }
 
-float ThemeShopScreen::topTabRailBranchStripHeight() const {
-    return 0.f;
+// From the rail: to its cards, or with none to the shelf it is on.
+void ThemeShopScreen::enterShelf() {
+    m_focusArea = FocusArea::Content;
+    m_contentFocusArea = currentEntryCount() > 0 ? ContentFocusArea::Grid : ContentFocusArea::Header;
+    m_headerButtonIndex = static_cast<int>(activeShelfMode());
+    if (m_navSfxCb) m_navSfxCb();
 }
 
 int ThemeShopScreen::shelfGridCols() const {
@@ -996,54 +1011,25 @@ int ThemeShopScreen::shelfEntriesPerPage() const {
     return shelfGridCols() * shelfVisibleRows();
 }
 
-int ThemeShopScreen::topRailSlotCount() const {
-    // Search, Themes, Theme Shop, Icons, Icon Shop, …
-    return std::max(1, (int)m_tabs.size()) + 2;
-}
-
-// Search first; the shops go after Themes and after Icons; the rest are the tabs in order.
-int ThemeShopScreen::railSlotTab(int slot) const { return slot == 0 ? kSearchTab : slot < 5 ? (slot - 1) / 2 : slot - 3; }
-
-TabbedOverlayScreen::TabGlyph ThemeShopScreen::topRailSlotGlyph(int slot) const {
-    if (slot == 2) return TabGlyph::ThemeShop;
-    if (slot == 4) return TabGlyph::IconShop;
-    const std::size_t tab = static_cast<std::size_t>(railSlotTab(slot));
-    return tab < m_tabs.size() ? m_tabs[tab].glyph : TabGlyph::None;
-}
-
-std::string ThemeShopScreen::topRailSlotTitle(int slot) const {
-    auto& i18n = nxui::I18n::instance();
-    if (slot == 2) return i18n.tr("themeshop.themes.shop_item", "Theme Shop");
-    if (slot == 4) return i18n.tr("themeshop.icons.shop_item", "Icon Shop");
-    const std::size_t tab = static_cast<std::size_t>(railSlotTab(slot));
-    return tab < m_tabs.size() ? m_tabs[tab].name : std::string{};
-}
+// Search first, then the tabs in order.
+int ThemeShopScreen::railSlotTab(int slot) const { return slot == 0 ? kSearchTab : slot - 1; }
 
 std::string ThemeShopScreen::railGroupTitle(int slot) const {
     auto& i18n = nxui::I18n::instance();
-    if (slot == 1) return i18n.tr("palette.style", "Style");
-    if (slot < 5) return {};
     switch (railSlotTab(slot)) {
+        case 0: return i18n.tr("palette.style", "Style");
         case kHomeTab: return "HOME";
         case kEffectsTab: return i18n.tr("settings.bluetooth.general", "General");
         default: return {};
     }
 }
 
-int ThemeShopScreen::topRailFocusIndex() const {
-    return currentRailFocusIndex();
-}
+int ThemeShopScreen::topRailFocusIndex() const { return m_tabIndex == kSearchTab ? 0 : m_tabIndex + 1; }
 
 void ThemeShopScreen::activateTopRailSlot(int slot) {
-    // Always walk shop peers (portrait icons + landscape L/R). Do not fall
-    // through to plain tab indices — that skips Theme Shop / Icon Shop.
     if (slot < 0 || slot >= topRailSlotCount())
         return;
-    focusRailSlot(railSlotTab(slot), slot == 2 || slot == 4);
-}
-
-void ThemeShopScreen::focusRailSlot(int tabIndex, bool shopBranch) {
-    tabIndex = std::clamp(tabIndex, 0, std::max(0, (int)m_tabs.size() - 1));
+    const int tabIndex = railSlotTab(slot);
     const bool tabChanged = (tabIndex != m_tabIndex);
     if (tabChanged) {
         m_tabSwitchDir = (tabIndex > m_tabIndex) ? 1 : -1;
@@ -1062,82 +1048,20 @@ void ThemeShopScreen::focusRailSlot(int tabIndex, bool shopBranch) {
         closeDetail();
     }
     m_focusArea = FocusArea::Tabs;
-    m_shopBranchFocused = shopBranch && (tabIndex == 0 || tabIndex == 1);
-    if (tabIndex == 0 || tabIndex == 1) {
-        setActiveShelfMode(m_shopBranchFocused ? ShelfMode::Shop : ShelfMode::Installed);
-        // setActiveShelfMode no-ops when that shelf was already in mode — still
-        // rebuild when the parent tab itself changed (Themes ↔ Icons).
-        if (tabChanged)
-            rebuildCurrentTab();
-    } else if (tabChanged) {
+    if (tabChanged) {
+        if (usesCustomContentLayout()) setActiveShelfMode(ShelfMode::Installed);
         rebuildCurrentTab();
     }
-}
-
-int ThemeShopScreen::currentRailFocusIndex() const {
-    // Shelf mode counts even when focus is in content so L/R steps from the shop
-    // you are viewing (not back onto the same shop again).
-    const bool onShop = (m_shopBranchFocused
-        || (showsShelfBranch() && activeShelfMode() == ShelfMode::Shop));
-    if (m_tabIndex == kSearchTab)
-        return 0;
-    if (m_tabIndex <= 0)
-        return onShop ? 2 : 1;
-    if (m_tabIndex == 1)
-        return onShop ? 4 : 3;
-    // After the two shop insets, remaining tabs are plain one-to-one.
-    return m_tabIndex + 3;
 }
 
 bool ThemeShopScreen::stepRailFocus(int delta) {
     if (delta == 0 || m_tabs.empty())
         return false;
-    const int next = currentRailFocusIndex() + delta;
+    const int next = topRailFocusIndex() + delta;
     if (next < 0 || next >= topRailSlotCount())
         return false;
     activateTopRailSlot(next);
     return true;
-}
-
-bool ThemeShopScreen::tabBranchConsumesFocus() const {
-    return false;
-}
-
-bool ThemeShopScreen::tabBranchHitTest(float x, float y, int& outTabIndex) const {
-    (void)x;
-    (void)y;
-    (void)outTabIndex;
-    return false;
-}
-
-bool ThemeShopScreen::tabFocusCursorRect(nxui::Rect& outRect) const {
-    (void)outRect;
-    return false;
-}
-
-void ThemeShopScreen::onTabRailParentActivated(int tabIndex) {
-    if (tabIndex != 0 && tabIndex != 1)
-        return;
-    m_shopBranchFocused = false;
-    setActiveShelfMode(ShelfMode::Installed);
-}
-
-bool ThemeShopScreen::onTabRailBranchActivated(int parentTabIndex) {
-    if (parentTabIndex != 0 && parentTabIndex != 1)
-        return false;
-    focusRailSlot(parentTabIndex, true);
-    return true;
-}
-
-void ThemeShopScreen::drawTabBranch(nxui::Renderer& ren,
-                                    int tabIndex,
-                                    const nxui::Rect& branchRect,
-                                    float opacity) {
-    // Shops are peer SettingsTabWidget slots — no nested branch chrome.
-    (void)ren;
-    (void)tabIndex;
-    (void)branchRect;
-    (void)opacity;
 }
 
 int ThemeShopScreen::currentEntryCount() const {
@@ -1434,18 +1358,12 @@ void ThemeShopScreen::updateCustomContent(float dt) {
     // skipping this left m_lastCustomTabIndex stuck on Icons — Sounds→Icons then
     // looked like "no change" and kept Icon Shop content under a focused parent.
     if (m_lastCustomTabIndex != m_tabIndex) {
+        // From another tab, on what is installed; opened again, where it was left.
+        if (m_lastCustomTabIndex >= 0 && usesCustomContentLayout())
+            setActiveShelfMode(ShelfMode::Installed);
         m_lastCustomTabIndex = m_tabIndex;
         m_contentFocusArea = ContentFocusArea::Grid;
         closeDetail();
-        // Theme Shop / Icon Shop stay pinned under Themes/Icons. Default to the
-        // parent Installed shelf when landing via generic tab cycling.
-        if (isThemesTab() || isIconsTab()) {
-            if (!m_shopBranchFocused
-                && activeShelfMode() != ShelfMode::Installed)
-                setActiveShelfMode(ShelfMode::Installed);
-        } else {
-            m_shopBranchFocused = false;
-        }
     }
 
     if (!usesCustomContentLayout())
@@ -1505,8 +1423,7 @@ void ThemeShopScreen::updateCustomContent(float dt) {
     m_headerButtonIndex = std::clamp(m_headerButtonIndex, 0, std::max(0, headerButtonCount - 1));
 
     if (currentEntryCount() <= 0) {
-        if (m_focusArea == FocusArea::Content)
-            m_focusArea = FocusArea::Tabs;
+        m_contentFocusArea = ContentFocusArea::Header; // (the way back from an empty shop)
         currentScrollRowRef() = 0;
         closeDetail();
         return;
@@ -1596,31 +1513,21 @@ void ThemeShopScreen::openIconTintPalette() {
 
 bool ThemeShopScreen::handleCustomPressA() {
     if (m_focusArea == FocusArea::Tabs) {
-        if (currentEntryCount() > 0) {
-            m_focusArea = FocusArea::Content;
-            m_contentFocusArea = ContentFocusArea::Grid;
-            if (m_navSfxCb) m_navSfxCb();
-            return true;
-        }
-
-        {
-            m_focusArea = FocusArea::Content;
-            m_contentFocusArea = ContentFocusArea::Header;
-            m_headerButtonIndex = 0;
-            if (m_navSfxCb) m_navSfxCb();
-            return true;
-        }
+        enterShelf();
+        return true;
     }
 
     if (!m_detailOpen && m_contentFocusArea == ContentFocusArea::Header) {
         const bool hasRefresh = showsCatalogRefresh();
         const bool showClear = !m_searchQuery.empty();
-        int actionIndex = 0;
+        int actionIndex = kShelves;
         const int refreshIndex = hasRefresh ? actionIndex++ : -1;
         const int sortIndex = actionIndex++;
         const int searchIndex = actionIndex++;
         const int clearIndex = showClear ? actionIndex++ : -1;
-        if (m_headerButtonIndex == refreshIndex) {
+        if (m_headerButtonIndex < kShelves) {
+            chooseShelf(m_headerButtonIndex);
+        } else if (m_headerButtonIndex == refreshIndex) {
             refreshCommunityCatalog(true);
         } else if (m_headerButtonIndex == sortIndex) {
             cycleCatalogSortMode();
@@ -1711,20 +1618,10 @@ void ThemeShopScreen::currentAccessibilityParts(std::string& context,
                      + i18n.tr("accessibility.context.of", "of") + " "
                      + std::to_string((int)m_tabs.size());
         }
-        if (tabBranchConsumesFocus()) {
-            const std::string shopName = isIconsTab()
-                ? i18n.tr("themeshop.icons.shop_item", "Icon Shop")
-                : i18n.tr("themeshop.themes.shop_item", "Theme Shop");
-            summary = shopName;
-            if (m_accessibilitySpeakHints)
-                summary += ". " + i18n.tr("accessibility.themeshop.shop_branch",
-                    "A or right to enter. Up and down to change tab. B to close.");
-        } else {
-            summary = i18n.tr("accessibility.settings.tab_prefix", "Tab") + " " + tabName;
-            if (m_accessibilitySpeakHints)
-                summary += ". " + i18n.tr("accessibility.settings.tab_actions",
-                    "A or right to enter. Up and down to change tab. B to close.");
-        }
+        summary = i18n.tr("accessibility.settings.tab_prefix", "Tab") + " " + tabName;
+        if (m_accessibilitySpeakHints)
+            summary += ". " + i18n.tr("accessibility.settings.tab_actions",
+                "A or right to enter. Up and down to change tab. B to close.");
         return;
     }
 
@@ -1765,12 +1662,20 @@ void ThemeShopScreen::currentAccessibilityParts(std::string& context,
         return;
     }
 
+    if (m_contentFocusArea == ContentFocusArea::Header && m_headerButtonIndex < kShelves) {
+        summary = shelfName(m_headerButtonIndex);
+        if (m_accessibilitySpeakPosition)
+            position = std::to_string(m_headerButtonIndex + 1) + " " + i18n.tr("accessibility.context.of", "of") + " "
+                     + std::to_string(kShelves);
+        return;
+    }
+
     if (m_contentFocusArea == ContentFocusArea::Header) {
-        summary = isCommunityTab()
+        summary = showsCatalogRefresh()
             ? i18n.tr("themeshop.accessibility.search_refresh", "Search and refresh")
             : i18n.tr("themeshop.accessibility.search_bar", "Search bar");
         if (m_accessibilitySpeakHints) {
-            summary += ". " + (isCommunityTab()
+            summary += ". " + (showsCatalogRefresh()
                 ? i18n.tr("themeshop.accessibility.header_actions", "Left and right to choose. A to confirm. Down to the grid.")
                 : i18n.tr("themeshop.accessibility.search_actions", "A to search. Down to the grid."));
         }
@@ -1903,7 +1808,6 @@ bool ThemeShopScreen::handleCustomNavUp() {
 
     if (m_contentFocusArea == ContentFocusArea::Header) {
         m_focusArea = FocusArea::Tabs;
-        m_shopBranchFocused = showsShelfBranch() && activeShelfMode() == ShelfMode::Shop;
         if (m_navSfxCb) m_navSfxCb();
         return true;
     }
@@ -1916,9 +1820,16 @@ bool ThemeShopScreen::handleCustomNavUp() {
         return true;
 
     if (stepShelf(0, -1).styles) {
+        // To what is right over it.
+        const GridLayout layout = makeGridLayout(contentRect(), showsCatalogRefresh(), !m_searchQuery.empty(),
+                                                 shelfGridCols(), shelfVisibleRows(), useTopTabRail());
+        const float x = gridCardRect(layout, std::max(0, currentSelectedIndex()) % shelfGridCols()).center().x;
+        const auto buttons = headerButtonRects(layout, showsCatalogRefresh(), !m_searchQuery.empty());
+        const auto over = std::min_element(buttons.begin(), buttons.end(), [x](const nxui::Rect& a, const nxui::Rect& b) {
+            return std::abs(a.center().x - x) < std::abs(b.center().x - x);
+        });
         m_contentFocusArea = ContentFocusArea::Header;
-        const int headerButtonCount = headerActionCount(showsCatalogRefresh(), !m_searchQuery.empty());
-        m_headerButtonIndex = std::clamp(std::max(0, currentSelectedIndex()) % shelfGridCols(), 0, headerButtonCount - 1);
+        m_headerButtonIndex = static_cast<int>(over - buttons.begin());
         if (m_navSfxCb) m_navSfxCb();
     }
     return true;
@@ -1930,11 +1841,7 @@ bool ThemeShopScreen::handleCustomNavDown() {
         if (useTopTabRail()) {
             if (!usesCustomContentLayout())
                 return false; // Sounds / Interface / Lock use the normal list path.
-            m_focusArea = FocusArea::Content;
-            m_contentFocusArea = (currentEntryCount() > 0)
-                ? ContentFocusArea::Grid : ContentFocusArea::Header;
-            m_headerButtonIndex = 0;
-            if (m_navSfxCb) m_navSfxCb();
+            enterShelf();
             return true;
         }
         if (!stepRailFocus(+1))
@@ -2065,7 +1972,6 @@ bool ThemeShopScreen::handleCustomNavLeft() {
             --m_headerButtonIndex;
         } else if (!useTopTabRail()) {
             m_focusArea = FocusArea::Tabs;
-            m_shopBranchFocused = showsShelfBranch() && activeShelfMode() == ShelfMode::Shop;
         }
         if (m_navSfxCb) m_navSfxCb();
         return true;
@@ -2081,7 +1987,6 @@ bool ThemeShopScreen::handleCustomNavLeft() {
     const int selected = std::max(0, currentSelectedIndex());
     if (stepShelf(-1, 0).index == selected && !useTopTabRail()) { // before the first one
         m_focusArea = FocusArea::Tabs;
-        m_shopBranchFocused = showsShelfBranch() && activeShelfMode() == ShelfMode::Shop;
         if (m_navSfxCb) m_navSfxCb();
     }
     return true;
@@ -2143,16 +2048,7 @@ bool ThemeShopScreen::handleCustomNavRight() {
             return true;
         }
         // Landscape side rail: Right enters the page.
-        if (currentEntryCount() > 0) {
-            m_focusArea = FocusArea::Content;
-            m_contentFocusArea = ContentFocusArea::Grid;
-            if (m_navSfxCb) m_navSfxCb();
-            return true;
-        }
-        m_focusArea = FocusArea::Content;
-        m_contentFocusArea = ContentFocusArea::Header;
-        m_headerButtonIndex = 0;
-        if (m_navSfxCb) m_navSfxCb();
+        enterShelf();
         return true;
     }
 
@@ -2209,6 +2105,12 @@ bool ThemeShopScreen::handleCustomTouch(nxui::Input& input, const nxui::Rect&, c
     };
     auto searchHit = [&](float x, float y) {
         return headerLayout().searchButton.contains(x, y);
+    };
+    auto shelfHit = [&](float x, float y) {
+        const auto layout = headerLayout();
+        for (int i = 0; i < kShelves; ++i)
+            if (layout.shelves[i].contains(x, y)) return i;
+        return -1;
     };
     auto sortHit = [&](float x, float y) {
         return headerLayout().sortButton.contains(x, y);
@@ -2343,6 +2245,12 @@ bool ThemeShopScreen::handleCustomTouch(nxui::Input& input, const nxui::Rect&, c
             return true;
         }
 
+        if (const int shelf = shelfHit(x, y); shelf >= 0) {
+            m_themeTouchTarget = ThemeTouchTarget::Shelf;
+            m_themeTouchIndex = shelf;
+            return true;
+        }
+
         if (searchHit(x, y)) {
             m_themeTouchTarget = ThemeTouchTarget::Search;
             return true;
@@ -2413,6 +2321,12 @@ bool ThemeShopScreen::handleCustomTouch(nxui::Input& input, const nxui::Rect&, c
         }
 
         switch (target) {
+            case ThemeTouchTarget::Shelf:
+                if (shelfHit(x, y) == hitIndex) {
+                    chooseShelf(hitIndex);
+                    if (m_navSfxCb) m_navSfxCb();
+                }
+                return true;
             case ThemeTouchTarget::Search:
                 if (searchHit(x, y)) {
                     promptSearchQuery();
@@ -2592,6 +2506,7 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
     }
 
     layout.header.y += slideOffset;
+    for (auto& shelf : layout.shelves) shelf.y += slideOffset;
     layout.refreshButton.y += slideOffset;
     layout.sortButton.y += slideOffset;
     layout.searchButton.y += slideOffset;
@@ -2599,58 +2514,35 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
     layout.pageDots.y += slideOffset;
     layout.grid.y += slideOffset;
 
-    std::string title;
-    std::string subtitle;
-    if (isIconsTab()) {
-        title = isIconsShopMode()
-            ? i18n.tr("themeshop.icons.title_shop", "Icon Shop")
-            : i18n.tr("themeshop.icons.title_installed", "Installed Icons");
-        subtitle = isIconsShopMode()
-            ? i18n.tr("themeshop.icons.subtitle_shop", "Download icon packs from the catalog.")
-            : i18n.tr("themeshop.icons.subtitle_installed", "Icon packs on this console.");
-    } else if (isCommunityTab()) {
-        title = i18n.tr("themeshop.themes.title_shop", "Theme Shop");
-        subtitle = i18n.tr("themeshop.themes.subtitle_shop", "Download themes from the catalog.");
-    } else {
-        title = i18n.tr("themeshop.themes.title_installed", "Installed Themes");
-        subtitle = i18n.tr("themeshop.themes.subtitle_installed", "Themes on this console.");
-    }
+    for (int i = 0; i < kShelves; ++i)
+        drawGroupChip(ren, layout.shelves[i], shelfName(i), i == static_cast<int>(activeShelfMode()), contentOpacity,
+                      i == 1 ? TabGlyph::ThemeShop : m_tabs[static_cast<std::size_t>(m_tabIndex)].glyph);
 
-    // Secondary line: total count (no page fraction). Loading / empty keep copy.
-    const bool catalogLoading = (isCommunityTab() || isIconsShopMode())
+    // How many, where there is room for it.
+    const bool catalogLoading = showsCatalogRefresh()
         && count == 0
         && m_searchQuery.empty()
         && !m_communityTransferState.hasFailed()
         && (m_communityTransferState.isRunning() || m_communityRevision == 0);
+    std::string total;
     if (count > 0) {
-        if (isIconsTab()) {
-            subtitle = (count == 1)
-                ? i18n.tr("themeshop.count.icon_pack_one", "1 icon pack")
-                : (std::to_string(count) + " "
-                   + i18n.tr("themeshop.count.icon_packs", "icon packs"));
-        } else {
-            subtitle = (count == 1)
-                ? i18n.tr("themeshop.count.theme_one", "1 theme")
-                : (std::to_string(count) + " "
-                   + i18n.tr("themeshop.count.themes", "themes"));
-        }
+        total = isIconsTab()
+            ? (count == 1 ? i18n.tr("themeshop.count.icon_pack_one", "1 icon pack")
+                          : std::to_string(count) + " " + i18n.tr("themeshop.count.icon_packs", "icon packs"))
+            : (count == 1 ? i18n.tr("themeshop.count.theme_one", "1 theme")
+                          : std::to_string(count) + " " + i18n.tr("themeshop.count.themes", "themes"));
     } else if (catalogLoading) {
-        subtitle = i18n.tr("themeshop.community.counter_loading", "Loading");
+        total = i18n.tr("themeshop.community.counter_loading", "Loading");
     }
-
-    // Keep the title from colliding with header actions.
-    float titleMaxWidth = layout.sortButton.x - layout.header.x - 16.f;
-    if (showsCatalogRefresh() && layout.refreshButton.width > 0.f)
-        titleMaxWidth = layout.refreshButton.x - layout.header.x - 16.f;
-    title = ellipsize(m_font, title, std::max(80.f, titleMaxWidth), 1.16f);
-
-    ren.drawText(title, {layout.header.x, layout.header.y + 0.f}, m_font,
-                 m_theme->textPrimary.withAlpha(contentOpacity), 1.16f);
-    ren.drawText(subtitle, {layout.header.x, layout.header.y + 34.f}, m_smallFont,
-                 m_theme->textSecondary.withAlpha(0.78f * contentOpacity), 0.72f);
+    const nxui::Vec2 totalSize = measureTextCached(m_smallFont, total) * 0.72f;
+    const float totalX = layout.shelves[kShelves - 1].right() + 16.f;
+    const float buttonsX = showsCatalogRefresh() ? layout.refreshButton.x : layout.sortButton.x;
+    if (totalX + totalSize.x + 16.f <= buttonsX)
+        ren.drawText(total, {totalX, layout.sortButton.center().y - totalSize.y * 0.5f}, m_smallFont,
+                     m_theme->textSecondary.withAlpha(0.78f * contentOpacity), 0.72f);
 
     const bool hasRefresh = showsCatalogRefresh();
-    int actionIndex = 0;
+    int actionIndex = kShelves;
     const int refreshHeaderIndex = hasRefresh ? actionIndex++ : -1;
     const int sortHeaderIndex = actionIndex++;
     const int searchHeaderIndex = actionIndex++;
@@ -2830,18 +2722,28 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
     // Catalog success used to print "N themes available." under the title; the
     // count subtitle owns that slot now (Refresh chrome covers in-flight state).
 
+    // Over the cards, their catalogue while it loads, or what is said when there are none.
+    if (!m_detailOpen && m_detailSheetAnim.value() <= 0.01f
+        && m_focusArea == FocusArea::Content && m_contentFocusArea == ContentFocusArea::Header) {
+        const auto buttons = headerButtonRects(layout, hasRefresh, showClear);
+        const int at = std::clamp(m_headerButtonIndex, 0, static_cast<int>(buttons.size()) - 1);
+        m_focusCursor.moveTo(buttons[static_cast<std::size_t>(at)].expanded(2.f), at < kShelves ? 25.f : 20.f, 0.08f);
+    }
+
     // Same catalog cube for Theme Shop Community and Icon Shop — including the
     // brief window before the first fetch has started (revision still 0).
-    if ((isCommunityTab() || isIconsShopMode())
-        && count == 0
+    const bool catalog = isCommunityTab() || isIconsShopMode();
+    if (count == 0
         && m_searchQuery.empty()
-        && !m_communityTransferState.hasFailed()
-        && (m_communityTransferState.isRunning() || m_communityRevision == 0)) {
+        && (catalog ? !m_communityTransferState.hasFailed()
+                          && (m_communityTransferState.isRunning() || m_communityRevision == 0)
+                    : m_shelvesComing)) {
         // High + roomy gap — breathe peaks ~1.2× and must clear the label.
         nxui::Vec2 center = {layout.grid.x + layout.grid.width * 0.5f,
                              layout.grid.y + layout.grid.height * 0.30f};
         switchu::ui::drawLoadingCube(ren, center, 112.f, m_uiTime, m_theme->cursorNormal, contentOpacity);
-        std::string loadingLabel = isIconsShopMode()
+        std::string loadingLabel = !catalog ? i18n.tr("common.loading", "Loading...")
+            : isIconsShopMode()
             ? i18n.tr("themeshop.icons.loading", "Loading icon catalog...")
             : i18n.tr("themeshop.community.loading", "Loading theme catalog...");
         nxui::Vec2 size = measureTextCached(m_font, loadingLabel);
@@ -2878,6 +2780,7 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
                 ? i18n.tr("themeshop.community.catalog_failed", "The catalog could not be fetched. Use Refresh to try again.")
                 : (isIconsShopMode()
                     ? i18n.tr("themeshop.icons.empty_shop_hint", "Refresh the catalog, or switch to Installed for packs on this console.")
+                    : isCommunityTab() ? std::string()
                     : (isIconsTab()
                         ? i18n.tr("themeshop.icons.empty_hint", "Switch to Shop to download packs, or install a theme that includes icons.")
                         : i18n.tr("themeshop.themes.empty_installed_hint", "Switch to Shop to browse and download themes."))));
@@ -2894,13 +2797,6 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
                      m_smallFont,
                      m_theme->textSecondary.withAlpha(0.90f * contentOpacity),
                      0.76f);
-        if (!m_detailOpen && m_focusArea == FocusArea::Content && m_contentFocusArea == ContentFocusArea::Header) {
-            auto headerButtons = headerButtonRects(layout, showsCatalogRefresh(), showClear);
-            if (!headerButtons.empty()) {
-                int headerIndex = std::clamp(m_headerButtonIndex, 0, (int)headerButtons.size() - 1);
-                m_focusCursor.moveTo(headerButtons[(size_t)headerIndex].expanded(2.f), 20.f, 0.08f);
-            }
-        }
         return;
     }
 
@@ -3228,15 +3124,6 @@ void ThemeShopScreen::drawCustomContent(nxui::Renderer& ren, const nxui::Rect&, 
             m_focusCursor.moveTo(card.expanded(2.f), 22.f, dur);
             if (m_snapGridFocus)
                 m_snapGridFocus = false;
-        }
-    }
-
-    if (gridFocusLive
-        && m_focusArea == FocusArea::Content && m_contentFocusArea == ContentFocusArea::Header) {
-        auto headerButtons = headerButtonRects(layout, showsCatalogRefresh(), showClear);
-        if (!headerButtons.empty()) {
-            int headerIndex = std::clamp(m_headerButtonIndex, 0, (int)headerButtons.size() - 1);
-            m_focusCursor.moveTo(headerButtons[(size_t)headerIndex].expanded(2.f), 20.f, 0.08f);
         }
     }
 

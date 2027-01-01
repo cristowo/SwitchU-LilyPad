@@ -9,6 +9,7 @@ ThemeShopScreen::Tab themeshop::tabs::IconsTab::build(ThemeShopScreen& screen) {
     Tab t;
     t.name = i18n.tr("themeshop.tabs.icons", "Icons");
     t.glyph = ThemeShopScreen::TabGlyph::ThemeIcons;
+    t.alsoHas = i18n.tr("themeshop.icons.shop_item", "Icon Shop");
     // Installed | Shop shelves share the catalog fetch with Themes Shop.
     t.onUpdate = [&screen](Tab&, TabbedOverlayScreen&) {
         if (screen.m_threadPool

@@ -13,6 +13,13 @@ int main() {
                 for (int other : {1, 2, 4}) // and nothing of the others
                     if (other != source) assert(lockMusicOf(after, other) == lockMusicOf(before, other));
             }
+            // The screen off brings the lock screen with it, and leaves it as it was.
+            const auto on = withScreenOffMusic(before, source, true), off = withScreenOffMusic(on, source, false);
+            assert((on.screenOff & source) && lockMusicOf(on, source) != LockMusic::Off);
+            assert(!(off.screenOff & source) && lockMusicOf(off, source) == lockMusicOf(on, source));
+            if (const auto was = lockMusicOf(before, source); was != LockMusic::Off) assert(lockMusicOf(on, source) == was);
+            for (int other : {1, 2, 4})
+                if (other != source) assert(lockMusicOf(off, other) == lockMusicOf(before, other));
         }
     assert(lockMusicOf({0, 0, 0, 2}, 2) == LockMusic::Bars); // with the screen off, it plays there too
     assert(lockMusicOf({0, 2, 0, 0}, 2) == LockMusic::Off);  // a cover alone plays nothing

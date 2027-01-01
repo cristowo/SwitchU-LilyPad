@@ -24,14 +24,17 @@ namespace haze {
         std::construct_at(std::addressof(m_name_tree));
         std::construct_at(std::addressof(m_object_id_tree));
 
-        m_next_object_id = 1;
+        /* SwitchU LilyPad: the ids never start over. A computer keeps the ones it */
+        /* was given, and one that now meant another file would let it delete the */
+        /* wrong one. They count on across sessions, from a random start. */
+        if (m_next_object_id == 0) {
+            m_next_object_id = 0x100 + (static_cast<u32>(randomGet64()) & 0x3fffffff);
+        }
     }
 
     void PtpObjectDatabase::Finalize() {
         std::destroy_at(std::addressof(m_object_id_tree));
         std::destroy_at(std::addressof(m_name_tree));
-
-        m_next_object_id = 0;
 
         m_object_heap->Finalize();
         m_object_heap = nullptr;

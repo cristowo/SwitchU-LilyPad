@@ -22,7 +22,7 @@ namespace haze {
         /* sLaunch: haze runs inside the menu here, not as its own program, so */
         /* it cannot claim everything but 30MiB. The heap only holds the object */
         /* database (one entry per file or folder the computer has listed). */
-        static constexpr size_t HeapBlockSize = 4_MB;
+        static constexpr size_t HeapBlockSize = 2_MB;
 
     }
 

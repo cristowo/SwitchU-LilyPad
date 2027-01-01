@@ -19,6 +19,7 @@ class SleepTab;
 class LockTab;
 class HomeRows;
 class StorageTab;
+struct StorageScan;
 }
 
 class SettingsScreen : public TabbedOverlayScreen {
@@ -68,6 +69,10 @@ public:
     void onMusicResumePositionChange(BoolCb cb) { m_musicResumePositionCb = std::move(cb); }
     // 1 Spotify, 2 YouTube: stop its service and start it again.
     void onRestartMusicService(IntCb cb) { m_restartMusicServiceCb = std::move(cb); }
+    // How a service is, in words; signIn: what it lacks is the account.
+    struct MusicService { std::string text; bool signIn = false; };
+    void onMusicService(std::function<MusicService(int source)> cb) { m_musicServiceCb = std::move(cb); }
+    MusicService musicService(int source) const { return m_musicServiceCb ? m_musicServiceCb(source) : MusicService{}; }
     void onSpotifySignIn(VoidCb cb) { m_spotifySignInCb = std::move(cb); }
     void onLockStyleChange(IntCb cb) { m_lockStyleCb = std::move(cb); }
     void onLockModelChange(IntCb cb) { m_lockModelCb = std::move(cb); }
@@ -101,10 +106,11 @@ public:
     void onControllerPairing(VoidCb cb) { m_controllerPairingCb = std::move(cb); }
     void onControllerRemapping(VoidCb cb) { m_controllerRemappingCb = std::move(cb); }
     void onControllerTest(VoidCb cb) { m_controllerTestCb = std::move(cb); }
-    using SoftwareDeleteCb = std::function<void(uint64_t, const std::string&)>;
+    using SoftwareDeleteCb = std::function<void(const std::vector<std::pair<std::uint64_t, std::string>>&)>;
+    // A game's small cover, and which one is open (0: none).
+    void onGamePicture(std::function<void(nxui::Renderer&, std::uint64_t, const nxui::Rect&, float)> cb) { m_gamePictureCb = std::move(cb); }
+    void onOpenTitle(std::function<std::uint64_t()> cb) { m_openTitleCb = std::move(cb); }
     void onSoftwareDelete(SoftwareDeleteCb cb) { m_softwareDeleteCb = std::move(cb); }
-    void onSleepRequest(VoidCb cb)      { m_sleepCb = std::move(cb); }
-    void onShutdownRequest(VoidCb cb)   { m_shutdownCb = std::move(cb); }
     void onRebootRequest(VoidCb cb)     { m_rebootCb = std::move(cb); }
     // Copies the settings (ConfigBackup.hpp); false when the card refused.
     void onBackup(std::function<bool()> cb) { m_backupCb = std::move(cb); }
@@ -211,6 +217,7 @@ private:
     FloatCb m_sfxVolumeCb;
     BoolCb m_musicResumePositionCb;
     IntCb m_restartMusicServiceCb;
+    std::function<MusicService(int)> m_musicServiceCb;
     VoidCb m_spotifySignInCb;
     IntCb m_lockStyleCb;
     IntCb m_lockModelCb;
@@ -236,8 +243,9 @@ private:
     VoidCb m_controllerRemappingCb;
     VoidCb m_controllerTestCb;
     SoftwareDeleteCb m_softwareDeleteCb;
-    VoidCb m_sleepCb;
-    VoidCb m_shutdownCb;
+    std::function<void(nxui::Renderer&, std::uint64_t, const nxui::Rect&, float)> m_gamePictureCb;
+    std::function<std::uint64_t()> m_openTitleCb;
+    std::shared_ptr<settings::tabs::StorageScan> m_storage;
     VoidCb m_rebootCb;
     std::function<bool()> m_backupCb;
 

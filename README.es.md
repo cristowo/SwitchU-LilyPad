@@ -32,11 +32,12 @@ su juego en el lomo.
 
 | Una fila | La estantería | Mantén **L** y cámbialo |
 | --- | --- | --- |
-| ![La vista de una fila con los juegos en cajas y cartuchos](screenshots/row.jpg) | ![Los juegos de pie en baldas](screenshots/shelf.jpg) | ![La ventana para elegir la forma y el color de un juego](screenshots/look.jpg) |
+| ![La vista de una fila, con cartuchos de varios colores sobre el fondo de un juego](screenshots/row.jpg) | ![Los juegos de pie en baldas](screenshots/shelf.jpg) | ![La ventana para elegir la forma y el color de un juego](screenshots/look.jpg) |
 | Con las carátulas laterales giradas. | Todos de pie, con widgets y pines entre medias. | Forma, color y carátula, para uno o para todos. |
 
 **La fila, a tu manera.** El juego elegido a la izquierda, al centro, a la derecha, más arriba o más abajo; su logo, grande o pequeño, cerca
-o lejos; y detrás, el fondo de cada juego. En *Personalizar* → *Vista de una fila*, con un dibujo que cambia mientras eliges:
+o lejos; y detrás, el fondo de cada juego. En *Personalizar* → *Vista de una fila*, con un dibujo que cambia mientras eliges
+(los fondos, en *Fondos y carátulas*: en todas las vistas, o solo en las que quieras):
 
 <p align="center"><img src="screenshots/row-places.jpg" width="100%" alt="Cuatro sitios para el juego elegido en la vista de una fila, con su logo y su fondo"/></p>
 
@@ -50,7 +51,9 @@ uses en *Personalizar* → *Menú principal* → *Vistas en uso*.
 
 ## ▶️ Al iniciar un juego
 
-Cada juego sale de HOME a su manera. Elige una animación para los cartuchos, otra para las cajas y otra para los discos, o déjalo al azar:
+Cada juego sale de HOME a su manera. Marca una o varias animaciones para los cartuchos, las cajas y los discos: si son varias, se turnan.
+Los que se ven como icono o carátula plana también tienen las suyas: el zoom, abrirse hasta ser su fondo, apartar a los demás o dar una voltereta.
+Todos pueden abrirse también hacia el fondo del juego. Si HOME ya lo muestra, puedes elegir además qué hace entonces su logo.
 
 | Cartuchos | Cajas | Discos |
 | --- | --- | --- |
@@ -59,12 +62,19 @@ Cada juego sale de HOME a su manera. Elige una animación para los cartuchos, ot
 | ![Un cartucho gira y hace clic](screenshots/start-cart-click.webp) | ![Una caja se abre y la pantalla entra en ella](screenshots/start-box-enter.webp) | ![La pantalla pasa por el agujero de un disco](screenshots/start-disc-hole.webp) |
 | Gira y clic | Entrar en la caja | Por el agujero |
 
-Hay algunas más. Se eligen en *Personalizar* → *Menú principal* → *Al iniciar un juego*, y si una caja lleva dentro un cartucho o un
-disco, en las opciones de cada juego (**X**) → *Carátulas*. El botón de al lado lo pone igual en todos los juegos, o solo en los de un grupo.
+Y estas son para todos, en su caja o como icono:
+
+| Hacia su fondo | Los demás se apartan | Con su fondo ya en HOME |
+| --- | --- | --- |
+| ![Un juego se abre hasta ser su fondo, con su logo](screenshots/start-scene.webp) | ![Los demás juegos se van y queda solo el elegido](screenshots/start-apart.webp) | ![El logo de HOME va al centro mientras los juegos se van](screenshots/start-logo.webp) |
+| Su fondo llena la pantalla | Queda solo el elegido | Su logo va al centro |
+
+Hay algunas más. Se eligen en *Personalizar* → *Al iniciar un juego*, que reproduce cada una al pasar por ella. Si una caja lleva dentro un cartucho o un
+disco se elige en las opciones de cada juego (**X**) → *Carátulas*. El botón de al lado lo pone igual en todos los juegos, o solo en los de un grupo.
 
 | Las animaciones | Lo que lleva la caja |
 | --- | --- |
-| ![Elegir la animación de cartuchos, cajas y discos, y el cierre de la pantalla](screenshots/start-options.jpg) | ![Las carátulas de un juego: un cartucho o un disco dentro de su caja, su fondo y su logo](screenshots/start-inside.jpg) |
+| ![Elegir las animaciones de los cartuchos, con uno de tus juegos haciéndolas arriba](screenshots/start-options.jpg) | ![Las carátulas de un juego: un cartucho o un disco dentro de su caja, su fondo y su logo](screenshots/start-inside.jpg) |
 
 ## 🗂️ Grupos y carpetas
 
@@ -97,7 +107,12 @@ PNG, marcos de foto y tus playlists como vinilos.
 | Artwork | Personalizar | Todo sobre un juego, con **X** |
 | --- | --- | --- |
 | ![Elegir la carátula de un juego viéndola en su caja](screenshots/artwork.jpg) | ![Personalizar, por secciones y con vista previa](screenshots/customize.jpg) | ![Las opciones de un juego](screenshots/game-options.jpg) |
-| Las imágenes de SteamGridDB, puestas en su caja antes de elegir. O todos los juegos de una vez. | Por secciones, con un dibujo de lo que hace cada ajuste. | Mover, renombrar, ocultar o poner en el panel. Con **+**, el menú de HOME. |
+| Las imágenes de SteamGridDB, puestas en su caja antes de elegir. | Por secciones, con un dibujo de lo que hace cada ajuste. | Mover, renombrar, ocultar o poner en el panel. Con **+**, el menú de HOME. |
+
+| Todas las imágenes de una vez | Los fondos, donde quieras | El espacio, de un vistazo |
+| --- | --- | --- |
+| ![Elegir qué descargar de SteamGridDB, con lo que falta de cada cosa](screenshots/artwork-download.jpg) | ![Elegir en qué vistas se ven los fondos](screenshots/backgrounds.jpg) | ![Lo que ocupa el espacio de la tarjeta y de la consola](screenshots/storage.jpg) |
+| Marca lo que quieres: cuenta lo que falta y baja solo eso. No se borra nada de lo que tienes. | En la cuadrícula, la fila, la estantería o las carpetas. | Lo que pesan tus juegos y cada carpeta de `switch`, y varios juegos borrados a la vez. |
 
 | Estilos guardados | El fondo, encuadrado | Tu propio tema |
 | --- | --- | --- |
@@ -109,7 +124,9 @@ PNG, marcos de foto y tus playlists como vinilos.
 - **Un buscador** en Ajustes y en Personalizar: pulsa **X**, escribe "luz" o "caratula" y ve directo a la opción, con o sin tildes.
 - **Los botones de tu mando**: con uno de PlayStation o de Xbox, el menú dibuja y nombra los suyos, como en algunas de estas capturas. O elígelos en *Ajustes → Mandos*.
 - **Copia de seguridad** de tus ajustes, orden, grupos, carpetas, widgets y playlists, en **Ajustes → Sistema**.
-- **Ahorro de batería** a un toque: quita cristal, reflejos y movimiento, y dibuja menos mientras no haces nada.
+- **Ahorro de batería** a un toque: quita cristal, reflejos y movimiento, y dibuja menos mientras no haces nada. Está en los ajustes rápidos y en [*Energía*](screenshots/power.jpg).
+- **La SD en tu PC, por USB**: activa *Conexión USB* en los ajustes rápidos y conecta el cable. La consola aparece como un dispositivo, sin sacar
+  la tarjeta.
 - **HOME en vertical** para Flip Grip: [así se ve](screenshots/portrait.jpg).
 - **En 13 idiomas**, completos.
 
@@ -129,7 +146,7 @@ Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho.
 
 | En el bloqueo | Ajustes rápidos | Música a tu manera |
 | --- | --- | --- |
-| ![El tocadiscos en la pantalla de bloqueo](screenshots/lock-album.jpg) | ![Ajustes rápidos con la música, el brillo y la energía](screenshots/quick-settings.jpg) | ![Ajustes de música: icono en HOME, pantalla apagada y sin suspensión](screenshots/music-options.jpg) |
+| ![El tocadiscos en la pantalla de bloqueo](screenshots/lock-album.jpg) | ![Ajustes rápidos con la música, el brillo, la conexión USB y la energía](screenshots/quick-settings.jpg) | ![Ajustes de música: qué se ve o suena en HOME, en el bloqueo y con la pantalla apagada](screenshots/music-options.jpg) |
 
 - **YouTube Music sin cuenta**: guarda playlists públicas o pega tus enlaces en `config/SwitchU/ytmusic/links.txt`.
 - **«Confirma que no eres un bot»**: a veces YouTube responde esto y rechaza una canción. Depende de ellos y suele pasarse al cabo de un rato;
@@ -181,6 +198,8 @@ Medido en la consola, antes y después de los primeros cambios de este fork:
 | Iconos de la barra lateral | 90–470 ms | 5–7 ms |
 
 En la 2.1.0, las ventanas de ajustes tardan 6–8 ms en dibujarse, en vez de 17–20 ms.
+
+¿Haces homebrew? [Cómo se hizo, y lo que no funcionó](docs/RENDIMIENTO.md).
 
 ## 💿 Instalar
 
@@ -250,6 +269,8 @@ xmake install -o sd_out
 GitHub Actions compila cada cambio de `master`. Una etiqueta como `v2.1.0` publica la versión: antes hay que poner el mismo
 número en `xmake.lua` y las novedades en `.github/release-notes.md`.
 
+Dónde está cada cosa, las pruebas y los registros: [para quien quiera ayudar](docs/DESARROLLO.md).
+
 </details>
 
 Todo lo que ya traía SwitchU (tienda de temas, accesibilidad, mandos, control parental, Frame Tap) está en el
@@ -275,6 +296,7 @@ Borra de la SD:
 | --- | --- |
 | `atmosphere/contents/0100000000001000/exefs.nsp` (o `exefs.nsp.disabled`) | Lo que sustituye al HOME. Solo el archivo: NXThemes guarda sus temas en la misma carpeta. |
 | `atmosphere/contents/420000000059544D` | El servicio de YouTube Music. |
+| `atmosphere/contents/01000000000008FE` | La conexión USB. |
 | `switch/SwitchU` y `switch/SwitchU-Manager` | El menú y su Manager. Guarda antes tu música y tus packs de iconos si pusiste alguno ahí. |
 | `config/SwitchU` | Tus ajustes, orden, carpetas, carátulas y temas. Consérvala si piensas volver. |
 
@@ -298,6 +320,7 @@ sesión de Spotify.
 | Proyecto | Autor | Qué viene de ahí |
 | --- | --- | --- |
 | [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) y colaboradores, entre ellos [bshurikan](https://github.com/bshurikan) | El menú en sí (GPL-3.0). Inspirado en [uLaunch](https://github.com/Xortroll/uLaunch), de Xortroll. |
+| [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) | Atmosphère-NX | haze, la conexión USB (GPLv2, un programa aparte). |
 | [HomeNX](https://github.com/ad3333m/homenx) | [ad3333m](https://github.com/ad3333m) | Pantalla de bloqueo (de PowerCmptr) y su contraseña, zoom al salir de un juego, nombres personalizados, temperatura. |
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Diseño del reproductor, botones de energía con Hekate, fundido a los menús del sistema, certificados HTTPS. |
 | [Switube](https://github.com/dl3g0/Switube) | [dl3g0](https://github.com/dl3g0) | El módulo de YouTube Music (GPL-3.0), en la versión adaptada por HomeNX y CardsNX. |

@@ -9,11 +9,6 @@ public:
     static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
 };
 
-class CommunityTab {
-public:
-    static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
-};
-
 class IconsTab {
 public:
     static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
@@ -38,6 +33,12 @@ public:
 };
 
 class FoldersTab {
+public:
+    static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
+};
+
+// How a game leaves HOME as it starts, seen in small.
+class LaunchTab {
 public:
     static ThemeShopScreen::Tab build(ThemeShopScreen& screen);
 };

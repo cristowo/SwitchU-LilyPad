@@ -31,7 +31,9 @@ inline std::string ago(std::int64_t when) {
         std::snprintf(buf, sizeof(buf), i18n.tr("social.min_ago", "%d min ago").c_str(), (int)(s / 60));
     else if (s < 2 * 86400) // the text for days is a plural
         std::snprintf(buf, sizeof(buf), i18n.tr("social.hours_ago", "%d h ago").c_str(), (int)(s / 3600));
-    else
+    else if (s < 60 * 86400) // (and so is that for months)
         std::snprintf(buf, sizeof(buf), i18n.tr("social.days_ago", "%d days ago").c_str(), (int)(s / 86400));
+    else
+        std::snprintf(buf, sizeof(buf), i18n.tr("social.months_ago", "%d months ago").c_str(), (int)(s / (86400 * 30)));
     return buf;
 }

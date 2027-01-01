@@ -3,10 +3,13 @@
 #include "core/DebugLog.hpp"
 #include "core/CoverColor.hpp"
 #include "core/ThumbnailIndex.hpp"
+#include "Bc7.hpp"
 #include "steamgriddb/ArtworkCache.hpp"
 #include "steamgriddb/SteamGridDbManager.hpp"
+#include <switchu/control_cache.hpp>
 #include <nxui/third_party/stb/stb_image.h>
 #include <algorithm>
+#include <utility>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -56,9 +59,420 @@ IconStreamer::DecodedIcon decodeCustomIconFromCache(std::uint64_t titleId) {
 }
 
 constexpr int kWideCardW = 460;
-constexpr int kWideCardH = 215;
+constexpr int kWideCardH = 216; // (a multiple of 4, for Bc7.hpp)
+
+// What decodeTitle() would make that art from: which pictures, and their size,
+// as ArtworkCache.cpp tells them apart (dates are not to be trusted here).
+// 0: there is nothing to tell.
+std::uint64_t coverStamp(std::uint64_t titleId, RowShape art) {
+    using Kind = SteamGridDbManager::ArtworkKind;
+    std::uint64_t stamp = 0;
+    const auto add = [&stamp](std::uint64_t which, const std::string& path) {
+        std::error_code ec;
+        const auto size = std::filesystem::file_size(path, ec);
+        if (ec || size == 0) return false;
+        stamp = (stamp ^ (static_cast<std::uint64_t>(size) * 16u + which)) * 1099511628211ull;
+        return true;
+    };
+    if (art == RowShape::Wide) {
+        if (SteamGridDbManager::wideFace(titleId) == Kind::GridWide && add(1, SteamGridDbManager::gridWidePath(titleId)))
+            return stamp;
+        if (add(2, SteamGridDbManager::heroPath(titleId))) {
+            add(3, SteamGridDbManager::logoPath(titleId));
+            return stamp;
+        }
+    } else if (art == RowShape::Tall && SteamGridDbManager::hasPoster(titleId)
+               && add(4, SteamGridDbManager::posterPath(titleId))) {
+        return stamp;
+    }
+    if (const std::string square = SteamGridDbManager::squareFacePath(titleId); !square.empty() && add(5, square))
+        return stamp;
+    return add(6, switchu::control_cache::iconPath(titleId)) ? stamp : 0;
+}
+
+long msSince(std::chrono::steady_clock::time_point started) {
+    return static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - started).count());
+}
 
 } // namespace
+
+namespace covers = switchu::covers;
+
+// The title's cover as its file has it, and otherwise from its pictures.
+IconStreamer::DecodedIcon IconStreamer::loadCover(std::uint64_t titleId, RowShape art, const IconDataLoader& loader,
+                                                  std::vector<uint8_t> compressed, bool renewed,
+                                                  const std::atomic<bool>& cancelled) {
+    if (!renewed && titleId != 0) {
+        auto stored = covers::read(covers::pathOf(covers::kDir, titleId, static_cast<int>(art)));
+        if (stored.size() == 1 && stored[0].titleId == titleId && stored[0].stamp == coverStamp(titleId, art)) {
+            DecodedIcon out;
+            out.rgba = std::move(stored[0].blocks);
+            out.w = stored[0].w;
+            out.h = stored[0].h;
+            out.color = stored[0].color;
+            out.stamp = stored[0].stamp;
+            out.packed = true;
+            return out;
+        }
+    }
+    return decodeTitle(titleId, art, loader, std::move(compressed), cancelled);
+}
+
+bool IconStreamer::upload(TexSlot& slot, nxui::GpuDevice& gpu, nxui::Renderer& ren, const DecodedIcon& icon, RowShape art) {
+    const bool ok = icon.packed
+        ? slot.texture.loadFromBlocks(gpu, ren, icon.rgba.data(), icon.rgba.size(), icon.w, icon.h)
+        : slot.texture.loadFromPixels(gpu, ren, icon.rgba.data(), icon.w, icon.h);
+    if (!ok) return false;
+    slot.art = art;
+    slot.outdated = false;
+    slot.color = icon.color;
+    slot.packed = slot.settled = icon.packed;
+    slot.stamp = icon.stamp;
+    return true;
+}
+
+// Where a title's texture goes: the slot it has, a free one or a new one.
+int IconStreamer::takeSlot(int appIndex, const nxui::GpuDevice& gpu,
+                           const std::vector<std::shared_ptr<GlossyIcon>>& allIcons) {
+    int poolIdx = m_appToSlot[(size_t)appIndex];
+    if (poolIdx < 0 || poolIdx >= (int)m_pool.size() || !m_pool[(size_t)poolIdx]) {
+        // Only parked art left to recycle: grow instead while memory is ample.
+        const bool onlyParked = !m_freeSlots.empty() &&
+            m_pool[(size_t)m_freeSlots.back()] &&
+            m_pool[(size_t)m_freeSlots.back()]->parkedTitle != 0;
+        if (!m_freeSlots.empty() &&
+            !(onlyParked && gpu.imageMemoryAvailable() >
+                                kNeighbourWarmMargin + kGpuImageReserve)) {
+            poolIdx = m_freeSlots.back();
+            m_freeSlots.pop_back();
+        } else {
+            poolIdx = static_cast<int>(m_pool.size());
+            m_pool.emplace_back(std::make_unique<TexSlot>());
+        }
+    }
+    auto& slot = *m_pool[(size_t)poolIdx];
+    // In-place swap-in keeps the icon pointer on this texture so the morph
+    // never blanks. Only detach foreign consumers of a recycled slot.
+    if (slot.appIndex != appIndex) {
+        for (const auto& icon : allIcons) {
+            if (icon && icon->texture() == &slot.texture)
+                icon->setTexture(nullptr);
+        }
+    }
+    slot.parkedTitle = 0;
+    return poolIdx;
+}
+
+void IconStreamer::readLastScreen(nxui::ThreadPool& pool) {
+    ++m_read->reading;
+    m_readOpen = true;
+    (void)pool.submit([ahead = m_read]() { ahead->read({}, true); });
+}
+
+void IconStreamer::readOtherCovers() {
+    if (!m_readOpen || m_othersAsked || m_read->reading.load() > 0) return;
+    takeArrived(); // what the pack has
+    m_othersAsked = true;
+    // After a change of shape the pack is all of the other one: it took the SD for
+    // 1-2 s, and what HOME did want came in behind it.
+    covers::Screen wanted;
+    std::unordered_set<std::uint64_t> arriving;
+    for (const auto& [cover, stamp] : m_packStamps) {
+        const RowShape art = static_cast<RowShape>(cover.second);
+        const std::uint64_t id = coverId(cover.first, art);
+        if (!m_toArrive.count(id) || art != wantedArt(cover.first, m_artShape)) continue;
+        wanted.push_back(cover);
+        arriving.insert(id);
+    }
+    m_toArrive = std::move(arriving);
+    if (wanted.empty() || m_read->stop.load() || !m_threadPool || !m_threadPool->acceptingTasks()) return;
+    ++m_read->reading;
+    (void)m_threadPool->submit([ahead = m_read, wanted = std::move(wanted)]() { ahead->read(wanted, false); });
+}
+
+void IconStreamer::ReadAhead::read(covers::Screen wanted, bool first) {
+    struct Done { // whatever happens: what is to arrive is not read by anyone else
+        std::atomic<int>& reading;
+        ~Done() { --reading; }
+    } done{reading};
+    const auto started = std::chrono::steady_clock::now();
+    if (first) wanted = covers::readScreen(covers::kDir);
+    std::size_t bytes = 0, count = 0, loose = 0;
+    const auto keep = [&](covers::Cover&& cover) {
+        bytes += cover.blocks.size();
+        ++count;
+        std::lock_guard<std::mutex> guard(lock);
+        arrived.push_back(std::move(cover));
+        return !stop.load();
+    };
+    std::vector<covers::Cover> packed;
+    covers::readPack(covers::packPath(covers::kDir), wanted, [&](const std::vector<covers::Cover>& all) {
+        packed = all;
+        std::lock_guard<std::mutex> guard(lock);
+        if (first) has = all;
+    }, keep);
+    // Of the screen, those that are not in the pack (made since): from their own file.
+    for (const auto& [titleId, art] : first ? wanted : covers::Screen{}) {
+        if (std::any_of(packed.begin(), packed.end(), [&, title = titleId, kind = art](const covers::Cover& c) {
+                return c.titleId == title && c.art == kind;
+            }))
+            continue;
+        for (auto& cover : covers::read(covers::pathOf(covers::kDir, titleId, art))) {
+            keep(std::move(cover));
+            ++loose;
+        }
+    }
+    DebugLog::log("[covers] read ahead, %s: %zu covers, %zu KiB in %ldms (%zu from their own file, the pack has %zu)",
+                  first ? "the last screen" : "the others", count, bytes >> 10, msSince(started), loose, packed.size());
+}
+
+void IconStreamer::takeArrived() {
+    if (!m_readOpen) return;
+    const bool more = !m_othersAsked || m_read->reading.load() > 0; // (before looking: what comes after is for the next time)
+    std::vector<covers::Cover> has, arrived;
+    {
+        std::lock_guard<std::mutex> guard(m_read->lock);
+        has.swap(m_read->has);
+        arrived.swap(m_read->arrived);
+    }
+    for (const auto& cover : has) {
+        m_packStamps[{cover.titleId, cover.art}] = cover.stamp;
+        m_toArrive.insert(coverId(cover.titleId, static_cast<RowShape>(cover.art)));
+    }
+    for (auto& cover : arrived) {
+        const std::uint64_t id = coverId(cover.titleId, static_cast<RowShape>(cover.art));
+        m_toArrive.erase(id);
+        if (cover.titleId == 0 || cover.art < 0 || cover.art > 2 || m_coverRenewed.count(cover.titleId)) continue;
+        m_held.insert_or_assign(id, std::move(cover));
+        m_heldDone = false;
+    }
+    if (more) return;
+    m_readOpen = false;
+    m_heldDone = false; // (a last look)
+    m_toArrive.clear();
+}
+
+// Puts up those of `apps` that are held, `most` of them: how many. They are not
+// checked against their pictures here: tendCovers() does, later.
+int IconStreamer::placeHeld(const std::vector<int>& apps, int most, std::uint64_t margin, nxui::GpuDevice& gpu,
+                            nxui::Renderer& ren, const std::vector<std::shared_ptr<GlossyIcon>>& allIcons) {
+    int shown = 0;
+    for (const int appIndex : apps) {
+        if (shown >= most || m_held.empty()) break;
+        const std::uint64_t titleId = m_titleIds[(size_t)appIndex];
+        if (titleId == 0 || m_appToSlot[(size_t)appIndex] >= 0) continue;
+        const RowShape art = wantedArt(titleId, m_artShape);
+        const auto found = m_held.find(coverId(titleId, art));
+        if (found == m_held.end() || gpu.imageMemoryAvailable() <= margin + found->second.blocks.size()) continue;
+        DecodedIcon icon;
+        icon.rgba = std::move(found->second.blocks);
+        icon.w = found->second.w;
+        icon.h = found->second.h;
+        icon.color = found->second.color;
+        icon.stamp = found->second.stamp;
+        icon.packed = true;
+        m_held.erase(found);
+        const int poolIdx = takeSlot(appIndex, gpu, allIcons);
+        auto& slot = *m_pool[(size_t)poolIdx];
+        if (!upload(slot, gpu, ren, icon, art)) {
+            slot.appIndex = -1;
+            m_freeSlots.push_back(poolIdx);
+            break;
+        }
+        slot.settled = false;
+        slot.appIndex = appIndex;
+        m_appToSlot[(size_t)appIndex] = poolIdx;
+        if (appIndex < (int)allIcons.size() && allIcons[(size_t)appIndex]) {
+            allIcons[(size_t)appIndex]->setTexture(&slot.texture);
+            allIcons[(size_t)appIndex]->setCoverColor(slot.color);
+        }
+        ++shown;
+    }
+    return shown;
+}
+
+std::vector<int> IconStreamer::appsOnScreen(int currentPage, int iconsPerPage) const {
+    std::vector<int> apps;
+    const int total = static_cast<int>(m_appToSlot.size());
+    const int middle = iconsPerPage == 1 ? rowMiddle(currentPage, m_rowRadius, 1) : 0;
+    const int begin = iconsPerPage == 1 ? middle - m_rowRadius : currentPage * iconsPerPage;
+    const int end = iconsPerPage == 1 ? middle + m_rowRadius + 1 : begin + iconsPerPage;
+    const bool closes = rowCloses(iconsPerPage);
+    for (int at = begin; at < end; ++at)
+        if (closes || (at >= 0 && at < total)) apps.push_back(switchu::loop::wrap(at, total));
+    return apps;
+}
+
+std::function<void()> IconStreamer::noteScreen(int currentPage, int iconsPerPage) const {
+    covers::Screen screen;
+    for (const int app : appsOnScreen(currentPage, iconsPerPage))
+        if (const std::uint64_t titleId = m_titleIds[(size_t)app])
+            screen.emplace_back(titleId, static_cast<int>(wantedArt(titleId, m_artShape)));
+    return [screen = std::move(screen)]() {
+        const auto started = std::chrono::steady_clock::now();
+        const bool ok = covers::writeScreen(covers::kDir, screen);
+        DebugLog::log("[covers] last screen noted=%d: %zu tiles in %ldms", ok ? 1 : 0, screen.size(), msSince(started));
+    };
+}
+
+void IconStreamer::setLeaving(bool leaving) {
+    m_leaving = leaving;
+    if (!leaving) return;
+    m_read->stop.store(true);
+    if (m_coverJob) m_coverJob->cancelled.store(true);
+}
+
+void IconStreamer::tendCovers(bool allIn) {
+    if (m_leaving || !m_threadPool || !m_threadPool->acceptingTasks()) return;
+    if (!m_readOpen && !m_held.empty()) {
+        DebugLog::log("[covers] read ahead: %zu covers not used", m_held.size());
+        m_held.clear();
+        m_heldDone = true;
+    }
+    if (m_coverJob) {
+        if (m_coverJob->future.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+        const auto job = std::move(m_coverJob);
+        m_coverJob.reset();
+        bool failed = job->cancelled.load() || job->result == CoverJob::Result::Failed;
+        try { job->future.get(); } catch (...) { failed = true; }
+        if (job->titleId == 0) { // the pack
+            if (job->cancelled.load()) m_packTried = false;
+            if (failed) return;
+            m_packStamps = std::move(job->packed);
+            m_packOld = false;
+            return;
+        }
+        if (!job->cancelled.load()) m_coverTried.insert(coverId(job->titleId, job->art));
+        if (!failed) {
+            m_coverRenewed.erase(job->titleId);
+            for (auto& slot : m_pool) {
+                if (!slot || slot->appIndex < 0 || m_titleIds[(size_t)slot->appIndex] != job->titleId || slot->art != job->art) continue;
+                slot->settled = true;
+                // The small one takes its place, unseen: a quarter of the memory.
+                slot->outdated = slot->outdated || job->result == CoverJob::Result::Written;
+            }
+        }
+        return;
+    }
+    for (const auto& slot : m_pool) {
+        if (!slot || slot->appIndex < 0 || slot->appIndex >= (int)m_titleIds.size() || slot->settled
+            || slot->outdated || !slot->texture.valid())
+            continue;
+        const std::uint64_t titleId = m_titleIds[(size_t)slot->appIndex];
+        if (titleId == 0 || m_coverTried.count(coverId(titleId, slot->art))) continue;
+        m_coverJob = std::make_shared<CoverJob>();
+        m_coverJob->titleId = titleId;
+        m_coverJob->art = slot->art;
+        m_coverJob->future = m_threadPool->submit([job = m_coverJob.get(), keep = m_coverJob, titleId, art = slot->art,
+                                                   held = slot->packed ? slot->stamp : 0, loader = m_iconLoader]() {
+            using Clock = std::chrono::steady_clock;
+            covers::Cover cover;
+            cover.titleId = titleId;
+            cover.art = static_cast<int>(art);
+            cover.stamp = coverStamp(titleId, art);
+            if (cover.stamp == 0 || job->cancelled.load()) return;
+            if (cover.stamp == held) {
+                job->result = CoverJob::Result::Fresh;
+                return;
+            }
+            const auto started = Clock::now();
+            const DecodedIcon icon = decodeTitle(titleId, art, loader, {}, job->cancelled);
+            const long decoded = msSince(started);
+            const auto before = Clock::now();
+            cover.color = icon.color;
+            cover.blocks = switchu::bc7::encode(icon.rgba.data(), icon.w, icon.h, cover.w, cover.h, &job->cancelled);
+            const long encoded = msSince(before);
+            if (cover.blocks.empty() || job->cancelled.load()) return;
+            const std::string path = covers::pathOf(covers::kDir, titleId, cover.art);
+            const auto writing = Clock::now();
+            const std::size_t size = cover.blocks.size();
+            const int w = cover.w, h = cover.h;
+            std::vector<covers::Cover> one;
+            one.push_back(std::move(cover));
+            const bool ok = covers::write(path, one);
+            if (job->outdated.load()) {
+                covers::forget(covers::kDir, titleId);
+                return;
+            }
+            DebugLog::log("[covers] compressed title=%016lX art=%d %dx%d %zu KiB saved=%d read=%ldms encode=%ldms write=%ldms",
+                          static_cast<unsigned long>(titleId), static_cast<int>(art), w, h, size >> 10, ok ? 1 : 0,
+                          decoded, encoded, msSince(writing));
+            if (ok) job->result = CoverJob::Result::Written;
+        });
+        return;
+    }
+    if (allIn && !m_readOpen && !m_packTried && m_pendingDecodes.empty()) packCovers();
+}
+
+// The file is made again when it lacks some.
+void IconStreamer::packCovers() {
+    covers::Screen want;
+    bool missing = m_packOld;
+    for (std::size_t i = 0; i < m_appToSlot.size() && i < m_titleIds.size() && want.size() < kPackCovers; ++i) {
+        const std::uint64_t titleId = m_titleIds[i];
+        if (titleId == 0) continue;
+        const RowShape art = wantedArt(titleId, m_artShape);
+        const int at = m_appToSlot[i];
+        const TexSlot* slot = at >= 0 && at < (int)m_pool.size() ? m_pool[(size_t)at].get() : nullptr;
+        if (!slot || !slot->packed || !slot->settled || slot->outdated || slot->art != art)
+            continue; // no file of it, or no memory to have it up
+        want.emplace_back(titleId, static_cast<int>(art));
+        const auto has = m_packStamps.find(want.back());
+        missing = missing || has == m_packStamps.end() || has->second != slot->stamp;
+    }
+    if (!missing) return;
+    m_packTried = true;
+    // What else it had goes on in it (a folder's games, the other view's art).
+    for (const auto& [cover, stamp] : m_packStamps)
+        if (want.size() < kPackCovers && std::find(want.begin(), want.end(), cover) == want.end()) want.push_back(cover);
+    m_coverJob = std::make_shared<CoverJob>();
+    m_coverJob->future = m_threadPool->submit([job = m_coverJob.get(), keep = m_coverJob, want = std::move(want)]() {
+        const auto started = std::chrono::steady_clock::now();
+        std::vector<covers::Cover> all;
+        std::size_t bytes = 0;
+        for (const auto& [titleId, art] : want) {
+            if (job->cancelled.load()) return;
+            for (auto& cover : covers::read(covers::pathOf(covers::kDir, titleId, art))) {
+                if (cover.titleId != titleId || cover.art != art) continue;
+                job->packed[{titleId, art}] = cover.stamp;
+                bytes += cover.blocks.size();
+                all.push_back(std::move(cover));
+            }
+        }
+        const long read = msSince(started);
+        const std::string path = covers::packPath(covers::kDir);
+        const bool ok = covers::write(path, all, &job->cancelled);
+        if (job->outdated.load()) {
+            std::error_code ec;
+            std::filesystem::remove(path, ec);
+            return;
+        }
+        if (ok) job->result = CoverJob::Result::Written;
+        DebugLog::log("[covers] pack: %zu covers, %zu KiB saved=%d read=%ldms in all=%ldms", all.size(), bytes >> 10, ok ? 1 : 0,
+                      read, msSince(started));
+    });
+}
+
+// Its art changed: the files go on a worker (a hundred titles may change at
+// once), and until then nobody reads them.
+void IconStreamer::forgetCover(std::uint64_t titleId) {
+    if (titleId == 0) return;
+    takeArrived();
+    m_coverRenewed.insert(titleId);
+    for (const RowShape art : {RowShape::Square, RowShape::Tall, RowShape::Wide}) {
+        m_coverTried.erase(coverId(titleId, art));
+        m_held.erase(coverId(titleId, art));
+    }
+    m_packOld = true; // it goes too
+    m_packTried = false;
+    if (m_coverJob && (m_coverJob->titleId == titleId || m_coverJob->titleId == 0)) {
+        m_coverJob->outdated.store(true);
+        m_coverJob->cancelled.store(true);
+    }
+    if (m_threadPool && m_threadPool->acceptingTasks())
+        m_threadPool->submit([titleId]() { covers::forget(covers::kDir, titleId); });
+}
 
 // Same choice as the live wide tile: landscape grid art is a complete face,
 // otherwise hero with the logo on top.
@@ -113,8 +527,14 @@ bool IconStreamer::setArtShape(RowShape shape) {
     if (m_artShape == shape)
         return false;
     m_artShape = shape;
+    m_heldDone = m_held.empty();
     cancelPending();
     m_pendingDecodes.clear();
+    // What was asked ahead for this view and is still on its way goes on as its own.
+    for (auto& entry : m_shadowPrefetch)
+        if (m_shadowArtShape == shape && !entry.decodedReady && entry.state && entry.future.valid())
+            m_pendingDecodes.push_back({entry.titleId, entry.art, std::move(entry.state), std::move(entry.future)});
+    std::erase_if(m_shadowPrefetch, [](const auto& entry) { return !entry.decodedReady && !entry.state; });
     m_failedTitleIds.clear();
     m_lastPage = -1;
     m_lastIconsPerPage = -1;
@@ -142,6 +562,23 @@ void IconStreamer::forgetParkedArt(std::uint64_t titleId) {
     for (auto& slot : m_pool)
         if (slot && slot->parkedTitle == titleId)
             slot->parkedTitle = 0;
+}
+
+void IconStreamer::forgetGoneTitle(std::uint64_t titleId) {
+    if (titleId == 0) return;
+    forgetParkedArt(titleId);
+    m_coverRenewed.insert(titleId); // (if it is installed again)
+    for (const RowShape art : {RowShape::Square, RowShape::Tall, RowShape::Wide}) {
+        m_coverTried.erase(coverId(titleId, art));
+        m_held.erase(coverId(titleId, art));
+    }
+    // One being written is taken away when it is done.
+    if (m_coverJob && m_coverJob->titleId == titleId) {
+        m_coverJob->outdated.store(true);
+        m_coverJob->cancelled.store(true);
+    }
+    if (m_threadPool && m_threadPool->acceptingTasks())
+        m_threadPool->submit([titleId]() { covers::forgetGone(covers::kDir, titleId); });
 }
 
 // The art of that kind or, without it, the title's icon. For a worker.
@@ -221,16 +658,8 @@ void IconStreamer::clear() {
 }
 
 void IconStreamer::cancelPending() {
+    if (m_coverJob) m_coverJob->cancelled.store(true);
     for (auto& pending : m_pendingDecodes) {
-        if (pending.state)
-            pending.state->cancelled.store(true);
-    }
-}
-
-void IconStreamer::cancelPendingExcept(std::uint64_t keepTitleId) {
-    for (auto& pending : m_pendingDecodes) {
-        if (pending.titleId == keepTitleId)
-            continue;
         if (pending.state)
             pending.state->cancelled.store(true);
     }
@@ -352,6 +781,7 @@ void IconStreamer::reconcileTitleIds(const std::vector<uint64_t>& titleIds) {
     }
 
     m_titleIds = titleIds;
+    m_heldDone = m_held.empty();
     m_compressed = std::move(newCompressed);
     m_appToSlot = std::move(newAppToSlot);
     m_pinnedIndex = -1;
@@ -557,6 +987,12 @@ int IconStreamer::maxPendingDecodes() const {
 
 void IconStreamer::setPageCacheRadiusCap(int radius) {
     m_pageCacheRadiusCap = radius;
+    if (radius >= 0) { // memory is for something else
+        m_read->stop.store(true);
+        takeArrived();
+        m_held.clear();
+        m_heldDone = true;
+    }
     DebugLog::log("[streamer] page-cache radius cap=%d", radius);
 }
 
@@ -761,6 +1197,29 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
         }
     }
 
+    // The screen HOME was left on comes back in one go, and then the rest, the
+    // nearest first.
+    takeArrived();
+    if (!m_heldDone) {
+        const int up = placeHeld(appsOnScreen(currentPage, iconsPerPage), totalApps, kGpuImageReserve, gpu, ren, allIcons);
+        m_fill.fromScreen += up;
+        std::vector<int> others;
+        for (int i = 0; !lightPath && i < totalApps; ++i)
+            if (m_appToSlot[(size_t)i] < 0) others.push_back(i);
+        std::sort(others.begin(), others.end(), [&](int a, int b) {
+            return std::make_pair(cells(a, cacheRadius), a) < std::make_pair(cells(b, cacheRadius), b);
+        });
+        const int more = up > 0 ? 0 : placeHeld(others, kAheadPerFrame, kGpuImageReserve + kFarWarmMargin, gpu, ren, allIcons);
+        m_aheadUp += more;
+        m_heldDone = up == 0 && more < kAheadPerFrame;
+        if (m_heldDone && !m_readOpen && m_aheadUp > 0)
+            DebugLog::log("[covers] read ahead: %d more up", std::exchange(m_aheadUp, 0));
+    }
+    if (!m_fill.open && needsVisibleLoads(currentPage, iconsPerPage)) {
+        m_fill.open = true;
+        m_fill.since = std::chrono::steady_clock::now();
+    }
+
     // 3. Consume completed background decodes without ever waiting for them.
     // GPU uploads remain on this thread and are budgeted per frame. Prefer the
     // single-row shelf (focus ±2) so flicking never waits on far-page work.
@@ -828,39 +1287,11 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
         if (!stillWanted || (m_appToSlot[(size_t)appIndex] >= 0 && !stale))
             return true;
 
-        int poolIdx = m_appToSlot[(size_t)appIndex];
-        if (poolIdx < 0 || poolIdx >= (int)m_pool.size() || !m_pool[(size_t)poolIdx]) {
-            // Only parked art left to recycle: grow instead while memory is ample.
-            const bool onlyParked = !m_freeSlots.empty() &&
-                m_pool[(size_t)m_freeSlots.back()] &&
-                m_pool[(size_t)m_freeSlots.back()]->parkedTitle != 0;
-            if (!m_freeSlots.empty() &&
-                !(onlyParked && gpu.imageMemoryAvailable() >
-                                    kNeighbourWarmMargin + kGpuImageReserve)) {
-                poolIdx = m_freeSlots.back();
-                m_freeSlots.pop_back();
-            } else {
-                poolIdx = static_cast<int>(m_pool.size());
-                m_pool.emplace_back(std::make_unique<TexSlot>());
-            }
-        }
-
+        const int poolIdx = takeSlot(appIndex, gpu, allIcons);
         auto& slot = *m_pool[(size_t)poolIdx];
-        auto& decoded = state->decoded;
-        // In-place swap-in keeps the icon pointer on this texture so the morph
-        // never blanks. Only detach foreign consumers of a recycled slot.
-        if (slot.appIndex != appIndex) {
-            for (const auto& icon : allIcons) {
-                if (icon && icon->texture() == &slot.texture)
-                    icon->setTexture(nullptr);
-            }
-        }
-        slot.parkedTitle = 0;
-        if (slot.texture.loadFromPixels(gpu, ren, decoded.rgba.data(), decoded.w, decoded.h)) {
+        if (upload(slot, gpu, ren, state->decoded, art)) {
+            (state->decoded.packed ? m_fill.packed : m_fill.plain)++;
             slot.appIndex = appIndex;
-            slot.art = art;
-            slot.outdated = false;
-            slot.color = decoded.color;
             m_appToSlot[(size_t)appIndex] = poolIdx;
             if (appIndex < (int)allIcons.size()) {
                 allIcons[(size_t)appIndex]->setTexture(&slot.texture);
@@ -902,6 +1333,12 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
         }
     }
     m_lastUploadsThisFrame = uploads;
+    if ((m_fill.open || m_fill.fromScreen > 0) && !needsVisibleLoads(currentPage, iconsPerPage)) {
+        DebugLog::log("[covers] page %d complete in %ldms: %d from the last screen, %d compressed, %d full size",
+                      currentPage, m_fill.open ? msSince(m_fill.since) : 0L,
+                      m_fill.fromScreen, m_fill.packed, m_fill.plain);
+        m_fill = {};
+    }
 
     // 4. Fill the bounded decode queue for visible icons. In single-row mode,
     // include the nearest neighbours in cursor-distance order. Both the SD read and
@@ -942,9 +1379,16 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
             != m_failedTitleIds.end();
         const bool pending = std::any_of(
             m_pendingDecodes.begin(), m_pendingDecodes.end(),
-            [titleId](const PendingDecode& decode) { return decode.titleId == titleId; });
+            [titleId](const PendingDecode& decode) { return decode.titleId == titleId; })
+            || std::any_of(m_shadowPrefetch.begin(), m_shadowPrefetch.end(), // installed in a moment
+                [&](const ShadowPrefetchEntry& entry) {
+                    return entry.titleId == titleId && entry.uploaded && !entry.failed && m_shadowArtShape == m_artShape;
+                });
         if (titleId == 0 || failed || pending)
             continue;
+        const std::uint64_t cover = coverId(titleId, wantedArt(titleId, m_artShape));
+        if (m_toArrive.count(cover) || (!m_heldDone && m_held.count(cover)))
+            continue; // it goes up in a moment
 
         std::vector<uint8_t> compressed; // always the icon's
         if (appIndex < (int)m_compressed.size())
@@ -952,11 +1396,11 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
 
         auto state = std::make_shared<DecodeState>();
         const RowShape art = wantedArt(titleId, m_artShape);
-        auto work = [state, titleId, art, loader = m_iconLoader,
+        auto work = [state, titleId, art, loader = m_iconLoader, renewed = m_coverRenewed.count(titleId) != 0,
                      compressed = std::move(compressed)]() mutable {
             if (state->cancelled.load())
                 return;
-            state->decoded = decodeTitle(titleId, art, loader, std::move(compressed), state->cancelled);
+            state->decoded = loadCover(titleId, art, loader, std::move(compressed), renewed, state->cancelled);
             state->failed = state->decoded.rgba.empty();
         };
 
@@ -1041,11 +1485,12 @@ void IconStreamer::startShadowPrefetch(RowShape shape,
         entry.titleId = titleId;
         entry.art = wantedArt(titleId, shape);
         entry.state = std::make_shared<DecodeState>();
-        auto work = [state = entry.state, titleId, art = entry.art, loader = m_iconLoader]() {
+        auto work = [state = entry.state, titleId, art = entry.art, loader = m_iconLoader,
+                     renewed = m_coverRenewed.count(titleId) != 0]() {
             const auto started = std::chrono::steady_clock::now();
             if (state->cancelled.load())
                 return;
-            state->decoded = decodeTitle(titleId, art, loader, {}, state->cancelled);
+            state->decoded = loadCover(titleId, art, loader, {}, renewed, state->cancelled);
             state->failed = state->decoded.rgba.empty();
             DebugLog::log("[layout-prefetch] shadow decode title=%016lX art=%d %dx%d failed=%d in %ldms",
                           static_cast<unsigned long>(titleId), static_cast<int>(art),
@@ -1054,7 +1499,7 @@ void IconStreamer::startShadowPrefetch(RowShape shape,
                               std::chrono::steady_clock::now() - started).count()));
         };
         if (m_threadPool) {
-            entry.future = m_threadPool->submit(std::move(work));
+            entry.future = m_threadPool->submit(std::move(work), true); // the change of view waits for it
         } else {
             std::promise<void> completed;
             entry.future = completed.get_future();
@@ -1088,10 +1533,8 @@ void IconStreamer::pumpShadowPrefetch(nxui::GpuDevice& gpu, nxui::Renderer& ren)
             continue;
         }
         entry.failed = entry.state->failed || entry.state->decoded.rgba.empty();
-        if (!entry.failed) {
+        if (!entry.failed)
             entry.decoded = std::move(entry.state->decoded);
-            entry.color = entry.decoded.color;
-        }
         entry.decodedReady = true;
         if (entry.failed)
             entry.uploaded = true;
@@ -1113,16 +1556,15 @@ void IconStreamer::pumpShadowPrefetch(nxui::GpuDevice& gpu, nxui::Renderer& ren)
             entry.uploaded = true;
             continue;
         }
-        auto tex = std::make_unique<nxui::Texture>();
-        if (!tex->loadFromPixels(gpu, ren, entry.decoded.rgba.data(),
-                                 entry.decoded.w, entry.decoded.h)) {
+        auto slot = std::make_unique<TexSlot>();
+        if (!upload(*slot, gpu, ren, entry.decoded, entry.art)) {
             entry.failed = true;
             entry.uploaded = true;
             continue;
         }
         entry.decoded.rgba.clear();
         entry.decoded.rgba.shrink_to_fit();
-        entry.texture = std::move(tex);
+        entry.slot = std::move(slot);
         entry.uploaded = true;
         DebugLog::log("[layout-prefetch] shadow upload title=%016lX ok",
                       static_cast<unsigned long>(entry.titleId));
@@ -1153,7 +1595,7 @@ void IconStreamer::installShadowPrefetch(
     std::unordered_map<std::uint64_t, ShadowPrefetchEntry*> byTitle;
     byTitle.reserve(m_shadowPrefetch.size());
     for (auto& entry : m_shadowPrefetch) {
-        if (entry.uploaded && !entry.failed && entry.texture && entry.texture->valid())
+        if (entry.uploaded && !entry.failed && entry.slot && entry.slot->texture.valid())
             byTitle.emplace(entry.titleId, &entry);
     }
 
@@ -1165,7 +1607,7 @@ void IconStreamer::installShadowPrefetch(
         if (titleId == 0)
             continue;
         auto found = byTitle.find(titleId);
-        if (found == byTitle.end() || !found->second->texture)
+        if (found == byTitle.end() || !found->second->slot)
             continue;
 
         int poolIdx = appIndex < (int)m_appToSlot.size() ? m_appToSlot[(size_t)appIndex] : -1;
@@ -1187,13 +1629,9 @@ void IconStreamer::installShadowPrefetch(
             }
         }
         // Steal the already-uploaded texture — no GPU stall on the morph frame.
-        slot.texture = std::move(*found->second->texture);
-        found->second->texture.reset();
+        slot = std::move(*found->second->slot);
+        found->second->slot.reset();
         slot.appIndex = appIndex;
-        slot.parkedTitle = 0;
-        slot.art = found->second->art;
-        slot.outdated = false;
-        slot.color = found->second->color;
         if (appIndex < (int)m_appToSlot.size())
             m_appToSlot[(size_t)appIndex] = poolIdx;
         allIcons[(size_t)appIndex]->setTexture(&slot.texture);
@@ -1209,6 +1647,7 @@ void IconStreamer::invalidateTitleArt(uint64_t titleId) {
     if (titleId == 0)
         return;
     forgetParkedArt(titleId);
+    forgetCover(titleId);
     const auto found = std::find(m_titleIds.begin(), m_titleIds.end(), titleId);
     if (found == m_titleIds.end())
         return;
@@ -1235,6 +1674,7 @@ void IconStreamer::reloadTitle(
     nxui::GpuDevice& gpu, nxui::Renderer& ren,
     const std::vector<std::shared_ptr<GlossyIcon>>& allIcons) {
     forgetParkedArt(titleId);
+    forgetCover(titleId);
     const auto found = std::find(m_titleIds.begin(), m_titleIds.end(), titleId);
     if (found == m_titleIds.end()) return;
     const int appIndex = static_cast<int>(found - m_titleIds.begin());

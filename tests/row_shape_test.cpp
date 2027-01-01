@@ -57,6 +57,9 @@ int main() {
     for (int i = kFirstShell; i < kRowShapes; ++i) {
         const RowShape shell = kRowShapeOrder[i];
         const ShellCells cells = shellCells(shell);
+        // (a preview has the one or the other: only a Switch cartridge changes much)
+        assert(isSwitchCard(shell) ? rowShellAspect(shell) > folderShellAspect(shell) + 0.1f
+                                   : std::fabs(rowShellAspect(shell) - folderShellAspect(shell)) < 0.01f);
         assert(switchu::widgets::isGameTileSize(cells.columns, cells.rows));
         const auto width = [&](ShellCells c) { // of 150 px cells, 20 apart
             return std::min(c.columns * 170.f - 20.f, (c.rows * 166.f - 16.f) / folderShellAspect(shell));

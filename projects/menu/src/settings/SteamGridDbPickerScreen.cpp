@@ -740,10 +740,10 @@ void SteamGridDbPickerScreen::drawPreview(nxui::Renderer& ren, const nxui::Rect&
     const Kind kind = m_result.kind;
     if (isShell(m_shell) && m_look.draw) {
         const nxui::Rect stand{area.x + 10.f, area.y + 6.f, area.width - 20.f, area.height - 16.f};
-        const float half = std::min(stand.height, stand.width * folderShellAspect(m_shell)) * 0.5f;
-        ren.drawRoundedRect({box.center().x - 130.f, stand.center().y + half + 2.f, 260.f, 8.f}, // the shelf
+        const nxui::Rect body = settings::shells::shellIn(stand, m_shell, m_look.onRow);
+        ren.drawRoundedRect({box.center().x - 130.f, body.bottom() + 2.f, 260.f, 8.f}, // the shelf
                             m_theme->panelBorder.withAlpha(0.45f), 4.f);
-        m_look.draw(ren, stand, m_shell, image, image ? slot->color : -1, m_time);
+        m_look.draw(ren, body, m_shell, image, image ? slot->color : -1, m_time);
     } else if (kind == Kind::Hero || kind == Kind::Logo) { // behind HOME's tiles, or over that
         const nxui::Rect screen = fitIn(area, 16.f / 9.f);
         ren.drawRoundedRect(screen, empty, 14.f);
