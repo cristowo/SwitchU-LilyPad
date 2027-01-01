@@ -18,18 +18,23 @@ int main() {
             const LaunchSet ticked = static_cast<LaunchSet>(set) & everyLaunch(kind);
             for (const auto on : {LaunchScene::None, LaunchScene::Hidden, LaunchScene::Shown}) {
                 const bool scene = on != LaunchScene::None;
-                if (on == LaunchScene::Shown && (set & kLogoLaunches)) { // those with the logo, only
-                    std::set<LaunchMotion> logos;
-                    for (std::uint64_t dice = 0; dice < 6; ++dice) {
-                        const auto m = pickLaunchMotion(kind, static_cast<LaunchSet>(set), LaunchMotion::Random, on, dice);
-                        assert(ontoScene(m) && (set & launchBit(m)));
-                        logos.insert(m);
+                if (on == LaunchScene::Shown && (set & kLogoLaunches)) { // as often one of each list, whatever was the last
+                    const LaunchSet logos = static_cast<LaunchSet>(set) & kLogoLaunches;
+                    for (const auto last : {LaunchMotion::Random, LaunchMotion::Logo, LaunchMotion::Into, all[0]}) {
+                        std::set<LaunchMotion> seen;
+                        for (std::uint64_t dice = 0; dice < 12; ++dice) {
+                            const auto m = pickLaunchMotion(kind, static_cast<LaunchSet>(set), last, on, dice);
+                            const bool usual = dice % 2 == 0 && ticked;
+                            assert(m == pickLaunchMotion(kind, usual ? ticked : logos, last, on, dice));
+                            assert(usual || (ontoScene(m) && (logos & launchBit(m))));
+                            if (!usual) seen.insert(m);
+                        }
+                        assert(last != LaunchMotion::Random || static_cast<int>(seen.size()) == std::popcount(logos));
                     }
-                    assert(static_cast<int>(logos.size()) == std::popcount(static_cast<unsigned>(set & kLogoLaunches)));
                     continue;
                 }
                 std::set<LaunchMotion> seen;
-                for (std::uint64_t dice = 0; dice < 6; ++dice) {
+                for (std::uint64_t dice = 0; dice < 12; ++dice) {
                     const auto seenAs = [&](LaunchMotion m) { // into its background, and it is there: its logo
                         assert(on != LaunchScene::Shown || m != LaunchMotion::Scene);
                         return on == LaunchScene::Shown && m == LaunchMotion::Logo ? LaunchMotion::Scene : m;

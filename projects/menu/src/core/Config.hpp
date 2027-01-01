@@ -81,6 +81,11 @@ struct HomeLook {
     // borders of its games there (folderShell()).
     bool folderCaseOpen = true;
     int folderCaseShell = 1;
+    // How a game leaves as it starts, by LaunchKind: those that are ticked. And how
+    // the screen closes.
+    std::array<LaunchSet, kLaunchKinds> launchMotions{launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Open),
+                                                      launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Middle)};
+    LaunchClose launchClose = LaunchClose::Circle;
     bool operator==(const HomeLook&) const = default;
 };
 struct SavedLook {
@@ -197,12 +202,9 @@ struct AppConfig : HomeLook {
     std::vector<SavedLook> looks;
     // The player's own, of the palette: free ones (FolderPalette.hpp).
     std::vector<int> myColors;
-    // How a game leaves as it starts, by LaunchKind, and how the screen closes: those
-    // that are ticked, and the last one it did of each.
-    std::array<LaunchSet, kLaunchKinds> launchMotions{launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Open),
-                                                      launchBit(LaunchMotion::Fall), launchBit(LaunchMotion::Middle)};
+    // The last one it did of launchMotions, by LaunchKind, and of launchClose.
     std::array<LaunchMotion, kLaunchKinds> launchLast{};
-    LaunchClose launchClose = LaunchClose::Circle, launchLastClose = LaunchClose::Random;
+    LaunchClose launchLastClose = LaunchClose::Random;
     // Theme Shop → Interface: wrap newly installed titles as 3DS-style gifts.
     // On by default; only titles seen after the first catalog seed are wrapped.
     bool  giftWrapNewInstalls = true;

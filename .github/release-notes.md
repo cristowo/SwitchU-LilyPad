@@ -1,12 +1,17 @@
-![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/banner.jpg)
+![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/banner.jpg)
 
 New ways for a game to start, every picture in one go, the SD card over USB, and a HOME that comes back sooner. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
 
 | Into its background | The others move away | Its logo goes to the middle |
 | --- | --- | --- |
-| ![A game opens into its background](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-scene.webp) | ![Only the chosen game is left](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-apart.webp) | ![The logo on HOME goes to the middle](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-logo.webp) |
+| ![A game opens into its background](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-scene.webp) | ![Only the chosen game is left](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-apart.webp) | ![The logo on HOME goes to the middle](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-logo.webp) |
 
-### New
+### In 2.5.1
+
+- **Each saved style keeps its animations** too, and how the screen closes. Those you already had take the ones you have now: to change them, save the style again with the same name.
+- **With the background already on HOME**, the animations of the logo and the rest come up equally often. Before, only those of the logo did.
+
+### New in 2.5
 
 - **More ways to start a game**, for cartridges, boxes, discs and now plain icons and covers too. They have their own section, **Customize → When a game starts**, which plays each one with one of your games as you go over it. Tick several and they take turns. If HOME already shows the background of the game, its logo can go to the middle.
 - **Every picture in one go**, from SteamGridDB: tick covers, backgrounds or logos, and it counts what is missing and downloads only that. Nothing you have is deleted, and if you stop it, it goes on from there. In **Customize → Backgrounds and covers → Download**.
@@ -18,11 +23,11 @@ New ways for a game to start, every picture in one go, the SD card over USB, and
 
 | The animations, with preview | Every picture at once |
 | --- | --- |
-| ![Choosing the animations of cartridges, with a preview](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-options.jpg) | ![What to download, with what is missing](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/artwork-download.jpg) |
+| ![Choosing the animations of cartridges, with a preview](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-options.jpg) | ![What to download, with what is missing](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/artwork-download.jpg) |
 
 | USB connection | The space, at a glance |
 | --- | --- |
-| ![Quick settings, with the USB connection on](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/quick-settings.jpg) | ![What takes the space of the SD card](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/storage.jpg) |
+| ![Quick settings, with the USB connection on](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/quick-settings.jpg) | ![What takes the space of the SD card](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/storage.jpg) |
 
 ### Faster and fixed
 
@@ -48,7 +53,12 @@ Do you make homebrew? [How it was done, and what did not work](https://github.co
 
 Más formas de iniciar un juego, todas las imágenes de una vez, la SD por USB y un HOME que vuelve antes. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
 
-### Nuevo
+### En la 2.5.1
+
+- **Cada estilo guardado recuerda también sus animaciones**, y cómo se cierra la pantalla. Los que ya tenías toman las que usas ahora: para cambiarlas, guarda el estilo otra vez con el mismo nombre.
+- **Con el fondo ya puesto en HOME**, las animaciones del logo y las demás salen por igual. Antes solo salían las del logo.
+
+### Nuevo en la 2.5
 
 - **Más formas de iniciar un juego**, para cartuchos, cajas, discos y ahora también iconos y carátulas planas. Tienen su propia sección, **Personalizar → Al iniciar un juego**, que reproduce cada una con un juego tuyo al pasar por ella. Marca varias y se turnan. Si HOME ya muestra el fondo del juego, su logo puede ir al centro.
 - **Todas las imágenes de una vez**, de SteamGridDB: marca carátulas, fondos o logos, y cuenta lo que falta y baja solo eso. No se borra nada de lo que tienes y, si lo paras, sigue desde ahí. En **Personalizar → Fondos y carátulas → Descargar**.
@@ -60,11 +70,11 @@ Más formas de iniciar un juego, todas las imágenes de una vez, la SD por USB y
 
 | Las animaciones, con vista previa | Todas las imágenes de una vez |
 | --- | --- |
-| ![Elegir las animaciones de los cartuchos, con vista previa](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/start-options.jpg) | ![Qué descargar, con lo que falta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/artwork-download.jpg) |
+| ![Elegir las animaciones de los cartuchos, con vista previa](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-options.jpg) | ![Qué descargar, con lo que falta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/artwork-download.jpg) |
 
 | Conexión USB | El espacio, de un vistazo |
 | --- | --- |
-| ![Ajustes rápidos, con la conexión USB encendida](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/quick-settings.jpg) | ![Lo que ocupa el espacio de la tarjeta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.0/screenshots/storage.jpg) |
+| ![Ajustes rápidos, con la conexión USB encendida](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/quick-settings.jpg) | ![Lo que ocupa el espacio de la tarjeta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/storage.jpg) |
 
 ### Más rápido y arreglado
 

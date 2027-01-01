@@ -126,6 +126,24 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
     readJsonOpt(j, "folderShowCover", look.folderShowCover);
     readJsonOpt(j, "folderCaseOpen", look.folderCaseOpen);
     number("folderCaseShell", look.folderCaseShell, 0, kFolderShells - 1);
+    if (auto it = j.find("launchMotions"); it != j.end() && it->is_array())
+        for (std::size_t i = 0; i < look.launchMotions.size() && i < it->size(); ++i) {
+            // A list of them; up to 2.4, one alone, or Random for all.
+            const auto& saved = (*it)[i];
+            const auto ticked = [&saved](std::span<const LaunchMotion> of) {
+                LaunchSet set = 0;
+                for (const LaunchMotion each : of)
+                    if (saved == static_cast<int>(each) || saved == static_cast<int>(LaunchMotion::Random)
+                        || (saved.is_array() && std::find(saved.begin(), saved.end(), static_cast<int>(each)) != saved.end()))
+                        set |= launchBit(each);
+                return set;
+            };
+            if (const LaunchSet set = ticked(launchMotionsOf(static_cast<LaunchKind>(i)))) look.launchMotions[i] = set;
+            if (saved.is_array()) look.launchMotions[i] |= ticked(kLogoMotions);
+        }
+    int close = static_cast<int>(look.launchClose);
+    readJsonOpt(j, "launchClose", close);
+    if (close >= 0 && close <= static_cast<int>(LaunchClose::Fade)) look.launchClose = static_cast<LaunchClose>(close);
 }
 
 void writeLook(nlohmann::json& j, const HomeLook& look) {
@@ -175,6 +193,15 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["folderShowCover"] = look.folderShowCover;
     j["folderCaseOpen"] = look.folderCaseOpen;
     j["folderCaseShell"] = look.folderCaseShell;
+    j["launchMotions"] = nlohmann::json::array();
+    for (std::size_t i = 0; i < look.launchMotions.size(); ++i) {
+        auto ticked = nlohmann::json::array();
+        for (const auto& of : {launchMotionsOf(static_cast<LaunchKind>(i)), std::span<const LaunchMotion>(kLogoMotions)})
+            for (const LaunchMotion each : of)
+                if (look.launchMotions[i] & launchBit(each)) ticked.push_back(static_cast<int>(each));
+        j["launchMotions"].push_back(std::move(ticked));
+    }
+    j["launchClose"] = static_cast<int>(look.launchClose);
 }
 
 // The ids in one string: eight styles with a node for each of their cells would
@@ -438,29 +465,11 @@ bool AppConfig::load() {
                 const int clean = switchu::folders::sanitizeColorIndex(value);
                 if (std::find(myColors.begin(), myColors.end(), clean) == myColors.end()) myColors.push_back(clean);
             }
-        if (auto it = j.find("launchMotions"); it != j.end() && it->is_array())
-            for (std::size_t i = 0; i < launchMotions.size() && i < it->size(); ++i) {
-                // A list of them; up to 2.4, one alone, or Random for all.
-                const auto& saved = (*it)[i];
-                const auto ticked = [&saved](std::span<const LaunchMotion> of) {
-                    LaunchSet set = 0;
-                    for (const LaunchMotion each : of)
-                        if (saved == static_cast<int>(each) || saved == static_cast<int>(LaunchMotion::Random)
-                            || (saved.is_array() && std::find(saved.begin(), saved.end(), static_cast<int>(each)) != saved.end()))
-                            set |= launchBit(each);
-                    return set;
-                };
-                if (const LaunchSet set = ticked(launchMotionsOf(static_cast<LaunchKind>(i)))) launchMotions[i] = set;
-                if (saved.is_array()) launchMotions[i] |= ticked(kLogoMotions);
-            }
         if (auto it = j.find("launchLast"); it != j.end() && it->is_array())
             for (std::size_t i = 0; i < launchLast.size() && i < it->size(); ++i)
                 if ((*it)[i].is_number_integer())
                     launchLast[i] = static_cast<LaunchMotion>(std::clamp((*it)[i].get<int>(), 0, static_cast<int>(LaunchMotion::Into)));
-        int close = static_cast<int>(launchClose);
-        readJsonOpt(j, "launchClose", close);
-        if (close >= 0 && close <= static_cast<int>(LaunchClose::Fade)) launchClose = static_cast<LaunchClose>(close);
-        close = static_cast<int>(launchLastClose);
+        int close = static_cast<int>(launchLastClose);
         readJsonOpt(j, "launchLastClose", close);
         launchLastClose = static_cast<LaunchClose>(std::clamp(close, 0, static_cast<int>(LaunchClose::Fade)));
     }
@@ -469,6 +478,8 @@ bool AppConfig::load() {
         for (const auto& one : *it) {
             if (!one.is_object() || looks.size() >= kMaxLooks) continue;
             SavedLook saved;
+            saved.look.launchMotions = launchMotions; // (2.5.0 and before did not keep them)
+            saved.look.launchClose = launchClose;
             readJsonOpt(one, "name", saved.name);
             if (saved.name.empty()) continue;
             readLook(one, saved.look);
@@ -806,17 +817,8 @@ bool AppConfig::save() const {
         j["looks"].push_back(std::move(one));
     }
     j["myColors"] = myColors;
-    j["launchMotions"] = nlohmann::json::array();
-    for (std::size_t i = 0; i < launchMotions.size(); ++i) {
-        auto ticked = nlohmann::json::array();
-        for (const auto& of : {launchMotionsOf(static_cast<LaunchKind>(i)), std::span<const LaunchMotion>(kLogoMotions)})
-            for (const LaunchMotion each : of)
-                if (launchMotions[i] & launchBit(each)) ticked.push_back(static_cast<int>(each));
-        j["launchMotions"].push_back(std::move(ticked));
-    }
     j["launchLast"] = nlohmann::json::array();
     for (const LaunchMotion motion : launchLast) j["launchLast"].push_back(static_cast<int>(motion));
-    j["launchClose"] = static_cast<int>(launchClose);
     j["launchLastClose"] = static_cast<int>(launchLastClose);
     j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 1, 3);
     j["steamGridDbHeroQualityScale"] = 4;

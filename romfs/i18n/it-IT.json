@@ -1883,14 +1883,14 @@
     "into": "Ci salta dentro",
     "one": "Una deve restare selezionata.",
     "shown": "Con lo sfondo già visibile",
-    "shown_desc": "In tal caso queste hanno la precedenza. Se non ne scegli nessuna, usa una di quelle sopra.",
+    "shown_desc": "In tal caso esce una di queste o una di quelle sopra, in egual misura.",
     "turns": "Se ne scegli più d'una, si alternano.",
     "motions": "Animazioni"
   },
   "looks": {
     "section": "Stili salvati",
     "save": "Salva quello attuale",
-    "save_desc": "La vista con la sua disposizione, l’ordine, le copertine, i colori, le cartelle e gli sfondi.",
+    "save_desc": "La vista e la sua disposizione, ordine, copertine, colori, cartelle, sfondi e animazioni di avvio.",
     "full": "Massimo 8: eliminane uno, o salva con il nome di un altro per sostituirlo.",
     "name": "Nome dello stile",
     "default": "Stile",

@@ -1883,14 +1883,14 @@
     "into": "Entra en su fondo",
     "one": "Tiene que quedar una marcada.",
     "shown": "Con el fondo ya puesto",
-    "shown_desc": "En ese caso van primero estas. Sin ninguna marcada, hace una de las de arriba.",
+    "shown_desc": "En ese caso sale una de estas o una de las de arriba, por igual.",
     "turns": "Si marcas varias, se turnan.",
     "motions": "Animaciones"
   },
   "looks": {
     "section": "Estilos guardados",
     "save": "Guardar el actual",
-    "save_desc": "La vista con su distribución, el orden, las carátulas, los colores, las carpetas y los fondos.",
+    "save_desc": "La vista y su distribución, orden, carátulas, colores, carpetas, fondos y animaciones de inicio.",
     "full": "Máximo 8: borra uno, o guarda con el nombre de otro para reemplazarlo.",
     "name": "Nombre del estilo",
     "default": "Estilo",

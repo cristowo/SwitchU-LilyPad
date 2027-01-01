@@ -1742,14 +1742,14 @@
     "into": "Jumps into it",
     "one": "One has to stay ticked.",
     "shown": "With its background already on HOME",
-    "shown_desc": "These come first then. With none ticked, it does one of those above.",
+    "shown_desc": "Then it is one of these or one of those above, as often.",
     "turns": "Tick several and they take turns.",
     "motions": "Animations"
   },
   "looks": {
     "section": "Saved styles",
     "save": "Save the current one",
-    "save_desc": "The view with its layout, the order, the covers, the colors, the folders and the backgrounds.",
+    "save_desc": "The view and its layout, order, covers, colors, folders, backgrounds and how games start.",
     "full": "8 at most: delete one, or save with the name of one to replace it.",
     "name": "Name of the style",
     "default": "Style",

@@ -1883,14 +1883,14 @@
     "into": "Springt hinein",
     "one": "Eine muss ausgewählt bleiben.",
     "shown": "Wenn der Hintergrund schon zu sehen ist",
-    "shown_desc": "Dann haben diese Vorrang. Ohne Auswahl kommt eine von oben.",
+    "shown_desc": "Dann kommt gleich oft eine von diesen oder eine von oben.",
     "turns": "Mehrere wechseln sich ab.",
     "motions": "Animationen"
   },
   "looks": {
     "section": "Gespeicherte Stile",
     "save": "Aktuellen speichern",
-    "save_desc": "Die Ansicht mit ihrer Aufteilung, die Reihenfolge, die Cover, die Farben, die Ordner und die Hintergründe.",
+    "save_desc": "Ansicht und Aufteilung, Reihenfolge, Cover, Farben, Ordner, Hintergründe und Startanimationen.",
     "full": "Höchstens 8: lösche einen oder speichere unter dem Namen eines anderen, um ihn zu ersetzen.",
     "name": "Name des Stils",
     "default": "Stil",

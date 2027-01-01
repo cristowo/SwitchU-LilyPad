@@ -119,7 +119,7 @@ own PNG, photo frames and your playlists as records.
 | Saved styles | The background, framed | Your own theme |
 | --- | --- | --- |
 | ![Three saved styles, each with a drawing of its view](screenshots/styles.jpg) | ![Framing the background of a game, with the tiles of HOME on top](screenshots/crop.jpg) | ![The theme editor, with a small HOME that changes as you choose](screenshots/theme-editor.jpg) |
-| Up to 8: view, order, covers, colours, folders and backgrounds. One touch, and all of it changes. | Move it and zoom, with the sticks or two fingers, seeing where the games and the logo go. | From any other: colours, background, particles and sound. [How it is done](docs/THEMES.md). |
+| Up to 8: view, order, covers, colours, folders, backgrounds and how games start. One touch, and all of it changes. | Move it and zoom, with the sticks or two fingers, seeing where the games and the logo go. | From any other: colours, background, particles and sound. [How it is done](docs/THEMES.md). |
 
 - **One colour palette** in every menu, with *My colors*, and the option of covers, folders and frames following the theme's colour.
 - **Five themes of our own**, the ponds: moonlit, golden, rainy, green and snowy. They can change by themselves with the time of day.

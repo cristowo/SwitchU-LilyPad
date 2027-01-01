@@ -36,7 +36,7 @@ Play playOf(LaunchKind kind, const Motions& motions, int turn) {
     const int logos = std::popcount(static_cast<unsigned>(set & kLogoLaunches)), at = turn % std::max(1, usual + logos);
     play.shown = at >= usual && logos;
     play.motion = pickLaunchMotion(kind, set, LaunchMotion::Random, play.shown ? LaunchScene::Shown : LaunchScene::Hidden,
-                                   static_cast<std::uint64_t>(play.shown ? at - usual : at));
+                                   static_cast<std::uint64_t>(play.shown ? at - usual : at) * 2 + 1); // (odd: with the logo)
     return play;
 }
 
@@ -151,7 +151,7 @@ ThemeShopScreen::Tab themeshop::tabs::LaunchTab::build(ThemeShopScreen& screen) 
                   "What is inside does what you chose in Cartridges or Discs. Which one it has: [[X]] on the game, Artwork.")
             : turns);
         mine.logos = addMotions(group, kLogoMotions, i18n.tr("launch.shown", "With its background already on HOME"),
-            i18n.tr("launch.shown_desc", "These come first then. With none ticked, it does one of those above."));
+            i18n.tr("launch.shown_desc", "Then it is one of these or one of those above, as often."));
         if (kind == LaunchKind::Flat) continue;
         // (one choice for the three of them; both: Random)
         mine.close = addChoice(group, i18n.tr("launch.close", "How the screen closes"),

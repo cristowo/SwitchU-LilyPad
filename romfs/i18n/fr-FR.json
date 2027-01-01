@@ -1883,14 +1883,14 @@
     "into": "Saute dedans",
     "one": "Il faut en laisser une cochée.",
     "shown": "Quand le fond est déjà affiché",
-    "shown_desc": "Celles-ci passent alors en premier. Sans aucune cochée, c'est l'une de celles du dessus.",
+    "shown_desc": "Dans ce cas, c'est l'une de celles-ci ou l'une de celles du dessus, aussi souvent.",
     "turns": "Cochez-en plusieurs : elles se relaient.",
     "motions": "Animations"
   },
   "looks": {
     "section": "Styles enregistrés",
     "save": "Enregistrer l'actuel",
-    "save_desc": "La vue et sa disposition, l’ordre, les jaquettes, les couleurs, les dossiers et les fonds.",
+    "save_desc": "La vue et sa disposition, ordre, jaquettes, couleurs, dossiers, fonds et animations de lancement.",
     "full": "8 au maximum : supprimez-en un, ou enregistrez avec le nom d'un autre pour le remplacer.",
     "name": "Nom du style",
     "default": "Style",

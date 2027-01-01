@@ -6,7 +6,7 @@ add_repositories("switch-repo https://github.com/PoloNX/switch-repo.git")
 includes("toolchain/*.lua")
 add_rules("mode.debug", "mode.release")
 
-local version = "2.5.0"
+local version = "2.5.1"
 local version_define = string.format('SWITCHU_VERSION="%s"', version)
 
 set_version(version)

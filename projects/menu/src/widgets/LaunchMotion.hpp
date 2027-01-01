@@ -70,16 +70,17 @@ constexpr bool ontoScene(LaunchMotion motion) { return motion >= LaunchMotion::L
 
 // The one it does this time: one of `set`, but not `last` again if there are more.
 // Scene needs its background: with none, another one, or the zoom. With it on HOME
-// already, those with the logo go before the rest, and Scene is one of them.
+// already, those with the logo come up as often as all the rest together, however
+// many there are of each; and Scene is one of them.
 enum class LaunchScene : std::uint8_t { None, Hidden, Shown };
 constexpr LaunchMotion pickLaunchMotion(LaunchKind kind, LaunchSet set, LaunchMotion last, LaunchScene scene, std::uint64_t dice) {
-    const bool logos = scene == LaunchScene::Shown && (set & kLogoLaunches);
+    const bool logos = scene == LaunchScene::Shown && (set & kLogoLaunches) && (dice % 2 || !(set & everyLaunch(kind)));
     set &= logos ? kLogoLaunches : everyLaunch(kind);
     if (!set) return launchMotionsOf(kind).front();
     if (scene == LaunchScene::None) set &= static_cast<LaunchSet>(~launchBit(LaunchMotion::Scene));
     if (!logos && last == LaunchMotion::Logo) last = LaunchMotion::Scene; // (that is what it was)
     if (set & ~launchBit(last)) set &= static_cast<LaunchSet>(~launchBit(last));
-    std::uint64_t left = dice % std::max(1, std::popcount(set));
+    std::uint64_t left = dice / 2 % std::max(1, std::popcount(set));
     for (const LaunchMotion motion : logos ? std::span<const LaunchMotion>(kLogoMotions) : launchMotionsOf(kind))
         if ((set & launchBit(motion)) && left-- == 0)
             return motion == LaunchMotion::Scene && scene == LaunchScene::Shown ? LaunchMotion::Logo : motion;

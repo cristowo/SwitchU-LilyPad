@@ -349,7 +349,7 @@ void themeshop::tabs::CoversTab::syncLooks(ThemeShopScreen::Tab& tab, ThemeShopS
     const std::size_t looks = screen.m_looks ? screen.m_looks->size() : 0;
     const int inUse = screen.m_lookInUse ? screen.m_lookInUse() : -1;
     tab.items[first].description = looks < AppConfig::kMaxLooks
-        ? i18n.tr("looks.save_desc", "The view with its layout, the order, the covers, the colors, the folders and the backgrounds.")
+        ? i18n.tr("looks.save_desc", "The view and its layout, order, covers, colors, folders, backgrounds and how games start.")
         : i18n.tr("looks.full", "8 at most: delete one, or save with the name of one to replace it.");
     for (std::size_t i = 0; i < AppConfig::kMaxLooks; ++i) {
         auto& row = tab.items[first + 1 + i];

@@ -1883,14 +1883,14 @@
     "into": "Entra no fundo",
     "one": "Uma precisa ficar marcada.",
     "shown": "Com o fundo já na tela",
-    "shown_desc": "Nesse caso, estas vêm primeiro. Sem nenhuma marcada, faz uma das de cima.",
+    "shown_desc": "Nesse caso, sai uma destas ou uma das de cima, por igual.",
     "turns": "Se marcar várias, elas se alternam.",
     "motions": "Animações"
   },
   "looks": {
     "section": "Estilos salvos",
     "save": "Salvar o atual",
-    "save_desc": "A visualização com sua disposição, a ordem, as capas, as cores, as pastas e os fundos.",
+    "save_desc": "A visualização e sua disposição, ordem, capas, cores, pastas, fundos e animações de início.",
     "full": "Máximo de 8: exclua um, ou salve com o nome de outro para substituí-lo.",
     "name": "Nome do estilo",
     "default": "Estilo",

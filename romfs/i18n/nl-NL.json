@@ -1883,14 +1883,14 @@
     "into": "Springt erin",
     "one": "Er moet er één aangevinkt blijven.",
     "shown": "Als de achtergrond al te zien is",
-    "shown_desc": "Dan gaan deze voor. Is er geen aangevinkt, dan een van hierboven.",
+    "shown_desc": "Dan komt er even vaak een van deze als een van hierboven.",
     "turns": "Meerdere wisselen elkaar af.",
     "motions": "Animaties"
   },
   "looks": {
     "section": "Opgeslagen stijlen",
     "save": "Huidige opslaan",
-    "save_desc": "De weergave met haar indeling, de volgorde, de covers, de kleuren, de mappen en de achtergronden.",
+    "save_desc": "De weergave en indeling, volgorde, covers, kleuren, mappen, achtergronden en startanimaties.",
     "full": "Maximaal 8: verwijder er een, of sla op met de naam van een andere om die te vervangen.",
     "name": "Naam van de stijl",
     "default": "Stijl",

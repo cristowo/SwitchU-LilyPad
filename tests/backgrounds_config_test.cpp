@@ -1,4 +1,5 @@
 // Where the games' backgrounds are seen: one number now, five switches until 2.4.0.
+// And how games start, that each style keeps.
 #include "core/Config.hpp"
 
 #include <cassert>
@@ -58,6 +59,25 @@ int main() {
         AppConfig again;
         assert(again.load());
         assert(again.backgrounds == places && again.looks[0].look.backgrounds == kEveryBackground - places);
+    }
+
+    { // a style from before it kept them has those in use, and then its own
+        AppConfig c = of(R"({"launchMotions":[[8,13],[4,5],[8],[9,11]],"launchClose":2,"looks":[{"name":"a"},
+            {"name":"b","launchMotions":[[1],[1],[99],"x"],"launchClose":7}]})");
+        assert(c.launchMotions[0] == (launchBit(LaunchMotion::Scene) | launchBit(LaunchMotion::Into)));
+        assert(c.looks[0].look.launchMotions == c.launchMotions && c.looks[0].look.launchClose == LaunchClose::Fade);
+        assert(c.looks[1].look.launchMotions[1] == launchBit(LaunchMotion::Fall)); // (broken ones stay as in use)
+        assert(c.looks[1].look.launchMotions[2] == c.launchMotions[2] && c.looks[1].look.launchMotions[3] == c.launchMotions[3]);
+        assert(c.looks[1].look.launchClose == LaunchClose::Fade);
+        const auto before = c.launchMotions;
+        c.launchMotions[3] = launchBit(LaunchMotion::Flip);
+        c.launchClose = LaunchClose::Circle;
+        assert(c.save());
+        AppConfig again;
+        assert(again.load());
+        assert(again.launchMotions == c.launchMotions && again.launchClose == LaunchClose::Circle);
+        assert(again.looks[0].look.launchMotions == before && again.looks[0].look.launchClose == LaunchClose::Fade);
+        assert(again.looks[0].look == c.looks[0].look && again.looks[1].look == c.looks[1].look);
     }
     std::puts("backgrounds ok");
 }

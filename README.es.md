@@ -117,7 +117,7 @@ PNG, marcos de foto y tus playlists como vinilos.
 | Estilos guardados | El fondo, encuadrado | Tu propio tema |
 | --- | --- | --- |
 | ![Tres estilos guardados, cada uno con un dibujo de su vista](screenshots/styles.jpg) | ![Encuadrar el fondo de un juego, con las casillas de HOME encima](screenshots/crop.jpg) | ![El editor de temas, con un HOME en pequeño que cambia mientras eliges](screenshots/theme-editor.jpg) |
-| Hasta 8: vista, orden, carátulas, colores, carpetas y fondos. Un toque y cambia todo. | Muévelo y acércalo, con los sticks o con dos dedos, viendo dónde van los juegos y el logo. | A partir de cualquiera: colores, fondo, partículas y sonido. [Cómo se hace](docs/TEMAS.md). |
+| Hasta 8: vista, orden, carátulas, colores, carpetas, fondos y animaciones de inicio. Un toque y cambia todo. | Muévelo y acércalo, con los sticks o con dos dedos, viendo dónde van los juegos y el logo. | A partir de cualquiera: colores, fondo, partículas y sonido. [Cómo se hace](docs/TEMAS.md). |
 
 - **Una sola paleta de colores** en todos los menús, con *Mis colores*, y la opción de que carátulas, carpetas y marcos sigan el color del tema.
 - **Cinco temas propios**, las charcas: con luna, dorada, con lluvia, verde y nevada. Pueden cambiar solas según la hora.

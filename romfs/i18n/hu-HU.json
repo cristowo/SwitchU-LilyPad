@@ -1883,14 +1883,14 @@
     "into": "Beleugrik",
     "one": "Egynek bejelölve kell maradnia.",
     "shown": "Ha a háttér már látszik",
-    "shown_desc": "Ilyenkor ezeké az elsőbbség. Ha egy sincs bejelölve, a fentiek egyike jön.",
+    "shown_desc": "Ilyenkor ezek vagy a fentiek egyike jön, egyforma eséllyel.",
     "turns": "Több váltja egymást.",
     "motions": "Animációk"
   },
   "looks": {
     "section": "Mentett stílusok",
     "save": "A jelenlegi mentése",
-    "save_desc": "A nézet és elrendezése, a sorrend, a borítók, a színek, a mappák és a hátterek.",
+    "save_desc": "A nézet és elrendezése, sorrend, borítók, színek, mappák, hátterek és indítási animációk.",
     "full": "Legfeljebb 8: törölj egyet, vagy ments egy másik nevével a lecseréléséhez.",
     "name": "A stílus neve",
     "default": "Stílus",
