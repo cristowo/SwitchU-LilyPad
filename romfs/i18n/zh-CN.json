@@ -813,7 +813,7 @@
       "square_cover_desc": "1x1、2x2 和 3x3。封面或图标。",
       "square_cover": "方形",
       "hero_missing": "无横幅图",
-      "hero_saved": "横幅图裁剪已保存。",
+      "hero_saved": "已保存裁剪。",
       "hero_slot_landscape": "横屏",
       "hero_slot_portrait": "竖屏",
       "background_on": "在 HOME 显示。",
@@ -821,7 +821,8 @@
       "crop_unsaved": "更改尚未保存。",
       "crop_discard": "放弃",
       "crop_whole": "完整",
-      "crop_fill": "填满"
+      "crop_fill": "填满",
+      "crop_failed": "无法保存裁剪。"
     },
     "card_classic": "经典",
     "card_red_band": "红色条带",
@@ -936,7 +937,9 @@
     "default_view_auto": "自动",
     "hint_menu": "文件夹",
     "move": "移动",
-    "color_custom": "自定义"
+    "color_custom": "自定义",
+    "games": "游戏",
+    "games_desc": "选择放入文件夹的内容。"
   },
   "widget": {
     "pin_yours": "你的图片",
@@ -1907,7 +1910,6 @@
     "square": "方块"
   },
   "library": {
-    "title": "整理 HOME",
     "new_desc": "取个名字，再勾选要放入的内容。在 HOME 上用 L 和 R 切换分组。",
     "create": "创建",
     "group_desc": "勾选要在此分组中显示的内容。",
@@ -1920,7 +1922,12 @@
     "hidden": "已隐藏",
     "view_desc": "HOME 的每种视图各自隐藏。",
     "hide_desc": "勾选的内容不会在此视图的 HOME 上显示，在其分组中始终显示。",
-    "show": "显示"
+    "show": "显示",
+    "new_folder": "新建文件夹",
+    "new_folder_desc": "为它命名并勾选要放入的游戏。在HOME中它们只显示在里面。",
+    "folder_desc": "勾选要放入的游戏。",
+    "folder_full": "此文件夹已满。",
+    "in_folder": "在{0}中"
   },
   "themeedit": {
     "amount": "数量",

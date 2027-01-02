@@ -813,7 +813,7 @@
       "square_cover_desc": "1x1、2x2、3x3。カバーかアイコン。",
       "square_cover": "正方形",
       "hero_missing": "ヒーロー画像なし",
-      "hero_saved": "ヒーローの切り抜きを保存しました。",
+      "hero_saved": "トリミングを保存しました。",
       "hero_slot_landscape": "横向き",
       "hero_slot_portrait": "縦向き",
       "background_on": "HOMEに表示します。",
@@ -821,7 +821,8 @@
       "crop_unsaved": "変更は保存されていません。",
       "crop_discard": "破棄",
       "crop_whole": "全体",
-      "crop_fill": "埋める"
+      "crop_fill": "埋める",
+      "crop_failed": "トリミングを保存できませんでした。"
     },
     "card_classic": "クラシック",
     "card_red_band": "赤い帯",
@@ -936,7 +937,9 @@
     "default_view_auto": "自動",
     "hint_menu": "フォルダー",
     "move": "移動",
-    "color_custom": "カスタム"
+    "color_custom": "カスタム",
+    "games": "ゲーム",
+    "games_desc": "フォルダーに入れるものを選びます。"
   },
   "widget": {
     "pin_yours": "自分の画像",
@@ -1907,7 +1910,6 @@
     "square": "しかく"
   },
   "library": {
-    "title": "HOMEの整理",
     "new_desc": "名前を付けて、入れるものにチェックを付けます。HOMEではLとRでグループを切り替えます。",
     "create": "作成",
     "group_desc": "このグループに表示するものにチェックを付けます。",
@@ -1920,7 +1922,12 @@
     "hidden": "非表示",
     "view_desc": "非表示はHOMEの表示ごとに別々です。",
     "hide_desc": "チェックしたものは、この表示のHOMEに出ません。グループには常に出ます。",
-    "show": "表示"
+    "show": "表示",
+    "new_folder": "新しいフォルダー",
+    "new_folder_desc": "名前を付けて、入れるゲームにチェックを付けます。HOMEではその中だけに表示されます。",
+    "folder_desc": "入れるゲームにチェックを付けます。",
+    "folder_full": "このフォルダーはいっぱいです。",
+    "in_folder": "{0}の中"
   },
   "themeedit": {
     "amount": "量",

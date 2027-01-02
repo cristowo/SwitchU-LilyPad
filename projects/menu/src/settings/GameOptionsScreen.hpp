@@ -58,7 +58,9 @@ public:
     /// What its "Square" image is, that can be a cover or an icon: Icon or SquareCover
     /// (without any, too). With its own icon on show, the one that it keeps.
     static ArtworkKind squareArtOf(std::uint64_t titleId);
-    /// The button that opens the crop of a background. `own`: it has one.
+    /// Whether that cover of a game, or a folder, has a crop.
+    static bool coverCropped(std::uint64_t titleId, ArtworkKind kind);
+    /// The button that opens the crop of a picture. `own`: it has one.
     static SettingItem::ExtraButton cropButton(bool own, std::function<void(SettingItem&)> press);
     // What the size preview draws with; looked up each frame (null: not
     // loaded yet, or there is none).
@@ -108,6 +110,7 @@ public:
         m_clearArtworkCb = std::move(cb);
     }
     void onCustomizeHero(VoidCb cb) { m_customizeHeroCb = std::move(cb); }
+    void onCropCover(std::function<void(ArtworkKind)> cb) { m_cropCoverCb = std::move(cb); }
 
 protected:
     void buildTabs() override;
@@ -169,5 +172,6 @@ private:
     VoidCb m_deleteSoftwareCb;
     std::function<void(ArtworkKind)> m_selectArtworkCb;
     std::function<void(ArtworkKind)> m_clearArtworkCb;
+    std::function<void(ArtworkKind)> m_cropCoverCb;
     VoidCb m_customizeHeroCb;
 };

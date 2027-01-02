@@ -108,15 +108,16 @@ Spotify and YouTube also inside games.
 A **group** is a way of looking at HOME: **L** and **R** go from *All* to "Action", "Two players" or whatever you make, and their names are
 at the bottom, to touch them. Nothing changes place, and a game can be in several at once. [All the rules](docs/GROUPS.md).
 
-| **+** → *Groups*: tick what goes in each |
+| **+** → *Groups*: tick what goes in each group and in each folder |
 | --- |
 | ![The window of the groups: the games with a tick are in it](screenshots/library.jpg) |
-| Each with its icon and its place, and what is hidden from each view, all in one window. **+** → *Find a game* goes straight to one. |
+| Groups with their icon and their place, folders and what is hidden from each view, all in one window. **+** → *Find a game* goes straight to one. |
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="A classic folder, a closed card case, an open one and a 3D folder"/></p>
 
 A **folder** does put games away. It can be classic, a 3D folder or a card case with a lid, which opens as you reach it and has a slot
-for each game. [This is the inside](screenshots/case.jpg).
+for each game. [This is the inside](screenshots/case.jpg). To fill it, **Games** in its options: tick all you want at once, and those that are
+in another folder say so and move here.
 
 <p align="center"><img src="screenshots/folder-logo.jpg" width="80%" alt="A case with six games in the one-row view, with its own logo and background"/></p>
 
@@ -139,10 +140,10 @@ own PNG, photo frames and your playlists as records.
 | ![Choosing what to download from SteamGridDB, with what each game is missing](screenshots/artwork-download.jpg) | ![Choosing in which views the backgrounds are seen](screenshots/backgrounds.jpg) | ![What takes the space of the SD card and of the console](screenshots/storage.jpg) |
 | Tick what you want: it counts what is missing and downloads only that. Nothing you have is deleted. | In the grid, the row, the shelves or the folders. | What your games and each folder in `switch` take, and several games deleted at once. |
 
-| Saved styles | The background, framed | Your own theme |
+| Saved styles | Framed to your taste | Your own theme |
 | --- | --- | --- |
 | ![Three saved styles, each with a drawing of its view](screenshots/styles.jpg) | ![Framing the background of a game, with the tiles of HOME on top](screenshots/crop.jpg) | ![The theme editor, with a small HOME that changes as you choose](screenshots/theme-editor.jpg) |
-| Up to 8: view, order, covers, colours, folders, backgrounds and how games start. One touch, and all of it changes. | Move it and zoom, with the sticks or two fingers, seeing where the games and the logo go. | From any other: colours, background, particles and sound. [How it is done](docs/THEMES.md). |
+| Up to 8: view, order, covers, colours, folders, backgrounds and how games start. One touch, and all of it changes. | The background of a game, seeing where the games and the logo go, and each of its covers. Move and zoom with the sticks or two fingers. The whole picture is kept. | From any other: colours, background, particles and sound. [How it is done](docs/THEMES.md). |
 
 - **One colour palette** in every menu, with *My colors*, and the option of covers, folders and frames following the theme's colour.
 - **Five themes of our own**, the ponds: moonlit, golden, rainy, green and snowy. They can change by themselves with the time of day.
@@ -334,7 +335,7 @@ session.
 
 | Project | Author | What comes from it |
 | --- | --- | --- |
-| [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) and contributors, among them [bshurikan](https://github.com/bshurikan) | The menu itself (GPL-3.0). Inspired by [uLaunch](https://github.com/Xortroll/uLaunch), by Xortroll. |
+| [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) and contributors, among them [bshurikan](https://github.com/bshurikan) | The menu itself (GPL-3.0). Inspired by [uLaunch](https://github.com/Xortroll/uLaunch), by Xortroll. Later, from bshurikan: the ideas of framing the covers and of choosing the games from the folder, and two fixes (the time service, and a SwitchU turned off and updated). |
 | [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) | Atmosphère-NX | haze, the USB connection (GPLv2, a program of its own). |
 | [HomeNX](https://github.com/ad3333m/homenx) | [ad3333m](https://github.com/ad3333m) | Lock screen (by PowerCmptr) and its password, zoom when leaving a game, custom names, temperature. |
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Design of the player, power buttons with Hekate, fade to the system menus, HTTPS certificates. |

@@ -43,12 +43,10 @@ HeroCustomizeScreen::HeroCustomizeScreen(nxui::GpuDevice& gpu, nxui::Renderer& r
     for (const auto button : {nxui::Button::DLeft, nxui::Button::DRight, nxui::Button::DUp, nxui::Button::DDown,
                               nxui::Button::LStickL, nxui::Button::LStickR, nxui::Button::LStickU, nxui::Button::LStickD})
         on(button, []() {}); // they move the picture (handleFrame), not the focus
-    on(nxui::Button::L, [this]() { act(Act::Landscape); });
-    on(nxui::Button::R, [this]() { act(Act::Portrait); });
-    on(nxui::Button::X, [this]() { act(Act::Fit); });
-    on(nxui::Button::Y, [this]() { act(Act::Reset); });
-    on(nxui::Button::A, [this]() { act(Act::Save); });
-    on(nxui::Button::B, [this]() { act(Act::Leave); });
+    for (const auto& [button, does] : {std::pair(nxui::Button::L, Act::Previous), std::pair(nxui::Button::R, Act::Next),
+                                       std::pair(nxui::Button::X, Act::Fit), std::pair(nxui::Button::Y, Act::Reset),
+                                       std::pair(nxui::Button::A, Act::Save), std::pair(nxui::Button::B, Act::Leave)})
+        on(button, [this, does]() { act({{}, does}); });
 }
 
 void HeroCustomizeScreen::setCanvasSize(float width, float height) {
@@ -63,16 +61,43 @@ void HeroCustomizeScreen::setCanvasSize(float width, float height) {
 }
 
 void HeroCustomizeScreen::show(std::uint64_t titleId, const std::string& title, std::vector<nxui::Rect> tiles) {
+    auto& i18n = nxui::I18n::instance();
+    m_slots.clear();
+    for (const bool portrait : {false, true}) {
+        const auto crop = SteamGridDbManager::heroPresentation(titleId, portrait);
+        m_slots.push_back({portrait ? i18n.tr("game.steamgriddb.hero_slot_portrait", "Portrait")
+                                    : i18n.tr("game.steamgriddb.hero_slot_landscape", "Landscape"),
+                           SteamGridDbManager::heroPath(titleId), portrait ? 9.f / 16.f : 16.f / 9.f, Kind::Hero, crop, crop});
+    }
+    open(titleId, title, std::move(tiles), upright() ? 1 : 0);
+}
+
+void HeroCustomizeScreen::showCovers(std::uint64_t titleId, const std::string& title, Kind kind, Kind square) {
+    auto& i18n = nxui::I18n::instance();
+    m_slots.clear();
+    int at = 0;
+    const auto add = [&](Kind each, std::string name, float aspect) {
+        if (each == kind) at = static_cast<int>(m_slots.size());
+        const auto crop = SteamGridDbManager::coverCrop(titleId, each);
+        m_slots.push_back({std::move(name), SteamGridDbManager::wholeCoverPath(titleId, each), aspect, each, crop, crop});
+    };
+    // In the order of the options.
+    if (SteamGridDbManager::hasPoster(titleId)) add(Kind::Poster, i18n.tr("game.steamgriddb.poster", "Tall"), 600.f / 900.f);
+    if (SteamGridDbManager::hasGridWide(titleId)) add(Kind::GridWide, i18n.tr("game.steamgriddb.poster_wide", "Wide"), 920.f / 430.f);
+    if (SteamGridDbManager::hasSquare(titleId))
+        add(square, i18n.tr("game.steamgriddb.square_cover", "Square"), 1.f);
+    if (!m_slots.empty()) open(titleId, title, {}, at);
+}
+
+void HeroCustomizeScreen::open(std::uint64_t titleId, const std::string& title, std::vector<nxui::Rect> tiles, int at) {
     m_titleId = titleId;
     m_title = title;
     m_tiles = std::move(tiles);
-    m_portraitSlot = upright();
-    m_landscape = m_savedLandscape = SteamGridDbManager::heroPresentation(titleId, false);
-    m_portrait = m_savedPortrait = SteamGridDbManager::heroPresentation(titleId, true);
-    m_touch = Act::None;
+    m_touch = {{}, Act::None};
     m_pinch = 0.f;
     m_hits.clear();
-    loadSourceTexture();
+    m_sourcePath.clear();
+    goTo(at);
     m_active = true;
     setVisible(true);
 }
@@ -89,9 +114,10 @@ void HeroCustomizeScreen::hide() {
 void HeroCustomizeScreen::loadSourceTexture() {
     m_sourceReady = false;
     m_source = nxui::Texture{};
+    m_sourcePath = m_slots[static_cast<std::size_t>(m_at)].path;
     if (m_titleId == 0) return;
     m_picture = std::make_shared<Picture>();
-    m_threadPool.submit([picture = m_picture, path = SteamGridDbManager::heroPath(m_titleId)]() {
+    m_threadPool.submit([picture = m_picture, path = m_sourcePath]() {
         picture->rgba.reset(nxui::image::decodeFile(path.c_str(), 1280, picture->width, picture->height));
         picture->ready.store(true);
     }, true);
@@ -99,10 +125,20 @@ void HeroCustomizeScreen::loadSourceTexture() {
 
 // ── What the player does ──
 
-void HeroCustomizeScreen::act(Act act) {
-    switch (act) {
-    case Act::Landscape: m_portraitSlot = false; break;
-    case Act::Portrait: m_portraitSlot = true; break;
+bool HeroCustomizeScreen::changed() const {
+    return std::any_of(m_slots.begin(), m_slots.end(), [](const Slot& each) { return each.now != each.saved; });
+}
+
+void HeroCustomizeScreen::goTo(int slot) {
+    m_at = std::clamp(slot, 0, static_cast<int>(m_slots.size()) - 1);
+    if (m_sourcePath != m_slots[static_cast<std::size_t>(m_at)].path) loadSourceTexture();
+}
+
+void HeroCustomizeScreen::act(const Hit& hit) {
+    switch (hit.act) {
+    case Act::Previous: goTo(m_at - 1); break;
+    case Act::Next: goTo(m_at + 1); break;
+    case Act::Slot: goTo(hit.slot); break;
     case Act::Fit: slot().fill = !slot().fill; break;
     case Act::Reset: slot() = {}; break;
     case Act::Save: saveAndClose(); break;
@@ -115,12 +151,16 @@ void HeroCustomizeScreen::act(Act act) {
 }
 
 void HeroCustomizeScreen::saveAndClose() {
-    if (m_titleId != 0 && changed()) {
-        if (m_landscape == Presentation{} && m_portrait == Presentation{}) { // as if never cropped
+    if (m_titleId != 0 && covers()) {
+        for (const Slot& each : m_slots)
+            if (each.now != each.saved && m_cropCoverCb) m_cropCoverCb(m_titleId, each.kind, each.now);
+    } else if (m_titleId != 0 && changed()) {
+        const Presentation landscape = m_slots[0].now, portrait = m_slots[1].now;
+        if (landscape == Presentation{} && portrait == Presentation{}) { // as if never cropped
             SteamGridDbManager::clearHeroPresentation(m_titleId);
         } else {
-            SteamGridDbManager::saveHeroPresentation(m_titleId, false, m_landscape);
-            SteamGridDbManager::saveHeroPresentation(m_titleId, true, m_portrait);
+            SteamGridDbManager::saveHeroPresentation(m_titleId, false, landscape);
+            SteamGridDbManager::saveHeroPresentation(m_titleId, true, portrait);
         }
         m_threadPool.submit([id = m_titleId]() { SteamGridDbManager::clearHeroDecodeCaches(id); }, true);
         if (m_savedCb) m_savedCb(m_titleId);
@@ -171,29 +211,29 @@ void HeroCustomizeScreen::handleFrame(nxui::Input& input) {
                                        input.touchPointY(1) - input.touchPointY(0));
         if (m_pinch > 1.f && apart > 1.f) slot().setActiveZoom(slot().activeZoom() * apart / m_pinch);
         m_pinch = apart;
-        m_touch = Act::None; // the finger that stays does not move it
+        m_touch = {{}, Act::None}; // the finger that stays does not move it
         return;
     }
     m_pinch = 0.f;
     const float x = input.touchX(), y = input.touchY();
     if (input.touchDown()) {
         m_touch = hitAt(x, y);
-    } else if (m_touch == Act::Move && input.isTouching()) {
+    } else if (m_touch.act == Act::Move && input.isTouching()) {
         move(x - m_touchX, y - m_touchY); // with the finger
     }
-    if (m_touch == Act::Zoom && input.isTouching()) zoomAt(y);
+    if (m_touch.act == Act::Zoom && input.isTouching()) zoomAt(y);
     m_touchX = x;
     m_touchY = y;
     if (input.touchUp()) {
-        const Act pressed = std::exchange(m_touch, Act::None);
-        if (pressed != Act::Move && pressed != Act::Zoom && pressed == hitAt(x, y)) act(pressed);
+        const Hit pressed = std::exchange(m_touch, Hit{{}, Act::None});
+        if (pressed.act != Act::Move && pressed.act != Act::Zoom && pressed == hitAt(x, y)) act(pressed);
     }
 }
 
-HeroCustomizeScreen::Act HeroCustomizeScreen::hitAt(float x, float y) const {
+HeroCustomizeScreen::Hit HeroCustomizeScreen::hitAt(float x, float y) const {
     for (const Hit& hit : m_hits)
-        if (hit.area.contains(x, y)) return hit.act;
-    return frame().contains(x, y) ? Act::Move : Act::None;
+        if (hit.area.contains(x, y)) return hit;
+    return {{}, covers() || frame().contains(x, y) ? Act::Move : Act::None};
 }
 
 void HeroCustomizeScreen::onUpdate(float dt) {
@@ -209,11 +249,18 @@ void HeroCustomizeScreen::onUpdate(float dt) {
 
 // ── How it looks ──
 
-// The whole screen or, for the crop of the other way round, one of that shape.
+// The whole screen or, for the crop of the other way round, one of that shape. A cover's
+// leaves room around it, for the rest of the picture.
 nxui::Rect HeroCustomizeScreen::frame() const {
     if (wholeScreen()) return {0.f, 0.f, m_canvasW, m_canvasH};
+    if (covers()) {
+        constexpr float kPart = 0.62f;
+        const float aspect = m_slots[static_cast<std::size_t>(m_at)].aspect;
+        const float w = std::min(m_canvasW * kPart, m_canvasH * kPart * aspect), h = w / aspect;
+        return {(m_canvasW - w) * 0.5f, (m_canvasH - h) * 0.5f, w, h};
+    }
     const float margin = upright() ? 112.f : kEdge + kPillH + 16.f; // clear of the zoom bar, or the pills
-    const float aspect = m_portraitSlot ? 9.f / 16.f : 16.f / 9.f;
+    const float aspect = m_slots[static_cast<std::size_t>(m_at)].aspect;
     const float w = std::min(m_canvasW - 2.f * margin, (m_canvasH - 2.f * margin) * aspect), h = w / aspect;
     return {(m_canvasW - w) * 0.5f, (m_canvasH - h) * 0.5f, w, h};
 }
@@ -223,7 +270,7 @@ nxui::Rect HeroCustomizeScreen::zoomBar() const {
     return {m_canvasW - 72.f, (m_canvasH - kHeight) * 0.5f, kWidth, kHeight};
 }
 
-// As SteamGridDbBackdrop bakes it.
+// As SteamGridDbBackdrop and steamgriddb::cropPixels make it.
 nxui::Rect HeroCustomizeScreen::pictureRect() const {
     const nxui::Rect area = frame();
     if (!m_source.valid()) return area;
@@ -240,28 +287,32 @@ void HeroCustomizeScreen::drawPill(nxui::Renderer& ren, const nxui::Rect& pill, 
     if (!on) ren.drawRoundedRectOutline(pill, kInk.withAlpha(0.28f * opacity), pill.height * 0.5f, 1.f);
 }
 
-// What it is, and the two crops it has.
+// What it is, and the crops it has.
 void HeroCustomizeScreen::drawTop(nxui::Renderer& ren) {
     using settings::widgets::drawGlyphText;
     auto& i18n = nxui::I18n::instance();
-    const std::string names[] = {i18n.tr("game.steamgriddb.hero_slot_landscape", "Landscape"),
-                                 i18n.tr("game.steamgriddb.hero_slot_portrait", "Portrait")};
     constexpr float kSide = 40.f;
-    const float half = std::max(130.f, std::max(m_smallFont->measure(names[0]).x, m_smallFont->measure(names[1]).x) * kText + 36.f);
-    const nxui::Rect tabs{m_canvasW * 0.5f - half, upright() ? kEdge + 64.f : kEdge, half * 2.f, kPillH};
+    const int count = static_cast<int>(m_slots.size());
+    float each = 130.f;
+    for (const Slot& slot : m_slots) each = std::max(each, m_smallFont->measure(slot.name).x * kText + 36.f);
+    each = std::min(each, (m_canvasW - 2.f * (kEdge + kSide + 4.f)) / static_cast<float>(count));
+    const float allOfThem = each * static_cast<float>(count);
+    const nxui::Rect tabs{(m_canvasW - allOfThem) * 0.5f, upright() ? kEdge + 64.f : kEdge, allOfThem, kPillH};
     drawPill(ren, tabs, false);
-    for (int i = 0; i < 2; ++i) {
-        const nxui::Rect tab{tabs.x + half * static_cast<float>(i), tabs.y, half, kPillH};
-        const bool on = m_portraitSlot == (i == 1);
+    for (int i = 0; i < count; ++i) {
+        const nxui::Rect tab{tabs.x + each * static_cast<float>(i), tabs.y, each, kPillH};
+        const bool on = m_at == i;
         if (on) drawPill(ren, tab.shrunk(4.f), true);
-        const nxui::Rect side{i == 0 ? tabs.x - kSide - 4.f : tabs.right() + 4.f, tabs.y, kSide, kPillH};
-        drawGlyphText(ren, side, m_buttonFont, glyph(i == 0 ? nxui::Button::L : nxui::Button::R), m_smallFont, "",
-                      kInk.withAlpha(on ? 0.4f : 1.f), 1.1f, true);
-        drawGlyphText(ren, tab, nullptr, "", m_smallFont, names[i],
+        drawGlyphText(ren, tab, nullptr, "", m_smallFont, m_slots[static_cast<std::size_t>(i)].name,
                       on ? switchu::ui::inkOn(m_theme->cursorNormal, 1.f) : kInk, kText, true);
-        const Act act = i == 0 ? Act::Landscape : Act::Portrait;
-        m_hits.push_back({tab, act});
-        m_hits.push_back({side, act});
+        m_hits.push_back({tab, Act::Slot, i});
+    }
+    for (const bool next : {false, true}) {
+        if (count < 2) break;
+        const nxui::Rect side{next ? tabs.right() + 4.f : tabs.x - kSide - 4.f, tabs.y, kSide, kPillH};
+        drawGlyphText(ren, side, m_buttonFont, glyph(next ? nxui::Button::R : nxui::Button::L), m_smallFont, "",
+                      kInk.withAlpha(m_at == (next ? count - 1 : 0) ? 0.4f : 1.f), 1.1f, true);
+        m_hits.push_back({side, next ? Act::Next : Act::Previous});
     }
 
     // Its name, in what is left beside them.
@@ -360,8 +411,15 @@ void HeroCustomizeScreen::onRender(nxui::Renderer& ren) {
     const bool whole = wholeScreen();
     const nxui::Rect area = frame();
     ren.drawRect(rect(), whole ? nxui::Color(0.f, 0.f, 0.f, 1.f) : m_theme->panelBase.withAlpha(1.f));
-    if (!whole) ren.drawRect(area, nxui::Color(0.f, 0.f, 0.f, 1.f));
-    if (m_sourceReady) {
+    if (!whole && !covers()) ren.drawRect(area, nxui::Color(0.f, 0.f, 0.f, 1.f));
+    if (m_sourceReady && covers()) { // what is left out, darker
+        ren.drawTexture(&m_source, pictureRect(), nxui::Color::white());
+        const nxui::Color shade = m_theme->panelBase.withAlpha(0.72f);
+        ren.drawRect({0.f, 0.f, m_canvasW, area.y}, shade);
+        ren.drawRect({0.f, area.bottom(), m_canvasW, m_canvasH - area.bottom()}, shade);
+        ren.drawRect({0.f, area.y, area.x, area.height}, shade);
+        ren.drawRect({area.right(), area.y, m_canvasW - area.right(), area.height}, shade);
+    } else if (m_sourceReady) {
         ren.pushClipRect(area);
         ren.drawTexture(&m_source, pictureRect(), nxui::Color::white());
         ren.popClipRect();
@@ -369,6 +427,7 @@ void HeroCustomizeScreen::onRender(nxui::Renderer& ren) {
         settings::widgets::drawGlyphText(ren, area, nullptr, "", m_smallFont, nxui::I18n::instance().tr(
             "game.steamgriddb.hero_missing", "No hero image"), kInk, kText, true);
     }
+    if (covers()) ren.drawRoundedRectOutline(area.expanded(3.f), m_theme->cursorNormal, 6.f, 3.f);
     if (whole) { // what HOME has over it
         ren.drawGradientRect(area, nxui::Color(0.f, 0.f, 0.f, 0.04f), nxui::Color(0.f, 0.f, 0.f, 0.46f));
         for (const auto& tile : m_tiles) {

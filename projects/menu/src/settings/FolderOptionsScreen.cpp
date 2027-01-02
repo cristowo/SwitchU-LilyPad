@@ -43,6 +43,14 @@ void FolderOptionsScreen::buildTabs() {
         main.items.push_back(std::move(open));
     }
 
+    SettingItem games;
+    games.label = i18n.tr("folder.games", "Games");
+    games.description = i18n.tr("folder.games_desc", "Choose what goes in the folder.");
+    games.buttonLabel = i18n.tr("widget.choose", "Choose");
+    games.type = ItemType::Action;
+    games.onChange = [this](SettingItem&) { if (m_gamesCb) m_gamesCb(); };
+    main.items.push_back(std::move(games));
+
     settings::tabs::addSection(main, i18n.tr("game.on_home", "On HOME"));
     SettingItem rename;
     rename.label = i18n.tr("folder.rename_title", "Folder name");
@@ -139,6 +147,10 @@ void FolderOptionsScreen::buildTabs() {
         row.onChange = [this, action](SettingItem&) {
             if (m_selectArtworkCb) m_selectArtworkCb(action);
         };
+        if (hasArt && action != ArtAction::Hero && action != ArtAction::Logo)
+            row.extras.push_back(GameOptionsScreen::cropButton(GameOptionsScreen::coverCropped(m_folder.titleId, action), [this, action](SettingItem&) {
+                if (m_cropCoverCb) m_cropCoverCb(action);
+            }));
         artwork.items.push_back(std::move(row));
     };
 

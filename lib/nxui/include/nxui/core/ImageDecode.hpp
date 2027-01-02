@@ -11,6 +11,7 @@
 //   as CardsNX does, so two big pictures never sit in the heap together.
 //
 // Include this before defining STB_IMAGE_IMPLEMENTATION in a file that does.
+#include <nxui/core/ReadFile.hpp>
 #include <nxui/third_party/stb/stb_image.h>
 
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <vector>
 
 namespace nxui::image {
 
@@ -110,34 +112,14 @@ inline uint8_t* fitSide(uint8_t* data, int& w, int& h, int maxSide) {
     return scaled;
 }
 
-// RGBA8 at most maxSide per side, or nullptr. Free the result with std::free.
-inline uint8_t* decodeFile(const char* path, int maxSide, int& w, int& h) {
-    int ch = 0;
-    w = h = 0;
-    if (!path || !stbi_info(path, &w, &h, &ch)) {
-        std::printf("[Texture] stbi_load FAILED: %s\n", path ? path : "?");
-        return nullptr;
-    }
-    if (!sizeAllowed(w, h, path)) return nullptr;
-    BigDecode one(w, h); // until shrunk below
-    uint8_t* data = stbi_load(path, &w, &h, &ch, 4);
-    if (!data) {
-        std::printf("[Texture] stbi_load FAILED: %s\n", path);
-        return nullptr;
-    }
-    if (w <= 0 || h <= 0) {
-        stbi_image_free(data);
-        return nullptr;
-    }
-    return fitSide(data, w, h, maxSide);
-}
-
-inline uint8_t* decodeMemory(const uint8_t* bytes, size_t size, int maxSide, int& w, int& h) {
+// RGBA8 at most maxSide per side (0: as it is), or nullptr. Free the result with std::free.
+inline uint8_t* decodeMemory(const uint8_t* bytes, size_t size, int maxSide, int& w, int& h,
+                             const char* name = "(in memory)") {
     int ch = 0;
     w = h = 0;
     if (!bytes || size == 0 || size > 0x7FFFFFFF) return nullptr;
     if (!stbi_info_from_memory(bytes, (int)size, &w, &h, &ch)) return nullptr;
-    if (!sizeAllowed(w, h, "(in memory)")) return nullptr;
+    if (!sizeAllowed(w, h, name)) return nullptr;
     BigDecode one(w, h); // until shrunk below
     uint8_t* data = stbi_load_from_memory(bytes, (int)size, &w, &h, &ch, 4);
     if (!data) return nullptr;
@@ -146,6 +128,17 @@ inline uint8_t* decodeMemory(const uint8_t* bytes, size_t size, int maxSide, int
         return nullptr;
     }
     return fitSide(data, w, h, maxSide);
+}
+
+// The same from a file. Not stbi_load(path): that reads the SD card 1 KB at a time
+// (0.5 s for 4 MB). A file larger than the largest picture's own pixels is refused.
+inline uint8_t* decodeFile(const char* path, int maxSide, int& w, int& h) {
+    w = h = 0;
+    std::vector<uint8_t> bytes;
+    uint8_t* data = path && readFile(path, bytes, kMaxPixels * 4)
+        ? decodeMemory(bytes.data(), bytes.size(), maxSide, w, h, path) : nullptr;
+    if (!data) std::printf("[Texture] could not read %s\n", path ? path : "?");
+    return data;
 }
 
 } // namespace nxui::image

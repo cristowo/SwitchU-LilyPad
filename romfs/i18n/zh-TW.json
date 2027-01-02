@@ -813,7 +813,7 @@
       "square_cover_desc": "1x1、2x2 和 3x3。封面或圖示。",
       "square_cover": "方形",
       "hero_missing": "無橫幅圖",
-      "hero_saved": "橫幅圖裁切已儲存。",
+      "hero_saved": "已儲存裁切。",
       "hero_slot_landscape": "橫向",
       "hero_slot_portrait": "直向",
       "background_on": "在 HOME 顯示。",
@@ -821,7 +821,8 @@
       "crop_unsaved": "變更尚未儲存。",
       "crop_discard": "捨棄",
       "crop_whole": "完整",
-      "crop_fill": "填滿"
+      "crop_fill": "填滿",
+      "crop_failed": "無法儲存裁切。"
     },
     "card_classic": "經典",
     "card_red_band": "紅色條帶",
@@ -936,7 +937,9 @@
     "default_view_auto": "自動",
     "hint_menu": "資料夾",
     "move": "移動",
-    "color_custom": "自訂"
+    "color_custom": "自訂",
+    "games": "遊戲",
+    "games_desc": "選擇放入資料夾的內容。"
   },
   "widget": {
     "pin_yours": "你的圖片",
@@ -1907,7 +1910,6 @@
     "square": "方塊"
   },
   "library": {
-    "title": "整理 HOME",
     "new_desc": "取個名稱，再勾選要放入的內容。在 HOME 上用 L 和 R 切換群組。",
     "create": "建立",
     "group_desc": "勾選要在此群組中顯示的內容。",
@@ -1920,7 +1922,12 @@
     "hidden": "已隱藏",
     "view_desc": "HOME 的每種檢視各自隱藏。",
     "hide_desc": "勾選的內容不會在此檢視的 HOME 上顯示，在其群組中一律顯示。",
-    "show": "顯示"
+    "show": "顯示",
+    "new_folder": "新增資料夾",
+    "new_folder_desc": "為它命名並勾選要放入的遊戲。在HOME中它們只顯示在裡面。",
+    "folder_desc": "勾選要放入的遊戲。",
+    "folder_full": "此資料夾已滿。",
+    "in_folder": "在{0}中"
   },
   "themeedit": {
     "amount": "數量",

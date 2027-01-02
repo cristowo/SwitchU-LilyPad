@@ -40,7 +40,8 @@ std::string itemValueText(const TabbedOverlayScreen::SettingItem& item) {
                 const int box = std::clamp(item.actionButtonFocus, 0, (int)item.checkGlyphs.size() - 1);
                 return (box < (int)item.options.size() ? item.options[(size_t)box] + ", " : std::string())
                     + (item.checked(box) ? i18n.tr("common.active", "Active")
-                                                  : i18n.tr("common.disabled", "Disabled"));
+                                                  : i18n.tr("common.disabled", "Disabled"))
+                    + (item.checkNote && !item.checkNote(box).empty() ? ", " + item.checkNote(box) : std::string());
             }
             return item.boolVal
                 ? i18n.tr("common.active", "Active")
@@ -1078,14 +1079,10 @@ void TabbedOverlayScreen::handleTouch(nxui::Input& input) {
                         break;
                     }
                 }
-                if (idx < 0 && slotCount > 0) {
-                    const float gap = useIconOnlyTopTabs() ? 4.f : 8.f;
-                    const float inset = 14.f;
-                    const float avail = std::max(0.f, tr.width - inset * 2.f
-                        - gap * static_cast<float>(std::max(0, slotCount - 1)));
-                    const float tabW = avail / static_cast<float>(std::max(1, slotCount));
-                    idx = (int)((tx - tr.x - inset) / std::max(1.f, tabW + gap));
-                    idx = std::clamp(idx, 0, slotCount - 1);
+                if (idx < 0) { // between two of them, or over: the closest
+                    const auto away = [tx](const auto& tab) { return std::abs(tab->rect().center().x - tx); };
+                    for (int i = 0; i < (int)tabChildren.size() && i < slotCount; ++i)
+                        if (idx < 0 || away(tabChildren[i]) < away(tabChildren[idx])) idx = i;
                 }
             } else if (railUsesPeerSlots() && m_tabBar) {
                 const int slotCount = topRailSlotCount();

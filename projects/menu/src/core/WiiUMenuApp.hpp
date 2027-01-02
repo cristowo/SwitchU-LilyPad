@@ -94,6 +94,7 @@
 #include <future>
 #include <map>
 #include <utility>
+#include <deque>
 #include <functional>
 #include <unordered_map>
 #include <unordered_set>
@@ -231,7 +232,14 @@ private:
     // What HOME shows, put in order: its groups and what is hidden from it.
     std::shared_ptr<LibraryScreen> m_library;
     std::unordered_set<std::uint64_t> m_libraryIcons; // it drew in the last frame: they are kept
-    void openLibrary(int group); // or LibraryScreen::kHidden
+    void openLibrary(int group, std::uint32_t folder = 0); // or LibraryScreen::kHidden
+    std::vector<LibraryScreen::Entry> libraryEntries() const;
+    // Chosen there: the folder each app goes to (0: none). Applied as it closes, all at once.
+    std::map<std::uint64_t, std::uint32_t> m_pendingFolders;
+    std::uint32_t pendingFolderOf(std::uint64_t id) const;
+    bool setPendingFolder(std::uint64_t id, std::uint32_t folder, bool in); // false: it is full
+    void settleFolders();
+    void createLibraryFolder();
     void drawLibraryEntry(nxui::Renderer& ren, const nxui::Rect& area, std::uint64_t id, float opacity);
     bool moveGroup(int group, int by);
     void renameGroup(int group);
@@ -732,7 +740,15 @@ private:
                                        GameOptionsScreen::ArtworkKind kind,
                                        const std::string& query = std::string());
     void openHeroCustomize(std::uint64_t titleId = 0,
-                           const std::string& titleName = {});
+                           const std::string& titleName = {},
+                           GameOptionsScreen::ArtworkKind cover = GameOptionsScreen::ArtworkKind::Hero);
+    // The crops of covers still to be made, one after another (syncSteamGridDb).
+    struct CoverCrop {
+        std::uint64_t titleId = 0;
+        SteamGridDbManager::ArtworkKind kind = SteamGridDbManager::ArtworkKind::None;
+        SteamGridDbManager::HeroPresentation crop;
+    };
+    std::deque<CoverCrop> m_coverCrops;
     void clearSteamGridDbArtwork(std::uint64_t titleId,
                                  GameOptionsScreen::ArtworkKind kind);
     void editSteamGridDbPickerQuery();

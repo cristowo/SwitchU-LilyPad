@@ -600,7 +600,8 @@ void drawTile(nxui::Renderer& ren, const Item& item, const nxui::Rect& chip, int
     drawGlass(ren, chip, 12.f, nxui::Color(1.f, 1.f, 1.f, on ? 0.14f : 0.05f), op);
     if (on) ren.drawRoundedRectOutline(chip, theme.cursorNormal.withAlpha(0.8f * op), 12.f, 2.f);
     constexpr float kPad = 8.f, kName = 26.f, kBadge = 24.f;
-    const float side = std::min(chip.width - kPad * 2.f, chip.height - (named ? kPad + kName : kPad * 2.f));
+    const float noteH = item.checkNote ? 18.f : 0.f; // on all of them, so that they stay in line
+    const float side = std::min(chip.width - kPad * 2.f, chip.height - noteH - (named ? kPad + kName : kPad * 2.f));
     const nxui::Rect picture{chip.center().x - side * 0.5f, chip.y + kPad, side, side};
     item.drawCard(ren, picture, index, on, theme, op);
     if (!named) return;
@@ -611,10 +612,13 @@ void drawTile(nxui::Renderer& ren, const Item& item, const nxui::Rect& chip, int
         switchu::material::drawCentered(ren, ctx.iconFont, item.checkGlyphs[static_cast<std::size_t>(index)], at,
                                         switchu::ui::inkOn(theme.cursorNormal, op), 17.f);
     }
-    const nxui::Rect name{chip.x + 6.f, chip.bottom() - kName - 2.f, chip.width - 12.f, kName};
+    const nxui::Rect name{chip.x + 6.f, chip.bottom() - noteH - kName - 2.f, chip.width - 12.f, kName};
     drawLine(ren, ctx.smallFont,
              fitTextToWidth(ctx.smallFont, item.options[static_cast<std::size_t>(index)], 0.66f, name.width),
              0.66f, name, HA::Center, on ? theme.textPrimary : theme.textSecondary, op);
+    if (item.checkNote)
+        drawLine(ren, ctx.smallFont, fitTextToWidth(ctx.smallFont, item.checkNote(index), 0.58f, name.width), 0.58f,
+                 {name.x, name.bottom() - 4.f, name.width, noteH}, HA::Center, theme.textPrimary, op);
 }
 
 // One chip per box: [check] icon label. The focused one is item.primaryHit,

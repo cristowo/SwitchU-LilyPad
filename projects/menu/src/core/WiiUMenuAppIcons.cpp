@@ -8,7 +8,7 @@
 #include "icons/PackGlyphs.hpp"
 #include "icons/ReadyIcons.hpp"
 
-#include <nxui/third_party/stb/stb_image.h>
+#include <nxui/core/ImageDecode.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -90,8 +90,7 @@ bool decodeFound(icons::ReadyIcons& found, const icons::HslAdjust& hsl, const st
                     picture.icon = {};
                 continue;
             }
-            int channels = 0;
-            if (stbi_uc* pixels = stbi_load(picture.path.c_str(), &picture.icon.w, &picture.icon.h, &channels, 4)) {
+            if (stbi_uc* pixels = nxui::image::decodeFile(picture.path.c_str(), 0, picture.icon.w, picture.icon.h)) {
                 picture.icon.rgba.assign(pixels, pixels + static_cast<std::size_t>(picture.icon.w) * picture.icon.h * 4);
                 stbi_image_free(pixels);
             } else {

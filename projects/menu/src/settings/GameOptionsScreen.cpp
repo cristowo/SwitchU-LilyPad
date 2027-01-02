@@ -101,6 +101,13 @@ GameOptionsScreen::ArtworkKind GameOptionsScreen::squareKind() const {
     return faceOf(m_game.titleId, RowShape::Square) == Kind::None ? Kind::None : Kind::SquareCover;
 }
 
+bool GameOptionsScreen::coverCropped(std::uint64_t titleId, ArtworkKind kind) {
+    using Manager = SteamGridDbManager::ArtworkKind;
+    return SteamGridDbManager::hasCoverCrop(titleId, kind == Kind::Poster ? Manager::Poster
+        : kind == Kind::PosterWide ? Manager::GridWide
+        : squareArtOf(titleId) == Kind::Icon ? Manager::Icon : Manager::GridSquare);
+}
+
 TabbedOverlayScreen::SettingItem::ExtraButton GameOptionsScreen::cropButton(
     bool own, std::function<void(SettingItem&)> press) {
     return {0xE89F, nxui::I18n::instance().tr("game.steamgriddb.customize_hero_desc", "Crop: zoom and position."), // open_with
@@ -312,6 +319,10 @@ void GameOptionsScreen::buildTabs() {
         row.onChange = [this, kind](SettingItem&) {
             if (m_selectArtworkCb) m_selectArtworkCb(kind);
         };
+        if (hasArt && kind != ArtworkKind::Hero && kind != ArtworkKind::Logo)
+            row.extras.push_back(cropButton(coverCropped(m_game.titleId, kind), [this, kind](SettingItem&) {
+                if (m_cropCoverCb) m_cropCoverCb(kind);
+            }));
         artwork.items.push_back(std::move(row));
     };
     addArtworkActions("game.steamgriddb.hero", "Background",

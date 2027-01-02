@@ -81,7 +81,9 @@
     "rename": "Rinomina",
     "style_classic": "Classica",
     "style_tab": "Scheda",
-    "color_custom": "Personalizzato"
+    "color_custom": "Personalizzato",
+    "games": "Giochi",
+    "games_desc": "Scegli cosa va nella cartella."
   },
   "gamecard": {
     "read_failed_title": "Scheda di gioco",
@@ -607,7 +609,7 @@
       "square_cover_desc": "1x1, 2x2 e 3x3. Copertina o icona.",
       "square_cover": "Quadrata",
       "hero_missing": "Nessuna immagine Hero",
-      "hero_saved": "Ritaglio Hero salvato.",
+      "hero_saved": "Inquadratura salvata.",
       "hero_slot_landscape": "Orizzontale",
       "hero_slot_portrait": "Verticale",
       "cleared": "Immagini SteamGridDB cancellate.",
@@ -617,7 +619,8 @@
       "crop_unsaved": "Le modifiche non sono salvate.",
       "crop_discard": "Scarta",
       "crop_whole": "Intera",
-      "crop_fill": "Riempi"
+      "crop_fill": "Riempi",
+      "crop_failed": "Impossibile salvare l'inquadratura."
     },
     "card_classic": "Classica",
     "card_red_band": "Fascia rossa",
@@ -1907,7 +1910,6 @@
     "square": "Quadrato"
   },
   "library": {
-    "title": "Organizza HOME",
     "new_desc": "Dagli un nome e spunta cosa contiene. Su HOME, L e R passano da un gruppo all'altro.",
     "create": "Crea",
     "group_desc": "Spunta ciò che vuoi vedere in questo gruppo.",
@@ -1920,7 +1922,12 @@
     "hidden": "Nascosti",
     "view_desc": "Ogni vista di HOME nasconde i suoi.",
     "hide_desc": "Ciò che spunti non appare su HOME in questa vista. Nei suoi gruppi sì, sempre.",
-    "show": "Mostra"
+    "show": "Mostra",
+    "new_folder": "Nuova cartella",
+    "new_folder_desc": "Dalle un nome e spunta i giochi da metterci. Su HOME compaiono solo lì.",
+    "folder_desc": "Spunta i giochi da metterci.",
+    "folder_full": "Questa cartella è piena.",
+    "in_folder": "in {0}"
   },
   "themeedit": {
     "amount": "Quantità",

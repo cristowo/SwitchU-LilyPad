@@ -8,7 +8,28 @@
 #include <cstring>
 #include <string>
 
+namespace switchu::daemon {
+
+// The time service, open only while it is asked. Held open it keeps 5 or 6 of its
+// sessions, which the whole console shares: with many sysmodules, games and homebrew
+// then failed to start (0x4D59). From PoloNX/SwitchU 4739963.
+struct TimeSession {
+    const Result rc = timeInitialize(); // counted: the clock worker may have its own
+    TimeSession() = default;
+    ~TimeSession() { if (R_SUCCEEDED(rc)) timeExit(); }
+    TimeSession(const TimeSession&) = delete;
+    TimeSession& operator=(const TimeSession&) = delete;
+};
+
+} // namespace switchu::daemon
+
 namespace switchu::daemon::menu_la {
+
+// The last time handed to a menu, for when no session is left. Not after a sleep:
+// whether the tick counted it is not certain, and a wrong clock is worse than none.
+static smi::MenuTimeSeed g_lastSeed{};
+static uint64_t g_lastSeedTick = 0;
+static void forgetTimeSeed() { g_lastSeed = {}; }
 
 static constexpr AppletId kMenuAppletId = AppletId_LibraryAppletPhotoViewer;
 static constexpr bool kEnableExternalContentLaunch = true;
@@ -164,16 +185,35 @@ inline Result startPrepared(smi::MenuStartMode mode, const smi::SystemStatus& st
     // the daemon's working POSIX + TZ offset so the menu can seed a local clock.
     {
         smi::MenuTimeSeed seed{};
-        Result timeRc = timeGetCurrentTime(TimeType_UserSystemClock, &seed.posix_utc);
-        if (R_FAILED(timeRc))
-            timeRc = timeGetCurrentTime(TimeType_NetworkSystemClock, &seed.posix_utc);
-        if (R_FAILED(timeRc))
-            timeRc = timeGetCurrentTime(TimeType_LocalSystemClock, &seed.posix_utc);
-        if (R_SUCCEEDED(timeRc) && seed.posix_utc != 0) {
-            TimeCalendarTime cal{};
-            TimeCalendarAdditionalInfo info{};
-            if (R_SUCCEEDED(timeToCalendarTimeWithMyRule(seed.posix_utc, &cal, &info)))
-                seed.tz_offset_sec = info.offset;
+        const uint64_t askedAt = armGetSystemTick();
+        Result timeRc = 0;
+        {
+            const TimeSession time;
+            timeRc = time.rc;
+            if (R_SUCCEEDED(time.rc)) {
+                timeRc = timeGetCurrentTime(TimeType_UserSystemClock, &seed.posix_utc);
+                if (R_FAILED(timeRc))
+                    timeRc = timeGetCurrentTime(TimeType_NetworkSystemClock, &seed.posix_utc);
+                if (R_FAILED(timeRc))
+                    timeRc = timeGetCurrentTime(TimeType_LocalSystemClock, &seed.posix_utc);
+            }
+            if (R_SUCCEEDED(timeRc) && seed.posix_utc != 0) {
+                TimeCalendarTime cal{};
+                TimeCalendarAdditionalInfo info{};
+                if (R_SUCCEEDED(timeToCalendarTimeWithMyRule(seed.posix_utc, &cal, &info)))
+                    seed.tz_offset_sec = info.offset;
+                g_lastSeed = seed;
+                g_lastSeedTick = armGetSystemTick();
+            }
+        }
+        const uint64_t now = armGetSystemTick();
+        switchu::FileLog::log("[menu_la] time asked rc=0x%X us=%lu", timeRc,
+                              static_cast<unsigned long>(armTicksToNs(now - askedAt) / 1000));
+        if (R_FAILED(timeRc) && g_lastSeed.posix_utc != 0) {
+            seed = g_lastSeed;
+            seed.posix_utc += armTicksToNs(now - g_lastSeedTick) / 1'000'000'000ULL;
+        }
+        if (seed.posix_utc != 0) {
             const Result pushRc = libappletPushInData(&g_holder, &seed, sizeof(seed));
             switchu::FileLog::log(
                 "[menu_la] PushTimeSeed rc=0x%X posix=%llu tz=%d",

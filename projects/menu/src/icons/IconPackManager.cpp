@@ -1,7 +1,7 @@
 #include "IconPackManager.hpp"
 #include "widgets/AdaptiveIconLoad.hpp"
 
-#include <nxui/third_party/stb/stb_image.h>
+#include <nxui/core/ImageDecode.hpp>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <nxui/third_party/stb/stb_image_write.h>
 
@@ -611,12 +611,10 @@ std::string ensurePackPreview(const std::string& packDir, const std::string& pac
         if (row >= kRows)
             break;
 
-        int gw = 0, gh = 0, ch = 0;
-        std::uint8_t* pixels = stbi_load(glyphPath.c_str(), &gw, &gh, &ch, 4);
-        if (!pixels || gw <= 0 || gh <= 0) {
-            if (pixels) stbi_image_free(pixels);
+        int gw = 0, gh = 0;
+        std::uint8_t* pixels = nxui::image::decodeFile(glyphPath.c_str(), 0, gw, gh);
+        if (!pixels)
             continue;
-        }
 
         const int cellX = col * kCell;
         const int cellY = row * kCell;

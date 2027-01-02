@@ -8,6 +8,7 @@
 #include "widgets/MaterialIcon.hpp"
 #include <nxui/core/I18n.hpp>
 #include <algorithm>
+#include <set>
 
 using switchu::widgets::isWidgetTitleId;
 using switchu::widgets::widgetIdFromTitleId;
@@ -273,9 +274,99 @@ void WiiUMenuApp::showMenuBesideGrid(std::string title, std::vector<ContextMenu:
     focusManager().setFocus(m_contextMenu.get());
 }
 
-// + > Groups, or > Hidden: the library, on that group or on the hidden ones.
-void WiiUMenuApp::openLibrary(int group) {
+std::uint32_t WiiUMenuApp::pendingFolderOf(std::uint64_t id) const {
+    const auto chosen = m_pendingFolders.find(id);
+    return chosen != m_pendingFolders.end() ? chosen->second : m_folderStore.folderForTitle(id);
+}
+
+bool WiiUMenuApp::setPendingFolder(std::uint64_t id, std::uint32_t folder, bool in) {
+    const std::uint32_t from = m_folderStore.folderForTitle(id);
+    if (!in) { // back to the one it came from, if that is another
+        m_pendingFolders[id] = from == folder ? 0 : from;
+        return true;
+    }
+    const auto* to = m_folderStore.find(folder);
+    if (!to) return false;
+    std::size_t inside = to->titleCount();
+    for (const auto& [title, chosen] : m_pendingFolders) {
+        const bool was = m_folderStore.folderForTitle(title) == folder;
+        if (was && chosen != folder) --inside;
+        else if (!was && chosen == folder) ++inside;
+    }
+    if (from != folder && inside >= m_folderStore.capacity(*to)) return false;
+    m_pendingFolders[id] = folder;
+    return true;
+}
+
+// Before the hidden ones: one that leaves its folder can be hidden, in one it can't.
+void WiiUMenuApp::settleFolders() {
+    auto chosen = std::exchange(m_pendingFolders, {});
+    std::erase_if(chosen, [this](const auto& app) { return m_folderStore.folderForTitle(app.first) == app.second; });
+    if (chosen.empty()) return;
+    std::set<std::uint32_t> changed;
+    for (const auto& [id, folder] : chosen) // all out first: it is room for the others
+        if (const std::uint32_t from = m_folderStore.folderForTitle(id)) {
+            m_folderStore.removeTitle(from, id);
+            changed.insert(from);
+        }
+    for (const auto& [id, folder] : chosen) {
+        if (folder == 0 || !m_folderStore.addTitle(folder, id)) continue;
+        changed.insert(folder);
+        m_pendingHiddenViews.erase(id);
+    }
+    DebugLog::log("[folders] %zu apps moved, %zu folders changed", chosen.size(), changed.size());
+    if (!saveFoldersOrReport("organize")) { // all as it was
+        m_dialogReturnFocus = m_grid->focusManager().current();
+        return;
+    }
+    for (auto* slots : {&m_layoutSlots, &m_portraitLayoutSlots}) // those in a folder leave their place on HOME
+        for (auto& slot : *slots)
+            if (chosen.count(slot) && m_folderStore.folderForTitle(slot) != 0) slot = 0;
+    for (const std::uint32_t folder : changed) refreshFolderPeekComposite(folder);
+    m_layoutDirty = true;
+    if (m_openFolderId == 0) m_groupsDirty = true; // HOME is made again with them, in settleGroups()
+    else if (changed.count(m_openFolderId)) {
+        const int at = m_grid->focusedGlobalIndex();
+        const std::uint64_t focus = at >= 0 && at < m_model.count() ? m_model.at(at).titleId : 0;
+        applyDisplayModel(buildOpenFolderModel(m_openFolderId),
+                          m_folderStore.folderForTitle(focus) == m_openFolderId ? focus : 0, false);
+    }
+    if (m_openFolderId != 0) saveMenuLayout();
+}
+
+void WiiUMenuApp::createLibraryFolder() {
+    requestTextEntry(tr("library.new_folder", "New folder"), tr("folder.name_guide", "Enter a folder name"), {}, 48, false,
+        [this](const std::string& typed) {
+            const std::string name = trimmed(typed);
+            if (name.empty()) return;
+            const std::uint32_t id = m_folderStore.create(name);
+            if (id == 0 || !saveFoldersOrReport("create")) return;
+            joinShownGroup(folderTitleId(id));
+            m_groupsDirty = true; // it has its place as HOME is made again
+            m_library->setEntries(libraryEntries());
+            m_library->showFolder(id); // what goes in it, next
+        });
+}
+
+std::vector<LibraryScreen::Entry> WiiUMenuApp::libraryEntries() const {
     using Entry = LibraryScreen::Entry;
+    std::vector<Entry> entries;
+    for (const auto& app : m_allApps) entries.push_back({app.titleId, app.title, Entry::Kind::App, kEveryHomeView});
+    for (const auto& folder : m_folderStore.all())
+        entries.push_back({folderTitleId(folder.id), folder.name, Entry::Kind::Folder, 0u});
+    for (const auto& widget : m_widgetStore.all())
+        entries.push_back({widgetTitleId(widget.id), widgetTitle(widget), Entry::Kind::Widget,
+                           switchu::widgets::supportedSizes(widget.type, AppLayoutMode::DynamicLine).empty()
+                               ? kEveryHomeView & ~homeViewBit(HomeView::Row) : kEveryHomeView});
+    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+        return foldText(a.name) < foldText(b.name);
+    });
+    return entries;
+}
+
+// + > Groups, or > Hidden: the library, on that group or on the hidden ones. A folder's
+// options open it on what the folder has.
+void WiiUMenuApp::openLibrary(int group, std::uint32_t folder) {
     m_contextMenu->hide();
     if (!m_library) {
         m_library = std::make_shared<LibraryScreen>();
@@ -296,8 +387,10 @@ void WiiUMenuApp::openLibrary(int group) {
             });
         m_library->onClosed([this]() {
             m_navigator.routeDidClose(switchu::navigation::Route::Library);
+            settleFolders();
             settleHiddenViews();
             if (m_navigator.route() != switchu::navigation::Route::Home) return; // another screen took over
+            if (m_dialog->isActive()) return; // it could not be saved
             paceShelfAfterOverlayClose();
             if (auto* focused = m_grid->focusManager().current()) focusManager().setFocus(focused);
         });
@@ -308,19 +401,6 @@ void WiiUMenuApp::openLibrary(int group) {
     m_library->setAccessibilityVoiceEnabled(m_config.accessibilityEnabled);
     m_library->setAccessibilitySpeechPreferences(m_config.accessibilitySpeakHints, m_config.accessibilitySpeakPosition);
 
-    std::vector<Entry> entries;
-    for (const auto& app : m_allApps) // in a folder, it is the folder that is or isn't there
-        entries.push_back({app.titleId, app.title, Entry::Kind::App,
-                           m_folderStore.folderForTitle(app.titleId) == 0 ? kEveryHomeView : 0u});
-    for (const auto& folder : m_folderStore.all())
-        entries.push_back({folderTitleId(folder.id), folder.name, Entry::Kind::Folder, 0u});
-    for (const auto& widget : m_widgetStore.all())
-        entries.push_back({widgetTitleId(widget.id), widgetTitle(widget), Entry::Kind::Widget,
-                           switchu::widgets::supportedSizes(widget.type, AppLayoutMode::DynamicLine).empty()
-                               ? kEveryHomeView & ~homeViewBit(HomeView::Row) : kEveryHomeView});
-    std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
-        return foldText(a.name) < foldText(b.name);
-    });
     const unsigned off = hiddenHomeViews(m_config.hiddenViews) & ~homeViewBit(homeView());
     std::vector<HomeView> views;
     for (const HomeView view : {HomeView::Grid, HomeView::Row, HomeView::Cartridges})
@@ -331,6 +411,19 @@ void WiiUMenuApp::openLibrary(int group) {
         std::vector<LibraryScreen::Group> groups;
         for (const auto& group : m_config.groups) groups.push_back({group.name, group.icon});
         return groups;
+    };
+    host.folders = [this]() {
+        std::vector<LibraryScreen::Folder> folders;
+        for (const auto& each : m_folderStore.all()) folders.push_back({each.id, each.name});
+        return folders;
+    };
+    host.folderOf = [this](std::uint64_t id) { return pendingFolderOf(id); };
+    host.setInFolder = [this](std::uint64_t id, std::uint32_t to, bool in) { return setPendingFolder(id, to, in); };
+    host.createFolder = [this]() { createLibraryFolder(); };
+    host.folderOptions = [this](std::uint32_t id) {
+        settleFolders(); // what they say and show of it
+        m_library->hide();
+        if (!m_dialog->isActive()) showFolderContextMenu(id); // (it could not be saved)
     };
     host.count = [this](int at) {
         const auto& titles = m_config.groups[static_cast<std::size_t>(at)].titles;
@@ -360,10 +453,10 @@ void WiiUMenuApp::openLibrary(int group) {
         m_config.groups[static_cast<std::size_t>(at)].icon = icon;
         queueConfigSave();
     };
-    host.draw = [this](nxui::Renderer& ren, const nxui::Rect& area, const Entry& entry, float opacity) {
+    host.draw = [this](nxui::Renderer& ren, const nxui::Rect& area, const LibraryScreen::Entry& entry, float opacity) {
         drawLibraryEntry(ren, area, entry.id, opacity);
     };
-    m_library->prepare(std::move(host), std::move(entries), std::move(views), homeView(), group);
+    m_library->prepare(std::move(host), libraryEntries(), std::move(views), homeView(), group, folder);
     m_audio.playSfx(Sfx::ModalShow);
     m_navigator.navigate(switchu::navigation::Route::Library);
     m_library->show();

@@ -1,6 +1,6 @@
 #include "AdaptiveIconLoad.hpp"
 
-#include <nxui/third_party/stb/stb_image.h>
+#include <nxui/core/ImageDecode.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -367,13 +367,10 @@ bool decodeMaybeAdaptiveIcon(const std::string& path,
     if (path.empty())
         return false;
 
-    int w = 0, h = 0, ch = 0;
-    std::uint8_t* data = stbi_load(path.c_str(), &w, &h, &ch, 4);
-    if (!data || w <= 0 || h <= 0) {
-        if (data)
-            stbi_image_free(data);
+    int w = 0, h = 0;
+    std::uint8_t* data = nxui::image::decodeFile(path.c_str(), 0, w, h);
+    if (!data)
         return false;
-    }
 
     std::uint8_t* owned = data;
     bool stbiOwned = true;
@@ -574,13 +571,10 @@ bool probeIconLooksColour(const std::string& path) {
             return it->second.colour;
     }
 
-    int w = 0, h = 0, ch = 0;
-    std::uint8_t* data = stbi_load(path.c_str(), &w, &h, &ch, 4);
-    if (!data || w <= 0 || h <= 0) {
-        if (data)
-            stbi_image_free(data);
+    int w = 0, h = 0;
+    std::uint8_t* data = nxui::image::decodeFile(path.c_str(), 0, w, h);
+    if (!data)
         return false;
-    }
     const MonoStats stats = sampleMonochrome(data, w, h);
     stbi_image_free(data);
     const bool colour = !stats.mono;
@@ -597,13 +591,10 @@ bool probeIconMeanHsl(const std::string& path, float& outH, float& outS, float& 
     outL = 0.55f;
     if (path.empty())
         return false;
-    int w = 0, h = 0, ch = 0;
-    std::uint8_t* data = stbi_load(path.c_str(), &w, &h, &ch, 4);
-    if (!data || w <= 0 || h <= 0) {
-        if (data)
-            stbi_image_free(data);
+    int w = 0, h = 0;
+    std::uint8_t* data = nxui::image::decodeFile(path.c_str(), 0, w, h);
+    if (!data)
         return false;
-    }
     const bool ok = sampleMeanHsl(data, w, h, outH, outS, outL);
     stbi_image_free(data);
     return ok;

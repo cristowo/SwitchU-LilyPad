@@ -41,6 +41,20 @@ int main(int argc, char** argv) {
     const std::string from = std::string(own::kPicturesDir) + "/one.png", other = std::string(own::kPicturesDir) + "/two.png";
     picture(from, 20);
     picture(other, 200);
+    {   // Read from a file as stb does, and shrunk; a broken or missing one is not a picture.
+        int w = 0, h = 0, sw = 0, sh = 0, ch = 0;
+        std::uint8_t* const mine = nxui::image::decodeFile(from.c_str(), 0, w, h);
+        std::uint8_t* const theirs = stbi_load(from.c_str(), &sw, &sh, &ch, 4);
+        assert(mine && theirs && w == sw && h == sh && std::equal(mine, mine + w * h * 4, theirs));
+        std::free(mine);
+        std::free(theirs);
+        std::uint8_t* const small = nxui::image::decodeFile(from.c_str(), 32, w, h);
+        assert(small && w == 32 && h == 18);
+        std::free(small);
+        std::ofstream("broken.png") << "not a picture";
+        assert(!nxui::image::decodeFile("broken.png", 0, w, h) && w == 0 && h == 0);
+        assert(!nxui::image::decodeFile("nothing.png", 0, w, h) && !nxui::image::decodeFile(nullptr, 0, w, h));
+    }
 
     assert(own::slug("  Mi Niño: ¡Él!  ") == "mi-nino-el" && own::slug("日本") == "theme");
     assert(own::freeName("A", [](const std::string& n) { return n == "A" || n == "A 2"; }) == "A 3");

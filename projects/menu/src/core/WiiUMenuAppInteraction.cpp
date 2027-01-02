@@ -3090,6 +3090,7 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
         clearSteamGridDbArtwork(titleId, kind);
     });
     m_gameOptions->onCustomizeHero([this]() { openHeroCustomize(); });
+    m_gameOptions->onCropCover([this](GameOptionsScreen::ArtworkKind kind) { openHeroCustomize(0, {}, kind); });
     m_audio.playSfx(Sfx::ModalShow);
     m_gameOptionsTitleId = titleId;
     m_navigator.navigate(switchu::navigation::Route::GameOptions);
@@ -3174,6 +3175,7 @@ void WiiUMenuApp::refreshFolderOptions(std::uint32_t folderId) {
     const std::uint64_t pseudo = folderTitleId(folderId);
     FolderOptionsScreen::FolderInfo info;
     info.id = folder.id;
+    info.titleId = pseudo;
     info.name = folder.name;
     info.itemCount = static_cast<int>(folder.titleCount());
     info.onHome = m_openFolderId == 0;
@@ -3243,6 +3245,10 @@ void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
         if (m_folderOptions) m_folderOptions->hide();
         m_navigator.resetToHome();
         requestOpenFolder(folderId);
+    });
+    m_folderOptions->onGames([this, folderId]() {
+        m_folderOptions->hide();
+        openLibrary(0, folderId);
     });
     m_folderOptions->onRename([this, folderId]() {
         if (m_folderOptions) m_folderOptions->hide();
@@ -3315,6 +3321,9 @@ void WiiUMenuApp::showFolderContextMenu(std::uint32_t folderId) {
         refreshFolderLogo(folderId);
     });
     m_folderOptions->onClearArtwork([this, folderId](GameOptionsScreen::ArtworkKind kind) { clearFolderArt(folderId, kind); });
+    m_folderOptions->onCropCover([this, folderId, name](GameOptionsScreen::ArtworkKind kind) {
+        openHeroCustomize(folderTitleId(folderId), name, kind);
+    });
     m_folderOptions->onCustomizeHero([this, folderId, name]() {
         openHeroCustomize(folderTitleId(folderId), name);
     });

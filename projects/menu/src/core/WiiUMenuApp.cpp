@@ -615,8 +615,8 @@ bool WiiUMenuApp::presentInitialFrame(nxui::Renderer& ren) {
         std::getline(memo, m_bgMemoPath);
         if (m_bgMemoPath.empty())
             return;
-        int w = 0, h = 0, channels = 0;
-        stbi_uc* pixels = stbi_load(m_bgMemoPath.c_str(), &w, &h, &channels, 4);
+        int w = 0, h = 0;
+        stbi_uc* pixels = nxui::image::decodeFile(m_bgMemoPath.c_str(), 0, w, h);
         if (!pixels)
             return;
         // Larger ones are scaled by the usual path.
@@ -1899,6 +1899,7 @@ void WiiUMenuApp::onDestroy() {
     if (m_steamGridDbPicker) m_steamGridDbPicker->wait(); // (it cancels its search)
     if (m_steamGridDbBrowseFuture.valid()) m_steamGridDbBrowseFuture.wait();
     if (m_steamGridDbApplyFuture.valid()) m_steamGridDbApplyFuture.wait();
+    for (const auto& next : std::exchange(m_coverCrops, {})) SteamGridDbManager::cropCover(next.titleId, next.kind, next.crop);
     DebugLog::log("[shutdown] downloads done");
     // Its cover downloads use the same HTTP runtime.
     m_switify.stop();
@@ -9718,6 +9719,9 @@ void WiiUMenuApp::buildGrid() {
         else if (m_folderOptions && m_folderOptions->isActive())
             focusManager().setFocus(m_folderOptions.get());
     });
+    m_heroCustomize->onCropCover([this](std::uint64_t titleId, SteamGridDbManager::ArtworkKind kind, const auto& crop) {
+        m_coverCrops.push_back({titleId, kind, crop});
+    });
     m_heroCustomize->onSaved([this](std::uint64_t titleId) {
         if (m_steamGridDbBackdrop)
             m_steamGridDbBackdrop->invalidateArtworkCaches();
@@ -9726,13 +9730,13 @@ void WiiUMenuApp::buildGrid() {
             && m_gameOptionsTitleId == titleId) {
             refreshGameOptionsArt(titleId);
             m_gameOptions->requestToast(nxui::I18n::instance().tr(
-                "game.steamgriddb.hero_saved", "Hero crop saved."));
+                "game.steamgriddb.hero_saved", "Crop saved."));
         } else if (m_folderOptions && m_folderOptions->isActive()
                    && isFolderTitleId(titleId)
                    && folderIdFromTitleId(titleId) == m_folderOptionsId) {
             refreshFolderOptions(m_folderOptionsId);
             m_folderOptions->requestToast(nxui::I18n::instance().tr(
-                "game.steamgriddb.hero_saved", "Hero crop saved."));
+                "game.steamgriddb.hero_saved", "Crop saved."));
         }
     });
     if (m_overlayLayer)
@@ -13683,9 +13687,9 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
         }
         add(buttonGlyph(nxui::Button::A), i18n.tr("hint.select", "Select"));
         add(buttonGlyph(nxui::Button::B), i18n.tr("hint.back", "Back"));
-        if (m_library->onGroup()) {
+        if (m_library->onGroup() || m_library->onFolder()) {
             add(buttonGlyph(nxui::Button::X), i18n.tr("hint.options", "Options"));
-            if (m_config.groups.size() > 1) add(buttonGlyph(nxui::Button::Y), i18n.tr("library.move", "Move group"));
+            if (m_library->onGroup() && m_config.groups.size() > 1) add(buttonGlyph(nxui::Button::Y), i18n.tr("library.move", "Move group"));
         }
         add(glyphPair(buttonGlyph(nxui::Button::L), buttonGlyph(nxui::Button::R)), i18n.tr("hint.section", "Section"));
         return hints;
@@ -15232,7 +15236,7 @@ void WiiUMenuApp::setHiddenViews(const std::map<std::uint64_t, unsigned>& hidden
     if (changed == 0) return;
     DebugLog::log("[hide] %zu titles, views %u changed", hidden.size(), changed);
     queueConfigSave();
-    if (changed & here) {
+    if ((changed & here) && m_openFolderId == 0) { // (in a folder, it is made again on the way out)
         const int cell = m_grid->focusedGlobalIndex();
         applyDisplayModel(buildRootFolderModel(), shown, false);
         if (shown == 0 && m_model.count() > 0)

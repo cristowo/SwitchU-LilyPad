@@ -1,42 +1,33 @@
-![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/banner.jpg)
+![SwitchU LilyPad](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.6.0/screenshots/banner.jpg)
 
-New ways for a game to start, every picture in one go, the SD card over USB, and a HOME that comes back sooner. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+Your covers framed the way you like, folders filled in one go, and a background as strong or as faint as you want. Coming from an earlier version? Extract over it: your settings, order and themes are kept. *(En español, al final.)*
+
+### New in 2.6
+
+- **Frame each cover**: move it and zoom, as you already could with the background. The button with the arrows, beside each cover in the options of a game (**X**) or of a folder; **L** and **R** go from tall to wide and square. It looks the same on HOME, on the boxes and on the cartridges, and the whole picture is kept: *Reset* brings it back.
+- **Fill a folder in one go**: **Games**, in its options, or **+ → Groups**, which now has your folders too. Tick all the games you want. One that is in another folder says so, and moves here if you tick it. New folders are made there as well.
+- **How strong the background is**, for the grid, the row, the shelves and the folders, each with its own. In **Customize → Backgrounds and covers**. Saved styles keep it.
+
+### Fixed
+
+- **YouTube**: a song that was already playing is not asked for again after a long pause, on *Previous*, on repeat or after waking the console. Before, YouTube could refuse it.
+- **SwitchU Manager**: if you turn SwitchU off and then copy a new version over it, the Manager sorts it out by itself. Before, it got stuck.
+- **Error 0x4D59** when opening games or homebrew, on consoles with many sysmodules: one of its causes is gone, as the menu no longer keeps the time service open.
+- **Backgrounds, logos and icons** are read from the SD card in large pieces, so they load sooner.
+
+### Thanks
+
+To **[bshurikan](https://github.com/bshurikan)** and **[PoloNX](https://github.com/PoloNX)**: framing the covers and choosing the games from the folder are ideas of the current [SwitchU](https://github.com/PoloNX/SwitchU), made here in our own way, and the fixes of the time service and of the Manager follow theirs ([4739963](https://github.com/PoloNX/SwitchU/commit/4739963), [53a9c15](https://github.com/PoloNX/SwitchU/commit/53a9c15)).
+
+### Since 2.5
 
 | Into its background | The others move away | Its logo goes to the middle |
 | --- | --- | --- |
-| ![A game opens into its background](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-scene.webp) | ![Only the chosen game is left](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-apart.webp) | ![The logo on HOME goes to the middle](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-logo.webp) |
+| ![A game opens into its background](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.6.0/screenshots/start-scene.webp) | ![Only the chosen game is left](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.6.0/screenshots/start-apart.webp) | ![The logo on HOME goes to the middle](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.6.0/screenshots/start-logo.webp) |
 
-### In 2.5.1
+More ways to start a game, every picture from SteamGridDB in one go, the SD card on your PC over USB, and a HOME that comes back sooner. [All of it, in the notes of 2.5.1](https://github.com/cristowo/SwitchU-LilyPad/releases/tag/v2.5.1).
 
-- **Each saved style keeps its animations** too, and how the screen closes. Those you already had take the ones you have now: to change them, save the style again with the same name.
-- **With the background already on HOME**, the animations of the logo and the rest come up equally often. Before, only those of the logo did.
-
-### New in 2.5
-
-- **More ways to start a game**, for cartridges, boxes, discs and now plain icons and covers too. They have their own section, **Customize → When a game starts**, which plays each one with one of your games as you go over it. Tick several and they take turns. If HOME already shows the background of the game, its logo can go to the middle.
-- **Every picture in one go**, from SteamGridDB: tick covers, backgrounds or logos, and it counts what is missing and downloads only that. Nothing you have is deleted, and if you stop it, it goes on from there. In **Customize → Backgrounds and covers → Download**.
-- **The SD card on your PC, over USB**: *USB connection* in the quick settings, and plug the cable in. It takes the place of *Album*, which is still on HOME.
-- **Storage**: what your games and each folder in `switch` take, and several games deleted at once.
-- **Music** and **Power**, tidied up: a table with what plays on HOME, when locked and with the screen off; and auto-sleep for handheld and TV, side by side.
-- **Backgrounds** in the grid, the row, the shelves or the folders: you choose where, in one place.
-- **The shops** are now inside *Themes* and *Icons*.
-
-| The animations, with preview | Every picture at once |
-| --- | --- |
-| ![Choosing the animations of cartridges, with a preview](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-options.jpg) | ![What to download, with what is missing](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/artwork-download.jpg) |
-
-| USB connection | The space, at a glance |
-| --- | --- |
-| ![Quick settings, with the USB connection on](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/quick-settings.jpg) | ![What takes the space of the SD card](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/storage.jpg) |
-
-### Faster and fixed
-
-- **Back to HOME from a game**: its first picture comes up 0.2 to 0.6 s after the menu starts (about 1 s after pressing HOME, on our console), and the covers you left are already there.
-- **Covers, icons and backgrounds** are kept ready to draw, and covers and backgrounds use a quarter of the memory. The first time, the menu prepares them while you do nothing.
-- **Changing view** no longer gets stuck.
-- **The preview of a cartridge** is the same one you then see on HOME.
-
-Do you make homebrew? [How it was done, and what did not work](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/PERFORMANCE.md).
+Do you make homebrew? [How it was made faster, and what did not work](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/PERFORMANCE.md).
 
 ### Install
 
@@ -51,39 +42,30 @@ Do you make homebrew? [How it was done, and what did not work](https://github.co
 <details>
 <summary><b>Español</b></summary>
 
-Más formas de iniciar un juego, todas las imágenes de una vez, la SD por USB y un HOME que vuelve antes. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
+Tus carátulas encuadradas a tu gusto, las carpetas llenas de una vez y un fondo tan fuerte o tan suave como quieras. Si ya tenías una versión anterior, extrae encima: tus ajustes, tu orden y tus temas se quedan como están.
 
-### En la 2.5.1
+### Nuevo en la 2.6
 
-- **Cada estilo guardado recuerda también sus animaciones**, y cómo se cierra la pantalla. Los que ya tenías toman las que usas ahora: para cambiarlas, guarda el estilo otra vez con el mismo nombre.
-- **Con el fondo ya puesto en HOME**, las animaciones del logo y las demás salen por igual. Antes solo salían las del logo.
+- **Encuadra cada carátula**: muévela y acércala, como ya podías hacer con el fondo. Es el botón de las flechas, junto a cada carátula en las opciones de un juego (**X**) o de una carpeta; con **L** y **R** pasas de la vertical a la horizontal y a la cuadrada. Se ve igual en HOME, en las cajas y en los cartuchos, y la imagen entera se conserva: *Restablecer* la trae de vuelta.
+- **Llena una carpeta de una vez**: **Juegos**, en sus opciones, o **+ → Grupos**, donde ahora también están tus carpetas. Marca todos los juegos que quieras. El que está en otra carpeta lo dice, y se mueve a esta si lo marcas. Ahí también se crean carpetas nuevas.
+- **La fuerza del fondo**, para la cuadrícula, la fila, la estantería y las carpetas, cada una con la suya. En **Personalizar → Fondos y carátulas**. Los estilos guardados la recuerdan.
 
-### Nuevo en la 2.5
+### Arreglado
 
-- **Más formas de iniciar un juego**, para cartuchos, cajas, discos y ahora también iconos y carátulas planas. Tienen su propia sección, **Personalizar → Al iniciar un juego**, que reproduce cada una con un juego tuyo al pasar por ella. Marca varias y se turnan. Si HOME ya muestra el fondo del juego, su logo puede ir al centro.
-- **Todas las imágenes de una vez**, de SteamGridDB: marca carátulas, fondos o logos, y cuenta lo que falta y baja solo eso. No se borra nada de lo que tienes y, si lo paras, sigue desde ahí. En **Personalizar → Fondos y carátulas → Descargar**.
-- **La SD en tu PC, por USB**: *Conexión USB* en los ajustes rápidos, y conecta el cable. Ocupa el lugar de *Álbum*, que sigue en HOME.
-- **Almacenamiento**: lo que pesan tus juegos y cada carpeta de `switch`, y varios juegos borrados a la vez.
-- **Música** y **Energía**, ordenadas: una tabla con lo que suena en HOME, en el bloqueo y con la pantalla apagada; y el reposo automático en portátil y en el televisor, lado a lado.
-- **Los fondos** en la cuadrícula, la fila, la estantería o las carpetas: eliges dónde, en un solo sitio.
-- **Las tiendas** están ahora dentro de *Temas* y de *Iconos*.
+- **YouTube**: una canción que ya sonaba no se vuelve a pedir tras una pausa larga, con *Anterior*, en repetición o al despertar la consola. Antes, YouTube podía rechazarla.
+- **SwitchU Manager**: si desactivas SwitchU y luego copias encima una versión nueva, el Manager lo resuelve solo. Antes se quedaba bloqueado.
+- **Error 0x4D59** al abrir juegos o homebrew, en consolas con muchos sysmodules: desaparece una de sus causas, porque el menú ya no deja abierto el servicio de la hora.
+- **Los fondos, los logos y los iconos** se leen de la SD en trozos grandes, así que cargan antes.
 
-| Las animaciones, con vista previa | Todas las imágenes de una vez |
-| --- | --- |
-| ![Elegir las animaciones de los cartuchos, con vista previa](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/start-options.jpg) | ![Qué descargar, con lo que falta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/artwork-download.jpg) |
+### Gracias
 
-| Conexión USB | El espacio, de un vistazo |
-| --- | --- |
-| ![Ajustes rápidos, con la conexión USB encendida](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/quick-settings.jpg) | ![Lo que ocupa el espacio de la tarjeta](https://raw.githubusercontent.com/cristowo/SwitchU-LilyPad/v2.5.1/screenshots/storage.jpg) |
+A **[bshurikan](https://github.com/bshurikan)** y **[PoloNX](https://github.com/PoloNX)**: encuadrar las carátulas y elegir los juegos desde la carpeta son ideas del [SwitchU](https://github.com/PoloNX/SwitchU) actual, hechas aquí a nuestra manera, y los arreglos de la hora y del Manager siguen los suyos ([4739963](https://github.com/PoloNX/SwitchU/commit/4739963), [53a9c15](https://github.com/PoloNX/SwitchU/commit/53a9c15)).
 
-### Más rápido y arreglado
+### Desde la 2.5
 
-- **Al volver a HOME desde un juego**, la primera imagen sale de 0,2 a 0,6 s después de arrancar el menú (cerca de 1 s desde que pulsas HOME, en nuestra consola), y las carátulas que dejaste ya están ahí.
-- **Las carátulas, los iconos y los fondos** se guardan listos para dibujar, y las carátulas y los fondos ocupan la cuarta parte de la memoria. La primera vez, el menú los prepara mientras no haces nada.
-- **Cambiar de vista** ya no se queda pegado.
-- **La vista previa de un cartucho** es la misma que después ves en HOME.
+Más formas de iniciar un juego, todas las imágenes de SteamGridDB de una vez, la SD en tu PC por USB y un HOME que vuelve antes. [Todo, en las notas de la 2.5.1](https://github.com/cristowo/SwitchU-LilyPad/releases/tag/v2.5.1).
 
-¿Haces homebrew? [Cómo se hizo, y lo que no funcionó](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/RENDIMIENTO.md).
+¿Haces homebrew? [Cómo se hizo más rápido, y lo que no funcionó](https://github.com/cristowo/SwitchU-LilyPad/blob/master/docs/RENDIMIENTO.md).
 
 ### Instalar
 

@@ -813,7 +813,7 @@
       "square_cover_desc": "1x1, 2x2 és 3x3. Borító vagy ikon.",
       "square_cover": "Négyzetes",
       "hero_missing": "Nincs hero kép",
-      "hero_saved": "A hero kivágása mentve.",
+      "hero_saved": "Kivágás mentve.",
       "hero_slot_landscape": "Fekvő",
       "hero_slot_portrait": "Álló",
       "background_on": "Látszik a HOME-on.",
@@ -821,7 +821,8 @@
       "crop_unsaved": "A módosítások nincsenek mentve.",
       "crop_discard": "Elvetés",
       "crop_whole": "Teljes",
-      "crop_fill": "Kitöltés"
+      "crop_fill": "Kitöltés",
+      "crop_failed": "A kivágást nem sikerült menteni."
     },
     "card_classic": "Klasszikus",
     "card_red_band": "Piros sáv",
@@ -936,7 +937,9 @@
     "danger_zone": "Eltávolítás",
     "default_view_auto": "Automatikus",
     "hint_menu": "Mappa",
-    "move": "Áthelyezés"
+    "move": "Áthelyezés",
+    "games": "Játékok",
+    "games_desc": "Válaszd ki, mi kerüljön a mappába."
   },
   "widget": {
     "pin_yours": "Sajátok",
@@ -1907,7 +1910,6 @@
     "square": "Négyzet"
   },
   "library": {
-    "title": "HOME rendezése",
     "new_desc": "Adj neki nevet, és pipáld ki, mi legyen benne. A HOME-on az L és az R vált a csoportok között.",
     "create": "Létrehozás",
     "group_desc": "Pipáld ki, mit szeretnél látni ebben a csoportban.",
@@ -1920,7 +1922,12 @@
     "hidden": "Rejtettek",
     "view_desc": "Minden HOME-nézet a sajátjait rejti el.",
     "hide_desc": "Amit kipipálsz, nem látszik a HOME-on ebben a nézetben. A csoportjaiban mindig.",
-    "show": "Megjelenítés"
+    "show": "Megjelenítés",
+    "new_folder": "Új mappa",
+    "new_folder_desc": "Adj neki nevet, és pipáld ki a bele kerülő játékokat. A HOME menüben csak ott látszanak.",
+    "folder_desc": "Pipáld ki a bele kerülő játékokat.",
+    "folder_full": "Ez a mappa megtelt.",
+    "in_folder": "itt: {0}"
   },
   "themeedit": {
     "amount": "Mennyiség",

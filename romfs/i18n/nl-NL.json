@@ -81,7 +81,9 @@
     "hint_menu": "Map",
     "move": "Verplaatsen",
     "style_classic": "Klassiek",
-    "style_tab": "Tab"
+    "style_tab": "Tab",
+    "games": "Spellen",
+    "games_desc": "Kies wat er in de map komt."
   },
   "gamecard": {
     "read_failed_title": "Gamecard",
@@ -607,7 +609,7 @@
       "square_cover_desc": "1x1, 2x2 en 3x3. Cover of pictogram.",
       "square_cover": "Vierkant",
       "hero_missing": "Geen hero-afbeelding",
-      "hero_saved": "Hero-uitsnede opgeslagen.",
+      "hero_saved": "Uitsnede opgeslagen.",
       "hero_slot_landscape": "Liggend",
       "hero_slot_portrait": "Staand",
       "cleared": "SteamGridDB-afbeeldingen gewist.",
@@ -617,7 +619,8 @@
       "crop_unsaved": "De wijzigingen zijn niet opgeslagen.",
       "crop_discard": "Negeren",
       "crop_whole": "Volledig",
-      "crop_fill": "Vullen"
+      "crop_fill": "Vullen",
+      "crop_failed": "De uitsnede kon niet worden opgeslagen."
     },
     "card_classic": "Klassiek",
     "card_red_band": "Rode band",
@@ -1907,7 +1910,6 @@
     "square": "Vierkant"
   },
   "library": {
-    "title": "HOME indelen",
     "new_desc": "Geef hem een naam en vink aan wat erin komt. Op HOME wissel je met L en R van groep.",
     "create": "Maken",
     "group_desc": "Vink aan wat je in deze groep wilt zien.",
@@ -1920,7 +1922,12 @@
     "hidden": "Verborgen",
     "view_desc": "Elke HOME-weergave verbergt zijn eigen.",
     "hide_desc": "Wat je aanvinkt staat in deze weergave niet op HOME. In zijn groepen altijd wel.",
-    "show": "Tonen"
+    "show": "Tonen",
+    "new_folder": "Nieuwe map",
+    "new_folder_desc": "Geef hem een naam en vink de spellen aan die erin komen. In HOME staan ze alleen daar.",
+    "folder_desc": "Vink de spellen aan die erin komen.",
+    "folder_full": "Deze map is vol.",
+    "in_folder": "in {0}"
   },
   "themeedit": {
     "amount": "Aantal",

@@ -17,7 +17,7 @@ constexpr std::uint32_t kIcons[] = {
     0xE87A, 0xEAB1, 0xEAE9, 0xE9E0, 0xEA2F, 0xEA2D, 0xE87B, 0xEB40, 0xE405, 0xE02C, 0xE889, 0xEF44,
 };
 constexpr int kColumns = 6, kIconColumns = 12;
-constexpr float kTileLine = 132.f, kIconLine = 62.f;
+constexpr float kTileLine = 132.f, kNoteLine = 18.f, kIconLine = 62.f;
 constexpr int kOptionRows = 4; // of a group, under its first row
 constexpr std::uint32_t kCheck = 0xE5CA, kHiddenGlyph = 0xE8F5, kMoveGlyph = 0xE8D5;
 } // namespace
@@ -27,14 +27,15 @@ LibraryScreen::LibraryScreen()
     m_keepsTab = true;
 }
 
-void LibraryScreen::prepare(Host host, std::vector<Entry> entries, std::vector<HomeView> views, HomeView view, int group) {
+void LibraryScreen::prepare(Host host, std::vector<Entry> entries, std::vector<HomeView> views, HomeView view, int group,
+                            std::uint32_t folder) {
     m_host = std::move(host);
     m_entries = std::move(entries);
     m_views = std::move(views);
     m_view = view;
     m_options = m_moving = false;
     buildTabs();
-    m_tabIndex = group == kHidden ? hiddenTabIndex() : std::clamp(group, 0, m_groups);
+    m_tabIndex = folder != 0 ? slotOf(folder) : group == kHidden ? hiddenTabIndex() : std::clamp(group, 0, m_groups);
     m_tabScrollY = m_tabScrollTarget = 0.f;
 }
 
@@ -50,14 +51,20 @@ void LibraryScreen::show() {
     };
     on(nxui::Button::A, [this]() {
         if (m_focusArea == FocusArea::Tabs && enterTiles()) return;
-        if (m_focusArea == FocusArea::Tabs && m_tabIndex == m_groups && m_groups < static_cast<int>(AppConfig::kMaxGroups)) {
+        if (const bool group = m_tabIndex == m_groups; m_focusArea == FocusArea::Tabs
+            && (group ? m_groups < static_cast<int>(AppConfig::kMaxGroups) : m_tabIndex == hiddenTabIndex() - 1)) {
             if (m_activateSfxCb) m_activateSfxCb();
-            m_host.create();
+            group ? m_host.create() : m_host.createFolder();
         } else onPressA();
     });
     on(nxui::Button::B, [this]() { onPressB(); });
     on(nxui::Button::X, [this]() {
-        if (!onGroup() || dropdownOpen()) return;
+        if (dropdownOpen()) return;
+        if (onFolder()) {
+            if (m_activateSfxCb) m_activateSfxCb();
+            return m_host.folderOptions(m_folders[static_cast<std::size_t>(m_tabIndex - foldersAt())].id);
+        }
+        if (!onGroup()) return;
         openOptions(!m_options);
         if (m_activateSfxCb) m_activateSfxCb();
         announceCurrentFocus();
@@ -98,9 +105,9 @@ bool LibraryScreen::handleCustomNavRight() {
     return stepMove(1) || (m_focusArea == FocusArea::Tabs && !useTopTabRail() && enterTiles());
 }
 
-// Into a group from its tab: to what there is to tick, its options are a step above.
+// Into a group, or a folder, from its tab: to what there is to tick, its options are a step above.
 bool LibraryScreen::enterTiles() {
-    if (!onGroup()) return false;
+    if (!onGroup() && !onFolder()) return false;
     int focus = 0;
     for (const auto& item : m_tabs[static_cast<std::size_t>(m_tabIndex)].items) {
         if (item.checkOn && !item.options.empty()) {
@@ -127,10 +134,21 @@ void LibraryScreen::openOptions(bool open) {
     m_scrollTarget = 0.f;
 }
 
-void LibraryScreen::showGroup(int group, bool atApps) {
+int LibraryScreen::slotOf(std::uint32_t folder) const {
+    for (std::size_t i = 0; i < m_folders.size(); ++i)
+        if (m_folders[i].id == folder) return foldersAt() + static_cast<int>(i);
+    return 0;
+}
+
+void LibraryScreen::showFolder(std::uint32_t folder) {
+    buildTabs(); // it has a slot from here
+    showSlot(slotOf(folder), true);
+}
+
+void LibraryScreen::showSlot(int slot, bool atApps) {
     if (static_cast<int>(m_host.groups().size()) < m_groups) m_options = false; // they were of the one that is gone
     buildTabs();
-    m_tabIndex = std::clamp(group, 0, static_cast<int>(m_tabs.size()) - 1);
+    m_tabIndex = std::clamp(slot, 0, static_cast<int>(m_tabs.size()) - 1);
     closeDropdown(false);
     m_focusArea = FocusArea::Tabs;
     m_contentIdx = 0;
@@ -141,20 +159,28 @@ void LibraryScreen::showGroup(int group, bool atApps) {
 }
 
 void LibraryScreen::recount() {
-    m_counts.assign(static_cast<std::size_t>(m_groups) + 1, 0);
+    m_counts.assign(static_cast<std::size_t>(hiddenTabIndex()) + 1, 0);
     for (int i = 0; i < m_groups; ++i) m_counts[static_cast<std::size_t>(i)] = m_host.count(i);
-    m_counts.back() = static_cast<int>(std::count_if(m_entries.begin(), m_entries.end(),
-        [this](const Entry& entry) { return (entry.views & homeViewBit(m_view)) && m_host.hidden(entry.id, m_view); }));
+    for (const Entry& entry : m_entries) {
+        if (entry.kind == Entry::Kind::App)
+            if (const std::uint32_t folder = m_host.folderOf(entry.id)) {
+                if (const int slot = slotOf(folder)) ++m_counts[static_cast<std::size_t>(slot)];
+                continue;
+            }
+        m_counts.back() += canHide(entry) && m_host.hidden(entry.id, m_view);
+    }
+    m_counts[static_cast<std::size_t>(m_groups)] = m_counts[static_cast<std::size_t>(hiddenTabIndex()) - 1] = -1;
 }
 
 std::string LibraryScreen::railGroupTitle(int slot) const {
     if (useTopTabRail()) return {};
-    return slot == 0 ? tr("library.title", "Organize HOME") : slot == hiddenTabIndex() ? std::string(" ") : std::string(); // just apart
+    return slot == 0 ? tr("groups.title", "Groups") : slot == foldersAt() ? tr("library.folders", "Folders")
+         : slot == hiddenTabIndex() ? std::string(" ") : std::string(); // just apart
 }
 
 std::string LibraryScreen::railSlotNote(int slot) const {
-    const std::size_t at = slot == hiddenTabIndex() ? static_cast<std::size_t>(m_groups) : static_cast<std::size_t>(slot);
-    return slot == m_groups || at >= m_counts.size() ? std::string() : std::to_string(m_counts[at]);
+    const std::size_t at = static_cast<std::size_t>(slot);
+    return at >= m_counts.size() || m_counts[at] < 0 ? std::string() : std::to_string(m_counts[at]);
 }
 
 TabbedOverlayScreen::TabGlyph LibraryScreen::topRailSlotGlyph(int slot) const {
@@ -166,23 +192,57 @@ void LibraryScreen::buildTabs() {
     if (!m_host.groups) return; // not shown yet
     const auto groups = m_host.groups();
     m_groups = static_cast<int>(groups.size());
+    m_folders = m_host.folders();
     recount();
     for (int i = 0; i < m_groups; ++i) m_tabs.push_back(groupTab(i, groups[static_cast<std::size_t>(i)]));
-
-    Tab fresh;
-    fresh.name = tr("groups.new", "New group");
-    fresh.glyph = static_cast<TabGlyph>(0xE145); // add
-    SettingItem create;
-    create.type = ItemType::Action;
-    create.label = fresh.name;
-    create.enabled = m_groups < static_cast<int>(AppConfig::kMaxGroups);
-    create.description = create.enabled ? tr("library.new_desc", "Give it a name and tick what goes in it. L and R go from one group to another on HOME.")
-                                        : tr("groups.full", "8 at most");
-    create.buttonLabel = tr("library.create", "Create");
-    create.onChange = [this](SettingItem&) { m_host.create(); };
-    fresh.items.push_back(std::move(create));
-    m_tabs.push_back(std::move(fresh));
+    const bool room = m_groups < static_cast<int>(AppConfig::kMaxGroups);
+    m_tabs.push_back(newTab(tr("groups.new", "New group"),
+                            room ? tr("library.new_desc", "Give it a name and tick what goes in it. L and R go from one group to another on HOME.")
+                                 : tr("groups.full", "8 at most"), room, m_host.create));
+    for (const Folder& folder : m_folders) m_tabs.push_back(folderTab(folder));
+    m_tabs.push_back(newTab(tr("library.new_folder", "New folder"),
+                            tr("library.new_folder_desc", "Give it a name and tick the games that go in it. On HOME they are only there."),
+                            true, m_host.createFolder));
     m_tabs.push_back(hiddenTab());
+}
+
+TabbedOverlayScreen::Tab LibraryScreen::newTab(std::string name, std::string description, bool enabled, std::function<void()> create) {
+    Tab tab;
+    tab.name = std::move(name);
+    tab.glyph = static_cast<TabGlyph>(0xE145); // add
+    SettingItem row;
+    row.type = ItemType::Action;
+    row.label = tab.name;
+    row.enabled = enabled;
+    row.description = std::move(description);
+    row.buttonLabel = tr("library.create", "Create");
+    row.onChange = [create = std::move(create)](SettingItem&) { create(); };
+    tab.items.push_back(std::move(row));
+    return tab;
+}
+
+// A game is in one folder at most: ticked here, it leaves the one it was in.
+TabbedOverlayScreen::Tab LibraryScreen::folderTab(const Folder& folder) {
+    Tab tab;
+    tab.name = folder.name;
+    tab.glyph = TabGlyph::Folders;
+
+    SettingItem head;
+    head.type = ItemType::Action;
+    head.label = folder.name;
+    head.description = tr("library.folder_desc", "Tick the games that go in it.");
+    head.buttonLabel = tr("hint.options", "Options");
+    head.onChange = [this, id = folder.id](SettingItem&) { m_host.folderOptions(id); };
+    tab.items.push_back(std::move(head));
+
+    addTiles(tab, Entry::Kind::App, tr("library.apps", "Games and apps"),
+             [this, id = folder.id](std::uint64_t app) { return m_host.folderOf(app) == id; },
+             [this, id = folder.id](std::uint64_t app, bool in) {
+                 if (!m_host.setInFolder(app, id, in)) return requestToast(tr("library.folder_full", "This folder is full."));
+                 m_tabs[static_cast<std::size_t>(hiddenTabIndex())] = hiddenTab(); // those in a folder are not there
+             },
+             kCheck, false, folder.id);
+    return tab;
 }
 
 TabbedOverlayScreen::Tab LibraryScreen::groupTab(int group, const Group& info) {
@@ -295,7 +355,7 @@ TabbedOverlayScreen::Tab LibraryScreen::hiddenTab() {
     all.buttonLabel = tr("library.show", "Show");
     all.onChange = [this](SettingItem&) {
         for (const Entry& entry : m_entries)
-            if ((entry.views & homeViewBit(m_view)) && m_host.hidden(entry.id, m_view)) m_host.setHidden(entry.id, m_view, false);
+            if (canHide(entry) && m_host.hidden(entry.id, m_view)) m_host.setHidden(entry.id, m_view, false);
         recount();
     };
     tab.items.push_back(std::move(all));
@@ -308,14 +368,16 @@ TabbedOverlayScreen::Tab LibraryScreen::hiddenTab() {
 }
 
 void LibraryScreen::addTiles(Tab& tab, Entry::Kind kind, std::string label, std::function<bool(std::uint64_t)> on,
-                             std::function<void(std::uint64_t, bool)> set, std::uint32_t badge, bool onIsDim) {
+                             std::function<void(std::uint64_t, bool)> set, std::uint32_t badge, bool onIsDim,
+                             std::uint32_t folder) {
     std::vector<int> shown; // of m_entries
     for (int i = 0; i < static_cast<int>(m_entries.size()); ++i) {
         const Entry& entry = m_entries[static_cast<std::size_t>(i)];
-        if (entry.kind == kind && (!onIsDim || (entry.views & homeViewBit(m_view)))) shown.push_back(i);
+        if (entry.kind == kind && (!onIsDim || canHide(entry))) shown.push_back(i);
     }
-    // Hidden ones first: they are what is looked for there. (As it opens, not at each tick.)
-    if (onIsDim)
+    // Hidden ones, or those of the folder, first: they are what is looked for there. (As it
+    // opens, not at each tick.)
+    if (onIsDim || folder != 0)
         std::stable_partition(shown.begin(), shown.end(),
                               [&](int i) { return on(m_entries[static_cast<std::size_t>(i)].id); });
     if (shown.empty()) return;
@@ -326,11 +388,21 @@ void LibraryScreen::addTiles(Tab& tab, Entry::Kind kind, std::string label, std:
     for (const int i : shown) tiles.options.push_back(m_entries[static_cast<std::size_t>(i)].name);
     tiles.checkGlyphs.assign(shown.size(), badge);
     tiles.checkColumns = isPortraitCanvas() ? 4 : kColumns;
-    tiles.extraHeight = kTileLine * static_cast<float>(tiles.linesOfChecks());
+    tiles.extraHeight = (kTileLine + (folder != 0 ? kNoteLine : 0.f)) * static_cast<float>(tiles.linesOfChecks());
     const auto at = [this, shown](int index) -> const Entry& {
         return m_entries[static_cast<std::size_t>(shown[static_cast<std::size_t>(index)])];
     };
     tiles.checkOn = [at, on](int index) { return on(at(index).id); };
+    if (folder != 0)
+        tiles.checkNote = [this, at, folder](int index) -> std::string { // the one it would leave
+            const std::uint32_t other = m_host.folderOf(at(index).id);
+            const int slot = other == 0 || other == folder ? 0 : slotOf(other);
+            if (slot == 0) return {};
+            std::string note = tr("library.in_folder", "in {0}");
+            if (const auto hole = note.find("{0}"); hole != std::string::npos)
+                note.replace(hole, 3, m_folders[static_cast<std::size_t>(slot - foldersAt())].name);
+            return note;
+        };
     tiles.drawCard = [this, at, onIsDim](nxui::Renderer& ren, const nxui::Rect& area, int index, bool ticked, const nxui::Theme&,
                                          float opacity) {
         m_host.draw(ren, area, at(index), ticked == onIsDim ? opacity * 0.4f : opacity);

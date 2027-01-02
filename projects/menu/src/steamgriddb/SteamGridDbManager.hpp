@@ -64,6 +64,7 @@ public:
         std::uint64_t titleId = 0;
         ArtworkKind kind = ArtworkKind::None;
         std::string message;
+        bool cropped = false; // the one it had, not another
     };
 
     // completed = matched (something new) + failed (no game with that name) + bare
@@ -86,7 +87,7 @@ public:
         std::uint64_t revision = 0;
     };
 
-    /// Per-title hero crop for one orientation (HOME landscape vs Flip-Grip).
+    /// A crop: of the background in one orientation (HOME landscape vs Flip-Grip), or of a cover.
     struct HeroPresentation {
         bool fill = true; // true = cover, false = contain / letterbox
         float focusX = 0.5f;
@@ -193,6 +194,13 @@ public:
                                      const HeroPresentation& presentation);
     static bool hasHeroPresentation(std::uint64_t titleId);
     static void clearHeroPresentation(std::uint64_t titleId);
+    /// The crop of a cover. The file is the cropped one, so that all that shows it has it
+    /// like that; the whole picture stays beside it, for the next crop.
+    static HeroPresentation coverCrop(std::uint64_t titleId, ArtworkKind kind);
+    static bool hasCoverCrop(std::uint64_t titleId, ArtworkKind kind);
+    static std::string wholeCoverPath(std::uint64_t titleId, ArtworkKind kind);
+    /// Makes it (0.2 to 1 s: not on the UI thread). One like new: the whole picture again.
+    static ApplyResult cropCover(std::uint64_t titleId, ArtworkKind kind, const HeroPresentation& crop);
     /// Drop hero *.rgba-cache sidecars for this title (source hero.img kept).
     static int clearHeroDecodeCaches(std::uint64_t titleId);
 

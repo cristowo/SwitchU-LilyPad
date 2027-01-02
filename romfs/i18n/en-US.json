@@ -759,7 +759,7 @@
       "hero_slot_landscape": "Landscape",
       "hero_slot_portrait": "Portrait",
       "hero_missing": "No hero image",
-      "hero_saved": "Hero crop saved.",
+      "hero_saved": "Crop saved.",
       "logo": "Logo",
       "logo_desc": "Over the background.",
       "poster": "Tall",
@@ -775,7 +775,8 @@
       "crop_unsaved": "The changes are not saved.",
       "crop_discard": "Discard",
       "crop_whole": "Whole",
-      "crop_fill": "Fill"
+      "crop_fill": "Fill",
+      "crop_failed": "The crop could not be saved."
     },
     "rename_title": "Rename",
     "rename_guide": "Leave empty to use the game's own name",
@@ -854,7 +855,9 @@
     "inside": "Inside",
     "style_case_square": "Square card case",
     "case_tall": "Tall",
-    "case_square": "Square"
+    "case_square": "Square",
+    "games": "Games",
+    "games_desc": "Choose what goes in the folder."
   },
   "musicchip": {
     "open": "Music controls",
@@ -1766,7 +1769,6 @@
     "square": "Square"
   },
   "library": {
-    "title": "Organize HOME",
     "new_desc": "Give it a name and tick what goes in it. L and R go from one group to another on HOME.",
     "create": "Create",
     "group_desc": "Tick what you want to see in this group.",
@@ -1779,7 +1781,12 @@
     "hidden": "Hidden",
     "view_desc": "Each view of HOME hides its own.",
     "hide_desc": "What you tick is not on HOME in this view. In its groups it always is.",
-    "show": "Show"
+    "show": "Show",
+    "new_folder": "New folder",
+    "new_folder_desc": "Give it a name and tick the games that go in it. On HOME they are only there.",
+    "folder_desc": "Tick the games that go in it.",
+    "folder_full": "This folder is full.",
+    "in_folder": "in {0}"
   },
   "themeedit": {
     "amount": "Amount",

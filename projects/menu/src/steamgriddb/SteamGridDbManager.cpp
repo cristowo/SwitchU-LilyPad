@@ -1,6 +1,7 @@
 #include "SteamGridDbManager.hpp"
 
 #include "ArtworkCache.hpp"
+#include "CoverCrop.hpp"
 #include "MetadataStore.hpp"
 #include "core/ChunkedIo.hpp"
 #include "core/DebugLog.hpp"
@@ -14,6 +15,7 @@
 
 #include <nxui/core/I18n.hpp>
 #include <nxui/core/ImageDecode.hpp>
+#include <nxui/third_party/stb/stb_image_write.h>
 
 #include <algorithm>
 #include <cctype>
@@ -24,6 +26,7 @@
 #include <future>
 #include <list>
 #include <map>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <system_error>
@@ -497,6 +500,30 @@ void removePreparedArtwork(SteamGridDbManager::ArtworkKind kind, const std::stri
     steamgriddb::artwork::remove(path, info.prepW, info.prepH);
 }
 
+// A cropped cover's picture, as it came (wholeCoverPath).
+constexpr const char* kWhole = ".whole";
+
+void eraseCrop(nlohmann::json& metadata, SteamGridDbManager::ArtworkKind kind) {
+    const auto crops = metadata.find("coverCrop");
+    if (crops == metadata.end() || !crops->is_object()) return;
+    crops->erase(kindInfo(kind).flag);
+    if (crops->empty()) metadata.erase(crops);
+}
+
+// Its picture is another, or none.
+void forgetCrop(nlohmann::json& metadata, SteamGridDbManager::ArtworkKind kind, std::uint64_t titleId) {
+    std::error_code ec;
+    std::filesystem::remove(pathForKind(kind, titleId) + kWhole, ec);
+    eraseCrop(metadata, kind);
+}
+
+// A cover's, as SteamGridDB has them.
+struct CoverSize { int width, height; };
+CoverSize coverSize(SteamGridDbManager::ArtworkKind kind) {
+    return kind == SteamGridDbManager::ArtworkKind::Poster ? CoverSize{600, 900}
+         : kind == SteamGridDbManager::ArtworkKind::GridWide ? CoverSize{920, 430} : CoverSize{512, 512};
+}
+
 bool hasKind(SteamGridDbManager::ArtworkKind kind, std::uint64_t titleId) {
     using Kind = SteamGridDbManager::ArtworkKind;
     switch (kind) {
@@ -767,6 +794,7 @@ SteamGridDbManager::ApplyResult SteamGridDbManager::applyCandidate(
             metadata["searchQuery"] = browseResult.query;
         metadata[info.flag] = true;
         metadata[info.idKey] = candidate.id;
+        forgetCrop(metadata, result.kind, result.titleId);
         writeMetadata(result.titleId, std::move(metadata));
         invalidatePosterPresence(result.titleId); // prepared since
         warmPosterPresence({result.titleId}); // asked here, not on the UI thread
@@ -967,15 +995,12 @@ void SteamGridDbManager::saveSearchQuery(std::uint64_t titleId, const std::strin
     writeMetadata(titleId, metadata);
 }
 
-SteamGridDbManager::HeroPresentation SteamGridDbManager::heroPresentation(
-    std::uint64_t titleId, bool portrait) {
-    HeroPresentation out;
-    if (titleId == 0) return out;
-    const nlohmann::json metadata = readMetadata(titleId);
-    const auto rootIt = metadata.find("heroPresentation");
+namespace {
+SteamGridDbManager::HeroPresentation readCrop(const nlohmann::json& metadata, const char* of, const char* key) {
+    SteamGridDbManager::HeroPresentation out;
+    const auto rootIt = metadata.find(of);
     if (rootIt == metadata.end() || !rootIt->is_object())
         return out;
-    const char* key = portrait ? "portrait" : "landscape";
     const auto slotIt = rootIt->find(key);
     if (slotIt == rootIt->end() || !slotIt->is_object())
         return out;
@@ -990,12 +1015,9 @@ SteamGridDbManager::HeroPresentation SteamGridDbManager::heroPresentation(
     return out;
 }
 
-void SteamGridDbManager::saveHeroPresentation(std::uint64_t titleId, bool portrait,
-                                              const HeroPresentation& presentation) {
-    if (titleId == 0) return;
-    nlohmann::json metadata = readMetadata(titleId);
-    metadata["titleId"] = titleId;
-    nlohmann::json& root = metadata["heroPresentation"];
+void writeCrop(nlohmann::json& metadata, const char* of, const char* key,
+               const SteamGridDbManager::HeroPresentation& presentation) {
+    nlohmann::json& root = metadata[of];
     if (!root.is_object())
         root = nlohmann::json::object();
     nlohmann::json slot;
@@ -1004,7 +1026,114 @@ void SteamGridDbManager::saveHeroPresentation(std::uint64_t titleId, bool portra
     slot["focusY"] = std::clamp(presentation.focusY, 0.f, 1.f);
     slot["zoomFill"] = std::clamp(presentation.zoomFill, 1.f, 2.5f);
     slot["zoomFit"] = std::clamp(presentation.zoomFit, 1.f, 2.5f);
-    root[portrait ? "portrait" : "landscape"] = std::move(slot);
+    root[key] = std::move(slot);
+}
+
+std::vector<std::uint8_t> encodePicture(const std::vector<std::uint8_t>& rgba, int width, int height) {
+    std::vector<std::uint8_t> out;
+    const auto add = [](void* to, void* data, int size) {
+        const auto* bytes = static_cast<const std::uint8_t*>(data);
+        static_cast<std::vector<std::uint8_t>*>(to)->insert(static_cast<std::vector<std::uint8_t>*>(to)->end(), bytes, bytes + size);
+    };
+    bool solid = true;
+    for (std::size_t i = 3; solid && i < rgba.size(); i += 4) solid = rgba[i] == 255;
+    const int ok = solid ? stbi_write_jpg_to_func(add, &out, width, height, 4, rgba.data(), 92)
+                         : stbi_write_png_to_func(add, &out, width, height, 4, rgba.data(), width * 4);
+    if (!ok) out.clear();
+    return out;
+}
+} // namespace
+
+SteamGridDbManager::HeroPresentation SteamGridDbManager::heroPresentation(
+    std::uint64_t titleId, bool portrait) {
+    return titleId == 0 ? HeroPresentation{}
+                        : readCrop(readMetadata(titleId), "heroPresentation", portrait ? "portrait" : "landscape");
+}
+
+SteamGridDbManager::HeroPresentation SteamGridDbManager::coverCrop(std::uint64_t titleId, ArtworkKind kind) {
+    return readCrop(readMetadata(titleId), "coverCrop", kindInfo(kind).flag);
+}
+
+bool SteamGridDbManager::hasCoverCrop(std::uint64_t titleId, ArtworkKind kind) {
+    return coverCrop(titleId, kind) != HeroPresentation{};
+}
+
+std::string SteamGridDbManager::wholeCoverPath(std::uint64_t titleId, ArtworkKind kind) {
+    const std::string path = pathForKind(kind, titleId);
+    std::error_code ec;
+    return hasCoverCrop(titleId, kind) && std::filesystem::exists(path + kWhole, ec) ? path + kWhole : path;
+}
+
+SteamGridDbManager::ApplyResult SteamGridDbManager::cropCover(std::uint64_t titleId, ArtworkKind kind,
+                                                              const HeroPresentation& crop) {
+    ApplyResult result;
+    result.titleId = titleId;
+    result.kind = kind;
+    result.cropped = true;
+    const auto& i18n = nxui::I18n::instance();
+    result.message = i18n.tr("game.steamgriddb.crop_failed", "The crop could not be saved.");
+    const std::string path = pathForKind(kind, titleId), whole = path + kWhole, from = wholeCoverPath(titleId, kind);
+    const bool plain = crop == HeroPresentation{};
+    const auto started = std::chrono::steady_clock::now();
+    std::error_code ec;
+    if (plain) {
+        if (from != path) { // (else there is nothing to undo)
+            std::filesystem::remove(path, ec);
+            std::filesystem::rename(whole, path, ec);
+            if (ec) return result;
+        }
+    } else {
+        int width = 0, height = 0;
+        const std::unique_ptr<std::uint8_t, decltype(&std::free)> picture(
+            nxui::image::decodeFile(from.c_str(), 2048, width, height), &std::free);
+        if (!picture) return result;
+        const CoverSize size = coverSize(kind);
+        const auto bytes = encodePicture(
+            steamgriddb::cropPixels(picture.get(), width, height, size.width, size.height, crop.fill, crop.focusX, crop.focusY,
+                                    crop.activeZoom()),
+            size.width, size.height);
+        const std::string made = path + ".crop"; // whole on the card before it takes the place of the other
+        if (!saveBytes(made, bytes)) {
+            std::filesystem::remove(made, ec);
+            return result;
+        }
+        if (from == path) {
+            std::filesystem::remove(whole, ec); // of one before, that was lost
+            std::filesystem::rename(path, whole, ec);
+            if (ec) {
+                std::filesystem::remove(made, ec);
+                return result;
+            }
+        } else std::filesystem::remove(path, ec);
+        std::filesystem::rename(made, path, ec);
+        if (ec) {
+            if (from == path) std::filesystem::rename(whole, path, ec); // as it was
+            return result;
+        }
+    }
+    removePreparedArtwork(kind, path);
+    nlohmann::json metadata = readMetadata(titleId);
+    metadata["titleId"] = titleId;
+    if (plain) eraseCrop(metadata, kind);
+    else writeCrop(metadata, "coverCrop", kindInfo(kind).flag, crop);
+    writeMetadata(titleId, std::move(metadata));
+    prepareArtwork(kind, path);
+    invalidatePosterPresence(titleId);
+    warmPosterPresence({titleId}); // asked here, not on the UI thread
+    result.success = true;
+    result.message = i18n.tr("game.steamgriddb.hero_saved", "Crop saved.");
+    DebugLog::log("[steamgriddb] crop title=%016llX kind=%d in %lldms", static_cast<unsigned long long>(titleId),
+                  static_cast<int>(kind), static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                      std::chrono::steady_clock::now() - started).count()));
+    return result;
+}
+
+void SteamGridDbManager::saveHeroPresentation(std::uint64_t titleId, bool portrait,
+                                              const HeroPresentation& presentation) {
+    if (titleId == 0) return;
+    nlohmann::json metadata = readMetadata(titleId);
+    metadata["titleId"] = titleId;
+    writeCrop(metadata, "heroPresentation", portrait ? "portrait" : "landscape", presentation);
     writeMetadata(titleId, metadata);
 }
 
@@ -1163,21 +1292,25 @@ bool SteamGridDbManager::clearArtwork(std::uint64_t titleId, ArtworkKind kind) {
         metadata["icon"] = false;
         metadata.erase("selectedIconId");
         metadata.erase("selectedIconIndex");
+        forgetCrop(metadata, ArtworkKind::Icon, titleId);
     }
     if (clearPoster) {
         metadata["poster"] = false;
         metadata.erase("selectedPosterId");
         metadata.erase("selectedPosterIndex");
+        forgetCrop(metadata, ArtworkKind::Poster, titleId);
     }
     if (clearGridWide) {
         metadata["gridWide"] = false;
         metadata.erase("selectedGridWideId");
         metadata.erase("selectedGridWideIndex");
+        forgetCrop(metadata, ArtworkKind::GridWide, titleId);
     }
     if (clearGridSquare) {
         metadata["gridSquare"] = false;
         metadata.erase("selectedGridSquareId");
         metadata.erase("selectedGridSquareIndex");
+        forgetCrop(metadata, ArtworkKind::GridSquare, titleId);
     }
 
     const bool anyLeft = metadata.value("hero", false)
@@ -1399,6 +1532,7 @@ SteamGridDbManager::Outcome SteamGridDbManager::scrapeTitle(
                     if (kind == ArtworkKind::Hero) clearHeroDecodeCaches(id);
                     else removePreparedArtwork(kind, destination);
                     const bool saved = saveBytes(destination, bytes);
+                    forgetCrop(metadata, kind, id);
                     const bool prepared = saved && prepareArtwork(kind, destination);
                     if (saved && !prepared) std::filesystem::remove(destination, ec); // not an image
                     invalidatePosterPresence(id);

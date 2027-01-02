@@ -622,8 +622,10 @@ void TabbedOverlayScreen::layoutTabChildren(const nxui::Rect& tr) {
         const float gap = iconOnly ? 4.f : 8.f;
         const float avail = std::max(0.f, tr.width - kTabRailInset * 2.f
             - gap * static_cast<float>(n - 1));
-        const float tabW = avail / static_cast<float>(n);
-        float x = tr.x + kTabRailInset;
+        const float tabW = std::max(avail / static_cast<float>(n), iconOnly ? 52.f : 0.f);
+        const float over = std::max(0.f, tabW * static_cast<float>(n) - avail); // they don't all fit: they follow the focus
+        float x = tr.x + kTabRailInset
+            - std::clamp((tabW + gap) * static_cast<float>(topRailFocusIndex()) + (tabW - tr.width) * 0.5f, 0.f, over);
         const float y = tr.y + kTabRailInset;
         for (int i = 0; i < (int)tabChildren.size(); ++i) {
             tabChildren[i]->setRect({x, y, tabW, tabH});

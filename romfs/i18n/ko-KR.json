@@ -813,7 +813,7 @@
       "square_cover_desc": "1x1, 2x2, 3x3. 커버 또는 아이콘.",
       "square_cover": "정사각형",
       "hero_missing": "히어로 이미지 없음",
-      "hero_saved": "히어로 자르기를 저장했습니다.",
+      "hero_saved": "자르기를 저장했습니다.",
       "hero_slot_landscape": "가로",
       "hero_slot_portrait": "세로",
       "background_on": "HOME에 표시합니다.",
@@ -821,7 +821,8 @@
       "crop_unsaved": "변경 사항이 저장되지 않았습니다.",
       "crop_discard": "버리기",
       "crop_whole": "전체",
-      "crop_fill": "채우기"
+      "crop_fill": "채우기",
+      "crop_failed": "자르기를 저장하지 못했습니다."
     },
     "card_classic": "클래식",
     "card_red_band": "빨간 띠",
@@ -936,7 +937,9 @@
     "danger_zone": "제거",
     "default_view_auto": "자동",
     "hint_menu": "폴더",
-    "move": "이동"
+    "move": "이동",
+    "games": "게임",
+    "games_desc": "폴더에 넣을 것을 선택하세요."
   },
   "widget": {
     "pin_yours": "내 이미지",
@@ -1907,7 +1910,6 @@
     "square": "네모"
   },
   "library": {
-    "title": "HOME 정리",
     "new_desc": "이름을 정하고 넣을 항목을 선택하세요. HOME에서 L과 R로 그룹을 바꿉니다.",
     "create": "만들기",
     "group_desc": "이 그룹에 표시할 항목을 선택하세요.",
@@ -1920,7 +1922,12 @@
     "hidden": "숨김",
     "view_desc": "HOME 보기마다 따로 숨깁니다.",
     "hide_desc": "선택한 항목은 이 보기의 HOME에 나오지 않습니다. 그룹에는 항상 나옵니다.",
-    "show": "표시"
+    "show": "표시",
+    "new_folder": "새 폴더",
+    "new_folder_desc": "이름을 정하고 넣을 게임을 선택하세요. HOME에서는 그 안에만 표시됩니다.",
+    "folder_desc": "넣을 게임을 선택하세요.",
+    "folder_full": "이 폴더는 가득 찼습니다.",
+    "in_folder": "{0}에 있음"
   },
   "themeedit": {
     "amount": "개수",

@@ -50,6 +50,10 @@ public:
         "sdmc:/switch/SwitchU/bin/menu/main.npdm";
 
     InstallationSnapshot inspect() const;
+    // Extracting a newer zip over a disabled SwitchU leaves both files: the disabled one
+    // is then the old one, and goes. False if there is nothing to do, or if the active
+    // one is not SwitchU (another HOME): then it stays a Conflict, for the user to solve.
+    bool dropOldDisabled() const;
     ToggleResult setEnabled(bool enabled) const;
 };
 

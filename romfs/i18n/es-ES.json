@@ -614,7 +614,7 @@
     "steamgriddb": {
       "hero_slot_portrait": "Vertical",
       "hero_slot_landscape": "Horizontal",
-      "hero_saved": "Encuadre del fondo guardado.",
+      "hero_saved": "Encuadre guardado.",
       "hero_missing": "Sin imagen de fondo",
       "square_cover_desc": "1x1, 2x2 y 3x3. Carátula o icono.",
       "square_cover": "Cuadrada",
@@ -635,7 +635,8 @@
       "crop_unsaved": "Los cambios no están guardados.",
       "crop_discard": "Descartar",
       "crop_whole": "Entera",
-      "crop_fill": "Llenar"
+      "crop_fill": "Llenar",
+      "crop_failed": "No se pudo guardar el encuadre."
     },
     "rename_title": "Renombrar",
     "rename_guide": "Déjalo vacío para usar el nombre original",
@@ -1288,7 +1289,9 @@
     "inside": "Por dentro",
     "style_case_square": "Estuche cuadrado",
     "case_tall": "Vertical",
-    "case_square": "Cuadrado"
+    "case_square": "Cuadrado",
+    "games": "Juegos",
+    "games_desc": "Elige qué va en la carpeta."
   },
   "musicchip": {
     "open": "Controles de música",
@@ -1907,7 +1910,6 @@
     "square": "Cuadrado"
   },
   "library": {
-    "title": "Organizar HOME",
     "new_desc": "Ponle un nombre y marca lo que va dentro. En HOME, L y R pasan de un grupo a otro.",
     "create": "Crear",
     "group_desc": "Marca lo que quieres ver en este grupo.",
@@ -1920,7 +1922,12 @@
     "hidden": "Ocultas",
     "view_desc": "Cada vista de HOME oculta las suyas.",
     "hide_desc": "Lo que marques no sale en HOME en esta vista. En sus grupos sale siempre.",
-    "show": "Mostrar"
+    "show": "Mostrar",
+    "new_folder": "Nueva carpeta",
+    "new_folder_desc": "Ponle un nombre y marca los juegos que van dentro. En HOME solo salen ahí.",
+    "folder_desc": "Marca los juegos que van dentro.",
+    "folder_full": "Esta carpeta está llena.",
+    "in_folder": "en {0}"
   },
   "themeedit": {
     "amount": "Cantidad",

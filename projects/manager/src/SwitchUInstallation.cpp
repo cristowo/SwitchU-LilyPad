@@ -1,5 +1,7 @@
 #include "SwitchUInstallation.hpp"
 
+#include "OverrideOwner.hpp"
+
 #include <switchu/file_log.hpp>
 #include <switch.h>
 
@@ -39,6 +41,16 @@ InstallationSnapshot SwitchUInstallation::inspect() const {
     else
         snapshot.state = InstallationState::Missing;
     return snapshot;
+}
+
+bool SwitchUInstallation::dropOldDisabled() const {
+    if (inspect().state != InstallationState::Conflict || !isSwitchUOverride(kActiveOverride))
+        return false;
+    std::error_code ec;
+    std::filesystem::remove(kDisabledOverride, ec);
+    const Result commit = fsdevCommitDevice("sdmc");
+    switchu::FileLog::log("[install] old disabled override removed ec=%d commit=0x%X", ec.value(), commit);
+    return !ec;
 }
 
 ToggleResult SwitchUInstallation::setEnabled(bool enabled) const {

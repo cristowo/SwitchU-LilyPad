@@ -10,6 +10,7 @@ class FolderOptionsScreen final : public TabbedOverlayScreen {
 public:
     struct FolderInfo {
         std::uint32_t id = 0;
+        std::uint64_t titleId = 0; // its art's
         std::string name;
         int itemCount = 0;
         bool onHome = true; // not from inside it
@@ -35,6 +36,7 @@ public:
 
     void setFolder(const FolderInfo& info);
     void onOpen(VoidCb cb) { m_openCb = std::move(cb); }
+    void onGames(VoidCb cb) { m_gamesCb = std::move(cb); }
     void onRename(VoidCb cb) { m_renameCb = std::move(cb); }
     void onMove(VoidCb cb) { m_moveCb = std::move(cb); }
     void onDelete(VoidCb cb) { m_deleteCb = std::move(cb); }
@@ -46,6 +48,7 @@ public:
     void onSelectArtwork(ArtCb cb) { m_selectArtworkCb = std::move(cb); }
     void onClearArtwork(ArtCb cb) { m_clearArtworkCb = std::move(cb); }
     void onCustomizeHero(VoidCb cb) { m_customizeHeroCb = std::move(cb); }
+    void onCropCover(ArtCb cb) { m_cropCoverCb = std::move(cb); }
     void onOverrideTitleHeroesChange(BoolCb cb) { m_overrideTitleHeroesCb = std::move(cb); }
     void onLogoFaceChange(BoolCb cb) { m_logoFaceCb = std::move(cb); }
     /// Its own art, for the list; null while it loads. Looked up each frame.
@@ -65,6 +68,7 @@ protected:
 private:
     FolderInfo m_folder;
     VoidCb m_openCb;
+    VoidCb m_gamesCb;
     VoidCb m_renameCb;
     VoidCb m_moveCb;
     VoidCb m_deleteCb;
@@ -74,6 +78,7 @@ private:
     std::function<void(int, bool)> m_groupCb;
     ArtCb m_selectArtworkCb;
     ArtCb m_clearArtworkCb;
+    ArtCb m_cropCoverCb;
     VoidCb m_customizeHeroCb;
     BoolCb m_overrideTitleHeroesCb;
     BoolCb m_logoFaceCb;

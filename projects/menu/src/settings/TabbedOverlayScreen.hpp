@@ -295,6 +295,7 @@ public:
         // actionButtonFocus), drawCard draws each picture, checkGlyphs are the badges of
         // those that are on and options, if any, their names.
         std::function<bool(int index)> checkOn;
+        std::function<std::string(int index)> checkNote; // of the tiles: a smaller line under the name
         bool checked(int index) const { return checkOn ? checkOn(index) : (intVal >> index) & 1; }
         int checkColumns = 0; // of a line of them (0: all in one); extraHeight has room for the lines
         bool isChecks() const { return type == ItemType::Toggle && !checkGlyphs.empty(); }

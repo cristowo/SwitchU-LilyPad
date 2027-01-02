@@ -81,7 +81,9 @@
     "move": "Verschieben",
     "rename": "Umbenennen",
     "style_classic": "Klassisch",
-    "style_tab": "Tab"
+    "style_tab": "Tab",
+    "games": "Spiele",
+    "games_desc": "Wähle, was in den Ordner kommt."
   },
   "gamecard": {
     "read_failed_title": "Spielkarte",
@@ -607,7 +609,7 @@
       "square_cover_desc": "1x1, 2x2 und 3x3. Cover oder Symbol.",
       "square_cover": "Quadratisch",
       "hero_missing": "Kein Hero-Bild",
-      "hero_saved": "Hero-Ausschnitt gespeichert.",
+      "hero_saved": "Ausschnitt gespeichert.",
       "hero_slot_landscape": "Querformat",
       "hero_slot_portrait": "Hochformat",
       "cleared": "SteamGridDB-Bilder gelöscht.",
@@ -617,7 +619,8 @@
       "crop_unsaved": "Die Änderungen sind nicht gespeichert.",
       "crop_discard": "Verwerfen",
       "crop_whole": "Ganz",
-      "crop_fill": "Füllen"
+      "crop_fill": "Füllen",
+      "crop_failed": "Der Ausschnitt konnte nicht gespeichert werden."
     },
     "card_classic": "Klassisch",
     "card_red_band": "Rotes Band",
@@ -1907,7 +1910,6 @@
     "square": "Quadrat"
   },
   "library": {
-    "title": "HOME ordnen",
     "new_desc": "Gib ihr einen Namen und hake an, was hineinkommt. Auf HOME wechseln L und R die Gruppe.",
     "create": "Erstellen",
     "group_desc": "Hake an, was du in dieser Gruppe sehen willst.",
@@ -1920,7 +1922,12 @@
     "hidden": "Ausgeblendet",
     "view_desc": "Jede HOME-Ansicht blendet ihre eigenen aus.",
     "hide_desc": "Was du anhakst, fehlt in dieser HOME-Ansicht. In seinen Gruppen ist es immer da.",
-    "show": "Einblenden"
+    "show": "Einblenden",
+    "new_folder": "Neuer Ordner",
+    "new_folder_desc": "Gib ihm einen Namen und hake die Spiele an, die hineinkommen. Im HOME-Menü sind sie nur dort.",
+    "folder_desc": "Hake die Spiele an, die hineinkommen.",
+    "folder_full": "Dieser Ordner ist voll.",
+    "in_folder": "in {0}"
   },
   "themeedit": {
     "amount": "Anzahl",

@@ -34,7 +34,6 @@
 
 using namespace switchu;
 
-static bool g_timeReady = false;
 static bool g_setsysReady = false;
 static bool g_setReady = false;
 static bool g_nsReady = false;
@@ -95,11 +94,6 @@ extern "C" void __appInit(void) {
         diagAbortWithResult(MAKERESULT(Module_Libnx, 502));
     }
     svcOutputDebugString("[SwitchU-daemon] appletInitialize OK", 37);
-
-    rc = timeInitialize();
-    g_timeReady = R_SUCCEEDED(rc);
-    if (R_FAILED(rc))
-        svcOutputDebugString("[SwitchU-daemon] timeInitialize FAIL", 37);
 
     rc = setsysInitialize();
     g_setsysReady = R_SUCCEEDED(rc);
@@ -209,8 +203,7 @@ extern "C" void __appInit(void) {
                                   live.string().c_str());
         }
     }
-    switchu::FileLog::log("[daemon] services time=%d setsys=%d set=%d ns=%d ldr=%d account=%d nssu=%d avm=%d psm=%d lbl=%d hid=%d",
-                          g_timeReady ? 1 : 0,
+    switchu::FileLog::log("[daemon] services setsys=%d set=%d ns=%d ldr=%d account=%d nssu=%d avm=%d psm=%d lbl=%d hid=%d",
                           g_setsysReady ? 1 : 0,
                           g_setReady ? 1 : 0,
                           g_nsReady ? 1 : 0,
@@ -239,7 +232,6 @@ extern "C" void __appExit(void) {
     if (g_nsReady) nsExit();
     if (g_setReady) setExit();
     if (g_setsysReady) setsysExit();
-    if (g_timeReady) timeExit();
 
     appletExit();
     fsdevUnmountAll();
@@ -1205,9 +1197,14 @@ static Result setInternetTimeSync(bool enabled) {
 }
 
 static Result setClockFromPosix(u64 targetTimestamp) {
-    // Write through the daemon's existing time:s session. Never open time:a —
+    // Write through time:s. Never open time:a —
     // that is the exclusive seat Discord can occupy. If the time sysmodule is
     // busy this IPC waits here (worker thread only) until it is our turn.
+    const daemon::TimeSession time;
+    if (R_FAILED(time.rc)) {
+        switchu::FileLog::log("[settings-time] daemon timeInitialize rc=0x%X", time.rc);
+        return time.rc;
+    }
     const Result userRc = timeSetCurrentTime(TimeType_UserSystemClock, targetTimestamp);
     const Result localRc = timeSetCurrentTime(TimeType_LocalSystemClock, targetTimestamp);
     switchu::FileLog::log(
@@ -1219,6 +1216,9 @@ static Result setClockFromPosix(u64 targetTimestamp) {
 }
 
 static bool clockMatchesPosix(u64 targetTimestamp) {
+    const daemon::TimeSession time;
+    if (R_FAILED(time.rc))
+        return false;
     u64 now = 0;
     Result rc = timeGetCurrentTime(TimeType_UserSystemClock, &now);
     if (R_FAILED(rc))
@@ -1448,7 +1448,12 @@ static Result setManualDateTime(const smi::ManualDateTimeArgs& args) {
 
     u64 timestamps[2]{};
     s32 timestampCount = 0;
-    Result rc = timeToPosixTimeWithMyRule(&calendar, timestamps, 2, &timestampCount);
+    Result rc = 0;
+    {
+        const daemon::TimeSession time;
+        rc = R_SUCCEEDED(time.rc) ? timeToPosixTimeWithMyRule(&calendar, timestamps, 2, &timestampCount)
+                                  : time.rc;
+    }
     switchu::FileLog::log(
         "[settings-time] daemon convert %04u-%02u-%02u %02u:%02u rc=0x%X count=%d posix=%llu",
         args.year, args.month, args.day, args.hour, args.minute,
@@ -2134,6 +2139,7 @@ static void handleAppletMessages() {
 
         case 26: {
         switchu::FileLog::log("[ae] -> Wakeup");
+        daemon::menu_la::forgetTimeSeed();
         g_sleepPrepareAt = 0;
         if (g_sleepPrepareBacklightOff) {
             g_sleepPrepareBacklightOff = false;

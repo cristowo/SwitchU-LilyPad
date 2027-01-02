@@ -25,7 +25,7 @@ Press **+** on HOME and choose **Groups** (or **Hidden**): **Organize HOME** ope
 
 | Rule | |
 | --- | --- |
-| On the left | Your groups, with how many things each one shows; *New group*; and *Hidden*. **L** and **R** go from one to another. |
+| On the left | Your groups and your folders, with how many things each one has; *New group* and *New folder*; and *Hidden*. **L** and **R** go from one to another. |
 | What goes in it | Tick or untick each picture with **A**. |
 | Name, icon and delete | **X**, or the *Name and icon* button. |
 | Changing the order | **Y**, then up or down; **A** to leave it there. It is the order of the bar and of L and R. |
@@ -60,7 +60,8 @@ Press **+** on HOME and choose **Groups** (or **Hidden**): **Organize HOME** ope
 | --- | --- |
 | A game that is in a folder | Is loose in the group. In "All" it is still inside its folder. |
 | The whole folder | Can be added, and opens the same way. |
-| Putting games in or taking them out | By dragging, only from "All". In a group, dropping a game on a folder only changes the order. |
+| Putting games in or taking them out | In **Organize HOME**, on the folder (or **Games**, in its options): tick or untick them. Also by dragging, only from "All": in a group, dropping a game on a folder only changes the order. |
+| A game of another folder | Says which one it is in. Ticked, it moves here. Unticked, it goes to HOME, or back to the folder you just brought it from. It is applied when the window closes. |
 
 ## Hiding
 

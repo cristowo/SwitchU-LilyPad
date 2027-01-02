@@ -247,6 +247,7 @@ void ManagerActivity::onDestroy() {
 }
 
 void ManagerActivity::refreshState() {
+    m_installation.dropOldDisabled();
     m_snapshot = m_installation.inspect();
     // There is no SwitchU runtime service to query from a regular homebrew.
     // At launch, the active override is therefore the best persistent source

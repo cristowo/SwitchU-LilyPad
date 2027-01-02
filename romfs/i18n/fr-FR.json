@@ -745,7 +745,7 @@
       "square_cover_desc": "1x1, 2x2 et 3x3. Jaquette ou icône.",
       "square_cover": "Carrée",
       "hero_missing": "Aucune image Hero",
-      "hero_saved": "Cadrage du Hero enregistré.",
+      "hero_saved": "Cadrage enregistré.",
       "hero_slot_landscape": "Paysage",
       "hero_slot_portrait": "Portrait",
       "cleared": "Images SteamGridDB effacées.",
@@ -755,7 +755,8 @@
       "crop_unsaved": "Les modifications ne sont pas enregistrées.",
       "crop_discard": "Abandonner",
       "crop_whole": "Entière",
-      "crop_fill": "Remplir"
+      "crop_fill": "Remplir",
+      "crop_failed": "Le cadrage n'a pas pu être enregistré."
     },
     "rename_title": "Renommer",
     "rename_guide": "Laissez vide pour le nom d'origine",
@@ -869,7 +870,9 @@
     "move": "Déplacer",
     "style_classic": "Classique",
     "style_tab": "Onglet",
-    "color_custom": "Personnalisé"
+    "color_custom": "Personnalisé",
+    "games": "Jeux",
+    "games_desc": "Choisissez le contenu du dossier."
   },
   "widget": {
     "pin_yours": "Les vôtres",
@@ -1907,7 +1910,6 @@
     "square": "Carré"
   },
   "library": {
-    "title": "Organiser HOME",
     "new_desc": "Donnez-lui un nom et cochez son contenu. Sur HOME, L et R passent d'un groupe à l'autre.",
     "create": "Créer",
     "group_desc": "Cochez ce que vous voulez voir dans ce groupe.",
@@ -1920,7 +1922,12 @@
     "hidden": "Masqués",
     "view_desc": "Chaque vue de HOME masque les siens.",
     "hide_desc": "Ce que vous cochez n'apparaît pas sur HOME dans cette vue. Dans ses groupes, toujours.",
-    "show": "Afficher"
+    "show": "Afficher",
+    "new_folder": "Nouveau dossier",
+    "new_folder_desc": "Donnez-lui un nom et cochez les jeux à y mettre. Sur HOME, ils ne sont que là.",
+    "folder_desc": "Cochez les jeux à y mettre.",
+    "folder_full": "Ce dossier est plein.",
+    "in_folder": "dans {0}"
   },
   "themeedit": {
     "amount": "Quantité",

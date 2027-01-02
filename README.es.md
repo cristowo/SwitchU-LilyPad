@@ -105,15 +105,16 @@ Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho.
 Un **grupo** es una forma de mirar HOME: con **L** y **R** pasas de *Todo* a «Acción», «Para dos» o lo que crees, y sus nombres están abajo,
 para tocarlos. Nada se mueve de sitio, y un juego puede estar en varios a la vez. [Todas las reglas](docs/GRUPOS.md).
 
-| **+** → *Grupos*: marca lo que va en cada uno |
+| **+** → *Grupos*: marca lo que va en cada grupo y en cada carpeta |
 | --- |
 | ![La ventana de los grupos: los juegos marcados están en él](screenshots/library.jpg) |
-| Cada uno con su icono y su sitio, y lo que está oculto en cada vista, todo en una ventana. **+** → *Buscar un juego* va directo a uno. |
+| Los grupos con su icono y su sitio, las carpetas y lo que está oculto en cada vista, todo en una ventana. **+** → *Buscar un juego* va directo a uno. |
 
 <p align="center"><img src="screenshots/folders.jpg" width="100%" alt="Carpeta clásica, estuche cerrado, estuche abierto y carpeta en 3D"/></p>
 
 Una **carpeta** sí guarda los juegos dentro. Puede ser clásica, una carpeta en 3D o un estuche con tapa, que se abre al pasar por encima y
-tiene una ranura por juego. [Así se ve por dentro](screenshots/case.jpg).
+tiene una ranura por juego. [Así se ve por dentro](screenshots/case.jpg). Para llenarla, **Juegos** en sus opciones: marca de una vez todos los
+que quieras; los que están en otra carpeta lo dicen y se mueven a esta.
 
 <p align="center"><img src="screenshots/folder-logo.jpg" width="80%" alt="Un estuche con seis juegos en la vista de una fila, con su propio logo y su fondo"/></p>
 
@@ -136,10 +137,10 @@ PNG, marcos de foto y tus playlists como vinilos.
 | ![Elegir qué descargar de SteamGridDB, con lo que falta de cada cosa](screenshots/artwork-download.jpg) | ![Elegir en qué vistas se ven los fondos](screenshots/backgrounds.jpg) | ![Lo que ocupa el espacio de la tarjeta y de la consola](screenshots/storage.jpg) |
 | Marca lo que quieres: cuenta lo que falta y baja solo eso. No se borra nada de lo que tienes. | En la cuadrícula, la fila, la estantería o las carpetas. | Lo que pesan tus juegos y cada carpeta de `switch`, y varios juegos borrados a la vez. |
 
-| Estilos guardados | El fondo, encuadrado | Tu propio tema |
+| Estilos guardados | Encuadrado a tu gusto | Tu propio tema |
 | --- | --- | --- |
 | ![Tres estilos guardados, cada uno con un dibujo de su vista](screenshots/styles.jpg) | ![Encuadrar el fondo de un juego, con las casillas de HOME encima](screenshots/crop.jpg) | ![El editor de temas, con un HOME en pequeño que cambia mientras eliges](screenshots/theme-editor.jpg) |
-| Hasta 8: vista, orden, carátulas, colores, carpetas, fondos y animaciones de inicio. Un toque y cambia todo. | Muévelo y acércalo, con los sticks o con dos dedos, viendo dónde van los juegos y el logo. | A partir de cualquiera: colores, fondo, partículas y sonido. [Cómo se hace](docs/TEMAS.md). |
+| Hasta 8: vista, orden, carátulas, colores, carpetas, fondos y animaciones de inicio. Un toque y cambia todo. | El fondo de un juego, viendo dónde van los juegos y el logo, y cada una de sus carátulas. Se mueve y se acerca con los sticks o con dos dedos. La imagen entera se conserva. | A partir de cualquiera: colores, fondo, partículas y sonido. [Cómo se hace](docs/TEMAS.md). |
 
 - **Una sola paleta de colores** en todos los menús, con *Mis colores*, y la opción de que carátulas, carpetas y marcos sigan el color del tema.
 - **Cinco temas propios**, las charcas: con luna, dorada, con lluvia, verde y nevada. Pueden cambiar solas según la hora.
@@ -331,7 +332,7 @@ sesión de Spotify.
 
 | Proyecto | Autor | Qué viene de ahí |
 | --- | --- | --- |
-| [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) y colaboradores, entre ellos [bshurikan](https://github.com/bshurikan) | El menú en sí (GPL-3.0). Inspirado en [uLaunch](https://github.com/Xortroll/uLaunch), de Xortroll. |
+| [SwitchU](https://github.com/PoloNX/SwitchU) | [PoloNX](https://github.com/PoloNX) y colaboradores, entre ellos [bshurikan](https://github.com/bshurikan) | El menú en sí (GPL-3.0). Inspirado en [uLaunch](https://github.com/Xortroll/uLaunch), de Xortroll. Después, de bshurikan: las ideas de encuadrar las carátulas y de elegir los juegos desde la carpeta, y dos arreglos (el servicio de la hora, y un SwitchU desactivado que se actualiza). |
 | [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) | Atmosphère-NX | haze, la conexión USB (GPLv2, un programa aparte). |
 | [HomeNX](https://github.com/ad3333m/homenx) | [ad3333m](https://github.com/ad3333m) | Pantalla de bloqueo (de PowerCmptr) y su contraseña, zoom al salir de un juego, nombres personalizados, temperatura. |
 | [CardsNX](https://github.com/ad3333m/CardsNX) | [ad3333m](https://github.com/ad3333m) | Diseño del reproductor, botones de energía con Hekate, fundido a los menús del sistema, certificados HTTPS. |

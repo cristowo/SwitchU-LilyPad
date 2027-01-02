@@ -25,7 +25,7 @@ Pulsa **+** en HOME y elige **Grupos** (o **Ocultas**): se abre **Organizar HOME
 
 | Regla | |
 | --- | --- |
-| A la izquierda | Tus grupos, con cuántas cosas enseña cada uno; *Nuevo grupo*; y *Ocultas*. **L** y **R** pasan de uno a otro. |
+| A la izquierda | Tus grupos y tus carpetas, con cuántas cosas tiene cada uno; *Nuevo grupo* y *Nueva carpeta*; y *Ocultas*. **L** y **R** pasan de uno a otro. |
 | Lo que va dentro | Marca o desmarca cada carátula con **A**. |
 | Nombre, icono y borrar | **X**, o el botón *Nombre e icono*. |
 | Cambiar el orden | **Y** y luego arriba o abajo; **A** para dejarlo. Es el orden de la barra y de L y R. |
@@ -60,7 +60,8 @@ Pulsa **+** en HOME y elige **Grupos** (o **Ocultas**): se abre **Organizar HOME
 | --- | --- |
 | Un juego que está en una carpeta | En el grupo se ve suelto. En "Todo" sigue dentro de su carpeta. |
 | La carpeta entera | Se puede añadir y se abre igual. |
-| Meter o sacar juegos de una carpeta | Arrastrando, solo desde "Todo". En un grupo, soltar un juego sobre una carpeta solo cambia el orden. |
+| Meter o sacar juegos de una carpeta | En **Organizar HOME**, en la carpeta (o **Juegos**, en sus opciones): márcalos o desmárcalos. También arrastrando, solo desde "Todo": en un grupo, soltar un juego sobre una carpeta solo cambia el orden. |
+| Un juego de otra carpeta | Dice en cuál está. Al marcarlo, se mueve a esta. Al desmarcarlo, va a HOME, o a la carpeta de la que lo acabas de traer. Se aplica al cerrar la ventana. |
 
 ## Ocultar
 

@@ -1402,20 +1402,33 @@ void WiiUMenuApp::cancelSteamGridDbApply() {
             "settings.steamgriddb.cancelling", "Cancelling..."), -1.f);
 }
 
+namespace {
+SteamGridDbManager::ArtworkKind managerKindOf(GameOptionsScreen::ArtworkKind kind);
+}
+
+// The crop of a background or, with `cover`, of that one and the others it has.
 void WiiUMenuApp::openHeroCustomize(std::uint64_t titleId,
-                                    const std::string& titleName) {
+                                    const std::string& titleName,
+                                    GameOptionsScreen::ArtworkKind cover) {
+    const bool hero = cover == GameOptionsScreen::ArtworkKind::Hero;
     if (!m_heroCustomize) return;
     if (titleId == 0)
         titleId = m_gameOptionsTitleId;
     if (titleId == 0) return;
-    if (!SteamGridDbManager::hasHeroFile(titleId)) {
-        auto toast = [&](const std::string& msg) {
-            if (m_gameOptions && m_gameOptions->isActive()) m_gameOptions->requestToast(msg);
-            else if (m_folderOptions && m_folderOptions->isActive())
-                m_folderOptions->requestToast(msg);
-        };
+    auto toast = [&](const std::string& msg) {
+        if (m_gameOptions && m_gameOptions->isActive()) m_gameOptions->requestToast(msg);
+        else if (m_folderOptions && m_folderOptions->isActive())
+            m_folderOptions->requestToast(msg);
+    };
+    if (hero && !SteamGridDbManager::hasHeroFile(titleId)) {
         toast(nxui::I18n::instance().tr(
             "game.steamgriddb.hero_missing", "No hero image"));
+        return;
+    }
+    if (!hero && (!m_coverCrops.empty() || m_steamGridDbApplyFuture.valid())) return; // the one just saved is being written
+    if (!hero && m_steamGridDb.running()) {
+        toast(nxui::I18n::instance().tr(
+            "settings.steamgriddb.already_running", "A SteamGridDB operation is already running."));
         return;
     }
     std::string title = titleName;
@@ -1436,8 +1449,10 @@ void WiiUMenuApp::openHeroCustomize(std::uint64_t titleId,
         m_overlayLayer->addChild(m_heroCustomize);
     }
     m_heroCustomize->setCanvasSize(m_homeLayout.logicalW(), m_homeLayout.logicalH());
-    m_heroCustomize->show(titleId, title, m_grid ? m_grid->shownRects() : std::vector<nxui::Rect>());
-    focusManager().setFocus(m_heroCustomize.get());
+    if (hero) m_heroCustomize->show(titleId, title, m_grid ? m_grid->shownRects() : std::vector<nxui::Rect>());
+    else m_heroCustomize->showCovers(titleId, title, managerKindOf(artworkOf(titleId, cover)),
+                                     managerKindOf(artworkOf(titleId, GameOptionsScreen::ArtworkKind::SquareCover)));
+    if (m_heroCustomize->isActive()) focusManager().setFocus(m_heroCustomize.get());
 }
 
 namespace {
@@ -1839,7 +1854,8 @@ void WiiUMenuApp::syncSteamGridDb() {
 #endif
             // The tile takes the cover just chosen. A hero is also HOME's
             // background: it takes the tile only when chosen in the size tab.
-            if (result.kind == SteamGridDbManager::ArtworkKind::GridWide
+            if (result.cropped) {} // that it had already
+            else if (result.kind == SteamGridDbManager::ArtworkKind::GridWide
                 || (result.kind == SteamGridDbManager::ArtworkKind::Hero && m_gameOptions
                     && m_gameOptions->sizePreviewShown()))
                 SteamGridDbManager::setWideFace(result.titleId, result.kind);
@@ -1883,7 +1899,7 @@ void WiiUMenuApp::syncSteamGridDb() {
                 // Folder custom icon/poster: refresh cover tiles (+ enable Show
                 // cover with a square one so grid/cover styles can use it).
                 if (isFolderArt) {
-                    if (SteamGridDbManager::otherSquare(result.kind) != SteamGridDbManager::ArtworkKind::None
+                    if (!result.cropped && SteamGridDbManager::otherSquare(result.kind) != SteamGridDbManager::ArtworkKind::None
                         && !m_config.folderShowCover) {
                         m_config.folderShowCover = true;
                         queueConfigSave();
@@ -1965,7 +1981,7 @@ void WiiUMenuApp::syncSteamGridDb() {
             else if (m_settings) m_settings->requestToast(msg, 2.6f);
         };
         if (result.success) {
-            if (std::erase(m_lostArtwork, result.titleId) > 0) showLostArtwork(); // found
+            if (!result.cropped && std::erase(m_lostArtwork, result.titleId) > 0) showLostArtwork(); // found
             // A game or a folder may want another kind too; a widget has the one.
             const bool here = m_steamGridDbPicker && m_steamGridDbPicker->isActive()
                 && m_steamGridDbPicker->titleId() == result.titleId;
@@ -1979,6 +1995,8 @@ void WiiUMenuApp::syncSteamGridDb() {
                 if (here) m_steamGridDbPicker->hide();
                 toast(result.message);
             }
+        } else if (result.cropped) {
+            toast(result.message);
         } else if (result.cancelled) {
             toast(nxui::I18n::instance().tr(
                 "settings.steamgriddb.cancelled", "Artwork download cancelled."));
@@ -1988,6 +2006,13 @@ void WiiUMenuApp::syncSteamGridDb() {
             m_steamGridDbPicker->setNote(result.message);
             focusManager().setFocus(m_steamGridDbPicker.get());
         }
+    }
+
+    if (!m_coverCrops.empty() && !m_steamGridDbApplyFuture.valid() && !m_steamGridDb.running()) {
+        m_steamGridDbApplyFuture = std::async(std::launch::async, [next = m_coverCrops.front()]() {
+            return SteamGridDbManager::cropCover(next.titleId, next.kind, next.crop);
+        });
+        m_coverCrops.pop_front();
     }
 
     if (m_steamGridDbClear.valid()) {
