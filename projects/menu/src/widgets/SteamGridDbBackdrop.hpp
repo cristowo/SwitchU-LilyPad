@@ -63,6 +63,8 @@ public:
     // alone keeps GPU textures alive for crossfade reuse.
     void releaseGpuArtwork();
     void setLayoutMode(AppLayoutMode mode) { m_layoutMode = mode; }
+    // How much the backgrounds are seen, from 0 to 1: on the row, and behind tiles.
+    void setHeroOpacity(float row, float tiles) { m_rowOpacity = row; m_tilesOpacity = tiles; }
     // Flip-Grip / Rot90/270: decode heroes onto a tall canvas.
     void setPortraitBackdrop(bool portrait);
     bool portraitBackdrop() const { return m_portraitBackdrop; }
@@ -166,7 +168,7 @@ private:
                                float focusX = 0.5f, float focusY = 0.5f);
     static nxui::Rect containRect(const nxui::Texture& texture, const nxui::Rect& area,
                                   const nxui::Vec2& align);
-    bool useFullHeroOpacity() const;
+    float heroOpacity() const { return m_layoutMode == AppLayoutMode::DynamicLine ? m_rowOpacity : m_tilesOpacity; }
     void drawSet(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const;
     void drawLogo(nxui::Renderer& renderer, const ArtworkSet& set, float alpha) const;
     void startPendingDecode(std::uint64_t heroTitleId, std::uint64_t logoTitleId,
@@ -220,6 +222,7 @@ private:
     bool m_oppositeWarmCheckedPortrait = false;
     bool m_preloadPaused = false;
     AppLayoutMode m_layoutMode = AppLayoutMode::Grid;
+    float m_rowOpacity = 0.95f, m_tilesOpacity = 0.25f;
     bool m_portraitBackdrop = false;
     // Band the logo is centred in while single-row mode is active. The app
     // raises it above the folder title bubble when a folder is open.

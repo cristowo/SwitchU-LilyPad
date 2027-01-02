@@ -76,6 +76,28 @@ disco se elige en las opciones de cada juego (**X**) → *Carátulas*. El botón
 | --- | --- |
 | ![Elegir las animaciones de los cartuchos, con uno de tus juegos haciéndolas arriba](screenshots/start-options.jpg) | ![Las carátulas de un juego: un cartucho o un disco dentro de su caja, su fondo y su logo](screenshots/start-inside.jpg) |
 
+## 🎵 Música
+
+<p align="center"><img src="screenshots/players.jpg" width="100%" alt="El tocadiscos, el vinilo con su funda y el casete, en 3D"/></p>
+
+Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho. Suenan mientras navegas, en el bloqueo, y Spotify y YouTube también dentro de los juegos.
+
+| Tus canciones | Spotify | YouTube Music |
+| --- | --- | --- |
+| ![Reproductor con las canciones del menú y el temporizador](screenshots/music-songs.jpg) | ![Reproductor con una lista de Spotify](screenshots/music-spotify.jpg) | ![Reproductor con las páginas de YouTube Music](screenshots/music-youtube.jpg) |
+
+| En el bloqueo | Ajustes rápidos | Música a tu manera |
+| --- | --- | --- |
+| ![El tocadiscos en la pantalla de bloqueo](screenshots/lock-album.jpg) | ![Ajustes rápidos con la música, el brillo, la conexión USB y la energía](screenshots/quick-settings.jpg) | ![Ajustes de música: qué se ve o suena en HOME, en el bloqueo y con la pantalla apagada](screenshots/music-options.jpg) |
+
+- **YouTube Music sin cuenta**: guarda playlists públicas o pega tus enlaces en `config/SwitchU/ytmusic/links.txt`.
+- **«Confirma que no eres un bot»**: a veces YouTube responde esto y rechaza una canción. Depende de ellos y suele pasarse al cabo de un rato;
+  mientras tanto, puede que otra sí suene.
+- **Barras de espectro reales**, búsqueda, playlists y cola (**Y** mueve canciones).
+- **Temporizador** (**L3** en el reproductor): desde 15 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
+- **En el bloqueo eliges** qué se ve: tocadiscos, casete, disco o vinilo con su funda.
+- Al despertar la consola, sigue la misma canción.
+
 ## 🗂️ Grupos y carpetas
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="Con R, HOME pasa de Todo a un grupo con tus apps"/></p>
@@ -134,28 +156,6 @@ PNG, marcos de foto y tus playlists como vinilos.
 
 **Medallas** por tus horas de juego, con el registro de la propia consola.
 
-## 🎵 Música
-
-<p align="center"><img src="screenshots/players.jpg" width="100%" alt="El tocadiscos, el vinilo con su funda y el casete, en 3D"/></p>
-
-Tres fuentes en el mismo tocadiscos, ahora en 3D: muévelo con el stick derecho. Suenan mientras navegas, en el bloqueo, y Spotify y YouTube también dentro de los juegos.
-
-| Tus canciones | Spotify | YouTube Music |
-| --- | --- | --- |
-| ![Reproductor con las canciones del menú y el temporizador](screenshots/music-songs.jpg) | ![Reproductor con una lista de Spotify](screenshots/music-spotify.jpg) | ![Reproductor con las páginas de YouTube Music](screenshots/music-youtube.jpg) |
-
-| En el bloqueo | Ajustes rápidos | Música a tu manera |
-| --- | --- | --- |
-| ![El tocadiscos en la pantalla de bloqueo](screenshots/lock-album.jpg) | ![Ajustes rápidos con la música, el brillo, la conexión USB y la energía](screenshots/quick-settings.jpg) | ![Ajustes de música: qué se ve o suena en HOME, en el bloqueo y con la pantalla apagada](screenshots/music-options.jpg) |
-
-- **YouTube Music sin cuenta**: guarda playlists públicas o pega tus enlaces en `config/SwitchU/ytmusic/links.txt`.
-- **«Confirma que no eres un bot»**: a veces YouTube responde esto y rechaza una canción. Depende de ellos y suele pasarse al cabo de un rato;
-  mientras tanto, puede que otra sí suene.
-- **Barras de espectro reales**, búsqueda, playlists y cola (**Y** mueve canciones).
-- **Temporizador** (**L3** en el reproductor): desde 15 minutos, o al terminar la canción. La música baja poco a poco y, si quieres, la consola se suspende.
-- **En el bloqueo eliges** qué se ve: tocadiscos, casete, disco o vinilo con su funda.
-- Al despertar la consola, sigue la misma canción.
-
 ## 🐸 El pack de iconos LilyPad
 
 <p align="center"><img src="screenshots/icons-lilypad.jpg" width="100%" alt="Los iconos del pack LilyPad, con una rana y un nenúfar"/></p>
@@ -199,7 +199,19 @@ Medido en la consola, antes y después de los primeros cambios de este fork:
 
 En la 2.1.0, las ventanas de ajustes tardan 6–8 ms en dibujarse, en vez de 17–20 ms.
 
-¿Haces homebrew? [Cómo se hizo, y lo que no funcionó](docs/RENDIMIENTO.md).
+Y en la 2.5:
+
+| | Antes | Ahora | Cómo |
+| --- | --- | --- | --- |
+| La primera imagen de HOME, desde que arranca el menú | ~1 s | 0,2–0,6 s | Enseña HOME como lo dejaste mientras carga lo demás |
+| Las carátulas de la pantalla que dejaste | de una en una | 30–180 ms, todas juntas | Van en un solo archivo, listas para la GPU, y se leen las primeras |
+| Los iconos del menú (unos 30) | 380–700 ms | 80–150 ms | Ya escalados y teñidos, en un solo archivo |
+| El fondo de un juego | 128–200 ms | ~35 ms (hasta 300 al arrancar) | Guardado para la GPU; se leen por adelantado los vecinos |
+| Cambiar de vista | hasta 0,7 s de espera | 0,12 s como mucho | No espera a la imagen nueva: entra por el camino |
+
+Desde que pulsas HOME, la imagen suele salir en 1–1,2 s y el menú está completo a los 2 s; a veces tarda más, hasta 4 s.
+
+¿Haces homebrew? [Cómo se hizo, paso a paso, y lo que no funcionó](docs/RENDIMIENTO.md).
 
 ## 💿 Instalar
 

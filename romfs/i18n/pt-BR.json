@@ -931,7 +931,8 @@
       "logo_on_picture": "Na imagem larga é sempre igual.",
       "logo_height_desc": "Na vertical fica sempre no topo.",
       "backgrounds_show": "Mostrar os fundos",
-      "backgrounds_where": "Onde aparecem"
+      "backgrounds_where": "Onde aparecem",
+      "backgrounds_opacity": "Opacidade do fundo"
     },
     "icons": {
       "tint_color": "Cor",

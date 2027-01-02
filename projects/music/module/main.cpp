@@ -6,11 +6,13 @@
 #include "pcm_output.hpp"
 #include "download_catalog.hpp"
 #include "playlists.hpp"
+#include "granted_streams.hpp"
 #include "NXConsoleLog.h"
 #include <curl/curl.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <new>
 #include <malloc.h>
 
@@ -126,6 +128,8 @@ class Music {
     std::atomic<bool> completed{false};
     uint32_t releasedAt = 0; // a paused song let go of its stream for memory: where it was (ms + 1)
     uint64_t pausedSince = 0;
+    GrantedStreams<AudioStreamUrl> granted;
+    bool reused = false; // the song playing came from one of them
 
     // ponytail: an 8 MB heap. A paused song's stream (decoder, TLS, threads)
     // goes, and the song shows paused where it was; play opens it there again.
@@ -362,6 +366,7 @@ class Music {
         core.publishQueue(index, queue.size(), milliseconds());
         core.publishPlaybackState(SwitubePlaybackState_Buffering, 0, track.durationMs, milliseconds());
         AudioStreamUrl stream;
+        reused = false;
         if (track.id.starts_with("native:") || track.id.starts_with("switube:")) {
             const bool native = track.id.starts_with("native:");
             stream.url = downloadedTrackPath(track.id.substr(native ? 7 : 8),
@@ -369,8 +374,15 @@ class Music {
             if (stream.url.empty()) throw std::runtime_error("Download no longer on SD card");
         } else {
             ensureNetwork();
-            if (!client.resolveAudioStream(track.id, stream) || !stream.url.starts_with("https://"))
-                throw std::runtime_error(client.refused() ? "refused" : "Stream unavailable");
+            if (const auto* kept = granted.find(track.id, std::time(nullptr), track.durationMs)) {
+                stream = *kept;
+                reused = true;
+                nxlog::push("[stream] the link it already had");
+            } else {
+                if (!client.resolveAudioStream(track.id, stream) || !stream.url.starts_with("https://"))
+                    throw std::runtime_error(client.refused() ? "refused" : "Stream unavailable");
+                granted.keep(track.id, stream);
+            }
         }
         if (!openAudio()) throw std::runtime_error("Audio output unavailable");
         player.play(stream.url, stream.approxDurationMs ? stream.approxDurationMs : track.durationMs, stream.contentLength);
@@ -406,8 +418,12 @@ class Music {
             refusals = 0;
             return false;
         }
-        nxlog::pushf("[stream] refused: another guest (%u)", refusals);
-        client.forgetVisitor();
+        if (reused) { // only its old link: a new one
+            nxlog::pushf("[stream] its link no longer works (%u)", refusals);
+        } else {
+            nxlog::pushf("[stream] refused: another guest (%u)", refusals);
+            client.forgetVisitor();
+        }
         reopen(reached);
         return true;
     }
@@ -658,6 +674,7 @@ public:
                 auto error = player.takeError();
                 if (error == "std::bad_alloc") error = outOfMemory();
                 if (const auto at = player.getPositionMs()) reached = at;
+                if (!error.empty() && index < queue.size()) granted.forget(queue[index].id);
                 if (!error.empty() && !retryRefused(error)) core.publishBrowseError(generation, error, milliseconds());
             } catch (const std::bad_alloc&) {
                 core.publishBrowseError(generation, outOfMemory(), milliseconds());

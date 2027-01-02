@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <span>
 
@@ -221,6 +222,10 @@ constexpr unsigned hiddenHomeViews(unsigned hidden) {
 }
 // Where the games' backgrounds are seen: the views' bits, and that of the open folders.
 inline constexpr int kFolderBackground = 0b1000, kEveryBackground = 0b1111;
+// How much they are seen in each, in %, in the order of those bits.
+inline constexpr int kBackgroundPlaces = 4, kLeastOpacity = 10;
+using BackgroundOpacity = std::array<int, kBackgroundPlaces>;
+inline constexpr BackgroundOpacity kUsualOpacity{25, 95, 25, 25};
 // Where changing the view goes from one: itself when there is no other.
 // (A card case has no shelves of its own.)
 constexpr HomeView nextHomeView(HomeView from, unsigned hidden, bool shelves) {

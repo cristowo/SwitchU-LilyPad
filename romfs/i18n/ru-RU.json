@@ -931,7 +931,8 @@
       "logo_on_picture": "На широкой картинке он всегда одинаков.",
       "logo_height_desc": "В вертикальном положении он всегда сверху.",
       "backgrounds_show": "Показывать фоны",
-      "backgrounds_where": "Где они видны"
+      "backgrounds_where": "Где они видны",
+      "backgrounds_opacity": "Непрозрачность фона"
     },
     "icons": {
       "tint_color": "Цвет",

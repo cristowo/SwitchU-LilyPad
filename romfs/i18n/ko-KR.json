@@ -1296,7 +1296,8 @@
       "logo_on_picture": "가로 이미지에서는 항상 같습니다.",
       "logo_height_desc": "세로로 들면 항상 위에 있습니다.",
       "backgrounds_show": "배경 표시",
-      "backgrounds_where": "표시할 곳"
+      "backgrounds_where": "표시할 곳",
+      "backgrounds_opacity": "배경 불투명도"
     },
     "badge": {
       "icons": "아이콘",

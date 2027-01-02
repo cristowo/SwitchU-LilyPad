@@ -1296,7 +1296,8 @@
       "logo_on_picture": "横長の画像の上では常に同じです。",
       "logo_height_desc": "縦持ちでは常に上に表示します。",
       "backgrounds_show": "背景を表示",
-      "backgrounds_where": "表示する場所"
+      "backgrounds_where": "表示する場所",
+      "backgrounds_opacity": "背景の不透明度"
     },
     "badge": {
       "icons": "アイコン",

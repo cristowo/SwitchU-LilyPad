@@ -116,6 +116,10 @@ void readLook(const nlohmann::json& j, HomeLook& look) {
         drop(row, homeViewBit(HomeView::Row));
         drop(folders, kFolderBackground);
     }
+    look.backgroundOpacity = kUsualOpacity;
+    if (auto it = j.find("backgroundOpacity"); it != j.end() && it->is_array())
+        for (std::size_t i = 0; i < look.backgroundOpacity.size() && i < it->size(); ++i)
+            if ((*it)[i].is_number_integer()) look.backgroundOpacity[i] = std::clamp((*it)[i].get<int>(), kLeastOpacity, 100);
     int logo = static_cast<int>(look.logoPlace), height = static_cast<int>(look.logoHeight);
     number("logoPlace", logo, 0, kLogoPlaces - 1);
     number("logoHeight", height, 0, kLogoHeights - 1);
@@ -185,6 +189,7 @@ void writeLook(nlohmann::json& j, const HomeLook& look) {
     j["themeColors"] = look.themeColors;
     j["iconContrastAdapt"] = look.iconContrastAdapt;
     j["backgrounds"] = look.backgrounds;
+    j["backgroundOpacity"] = look.backgroundOpacity;
     j["steamGridDbShowLogoInDynamicLine"] = look.steamGridDbShowLogoInDynamicLine;
     j["logoPlace"] = static_cast<int>(look.logoPlace);
     j["logoHeight"] = static_cast<int>(look.logoHeight);

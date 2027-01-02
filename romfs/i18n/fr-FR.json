@@ -1229,7 +1229,8 @@
       "logo_on_picture": "Sur l'image large, c'est toujours pareil.",
       "logo_height_desc": "À la verticale, il est toujours en haut.",
       "backgrounds_show": "Afficher les fonds",
-      "backgrounds_where": "Où ils s'affichent"
+      "backgrounds_where": "Où ils s'affichent",
+      "backgrounds_opacity": "Opacité du fond"
     },
     "accessibility": {
       "fullscreen_preview": "Aperçu plein écran",

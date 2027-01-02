@@ -69,6 +69,7 @@ struct HomeLook {
     // (Theme > Options). Default on — matches pre-PoloNX enjoyment.
     bool iconContrastAdapt = true;
     int backgrounds = kEveryBackground; // where the games have theirs behind them
+    BackgroundOpacity backgroundOpacity = kUsualOpacity;
     bool steamGridDbShowLogoInDynamicLine = true;
     LogoPlace logoPlace = LogoPlace::Usual;
     LogoHeight logoHeight = LogoHeight::Near;

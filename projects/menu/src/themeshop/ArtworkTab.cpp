@@ -82,8 +82,9 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     SettingItem where;
     where.type = ItemType::Toggle;
     where.label = i18n.tr("themeshop.options.backgrounds_where", "Where they are seen");
-    where.options = {i18n.tr("page_tools.view_grid", "Grid"), i18n.tr("page_tools.view_row", "One row"),
+    const std::array<std::string, kBackgroundPlaces> places = {i18n.tr("page_tools.view_grid", "Grid"), i18n.tr("page_tools.view_row", "One row"),
                      i18n.tr("game.view_cartridges", "Shelf"), i18n.tr("themeshop.tabs.folders", "Folders")};
+    where.options.assign(places.begin(), places.end());
     where.checkGlyphs = {0xE8F0, 0xE3F4, 0xE623, 0xE2C7}; // (the view button's)
     where.intVal = screen.m_backgrounds;
     where.onChange = [change](SettingItem& self) { change(self.intVal); };
@@ -136,16 +137,35 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
                                   : 16.f / 9.f;
         const float w = std::min(area.width, area.height * aspect), h = w / aspect;
         const nxui::Rect box{area.x + (area.width - w) * 0.5f, area.y + (area.height - h) * 0.5f, w, h};
-        if (hero) ren.drawTextureRounded(hero, box, 12.f, nxui::Color::white().withAlpha(opacity));
+        if (hero) {
+            ren.drawRoundedRect(box, theme.background.withAlpha(opacity), 12.f);
+            ren.drawTextureRounded(hero, box, 12.f, nxui::Color::white().withAlpha(static_cast<float>(screen.m_opacityShown) * 0.01f * opacity));
+        }
         else ren.drawRoundedRect(box, theme.textSecondary.withAlpha(0.14f * opacity), 12.f);
     };
     blur.onChange = [&screen](SettingItem& self) {
+        screen.m_opacityShown = 100;
         screen.m_steamGridDbHeroBlur = std::clamp(
             static_cast<int>(std::lround(self.floatVal * 10.f)), 0, 10);
         if (screen.m_steamGridDbHeroBlurCb)
             screen.m_steamGridDbHeroBlurCb(screen.m_steamGridDbHeroBlur);
     };
     tab.items.push_back(std::move(blur));
+
+    addSection(i18n.tr("themeshop.options.backgrounds_opacity", "Opacity of the background"));
+    for (std::size_t i = 0; i < places.size(); ++i) { // in %, right under the preview
+        SettingItem seen;
+        seen.type = ItemType::Slider;
+        seen.label = places[i];
+        seen.floatVal = seen.anim01 = static_cast<float>(screen.m_backgroundOpacity[i]) * 0.01f;
+        seen.onChange = [&screen, i](SettingItem& self) {
+            const int value = std::clamp(static_cast<int>(std::lround(self.floatVal * 100.f)), kLeastOpacity, 100);
+            self.floatVal = self.anim01 = static_cast<float>(value) * 0.01f;
+            screen.m_backgroundOpacity[i] = screen.m_opacityShown = value;
+            if (screen.m_backgroundOpacityCb) screen.m_backgroundOpacityCb(screen.m_backgroundOpacity);
+        };
+        tab.items.push_back(std::move(seen));
+    }
 
     group(OnHome);
 
@@ -335,13 +355,15 @@ ThemeShopScreen::Tab themeshop::tabs::ArtworkTab::build(ThemeShopScreen& screen)
     tab.onUpdate = [&screen, homeIndex, getIndex, lostIndex, kindsIndex, keyIndex, lost = ThemeShopScreen::LostGames{},
                     counted = -1, countedFor = steamgriddb::ScrapeKinds{}](ThemeShopScreen::Tab& current, TabbedOverlayScreen&) mutable {
         auto& i18n = nxui::I18n::instance();
-        // homeIndex: whether they show; then where, quality, blur
+        // homeIndex: whether they show; then where, quality, blur, and the opacities with their title
         SettingItem* home = &current.items[homeIndex];
         home[0].boolVal = screen.m_backgrounds != 0;
         home[1].intVal = screen.m_backgrounds;
         home[1].checkColumns = screen.isPortraitCanvas() ? 2 : 4; // (upright, their names do not fit in one line)
         home[1].extraHeight = 54.f * static_cast<float>(home[1].linesOfChecks());
         home[2].enabled = home[3].enabled = screen.m_backgrounds != 0;
+        home[4].hidden = screen.m_backgrounds == 0;
+        for (int i = 0; i < kBackgroundPlaces; ++i) home[5 + i].hidden = !(screen.m_backgrounds & (1 << i));
 
         if (lost != screen.m_steamGridDbLost) {
             const auto at = current.items.begin() + static_cast<std::ptrdiff_t>(lostIndex);

@@ -89,6 +89,7 @@
 #include <vector>
 #include <mutex>
 #include <atomic>
+#include <bit>
 #include <cstdlib>
 #include <future>
 #include <map>
@@ -299,10 +300,15 @@ private:
     void placeFolderHeader(const nxui::Rect& panel);
     void syncSteamGridDbLogoArea();
     bool heroesHere() const { // the games' backgrounds, in what is on screen
-        if (m_openFolderId != 0) return (m_config.backgrounds & kFolderBackground) != 0;
-        const bool row = presentationLayoutMode() == AppLayoutMode::DynamicLine;
-        return (m_config.backgrounds & homeViewBit(row ? HomeView::Row : slotsView())) != 0;
+        return (m_config.backgrounds & (1 << backgroundPlace())) != 0;
     }
+    int backgroundPlace() const { // of those of the config: a view, or the open folder
+        if (m_openFolderId != 0) return std::countr_zero(static_cast<unsigned>(kFolderBackground));
+        const bool row = presentationLayoutMode() == AppLayoutMode::DynamicLine;
+        return static_cast<int>(row ? HomeView::Row : slotsView());
+    }
+    // A strong one takes the place of the theme's: what goes over it is coloured for it.
+    bool strongHeroHere() const { return m_config.backgroundOpacity[static_cast<std::size_t>(backgroundPlace())] >= 50; }
     bool logosOn() const { return m_config.steamGridDbShowLogoInDynamicLine; }
     bool logoOnPicture() const { // a game without a wide one has it where it usually goes
         return logosOn() && m_config.logoPlace == LogoPlace::Picture && m_config.rowOpens

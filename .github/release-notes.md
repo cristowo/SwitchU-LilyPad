@@ -31,7 +31,7 @@ New ways for a game to start, every picture in one go, the SD card over USB, and
 
 ### Faster and fixed
 
-- **Back to HOME from a game**: the first picture takes 0.3 to 0.6 s on our console, and the covers you left are already there.
+- **Back to HOME from a game**: its first picture comes up 0.2 to 0.6 s after the menu starts (about 1 s after pressing HOME, on our console), and the covers you left are already there.
 - **Covers, icons and backgrounds** are kept ready to draw, and covers and backgrounds use a quarter of the memory. The first time, the menu prepares them while you do nothing.
 - **Changing view** no longer gets stuck.
 - **The preview of a cartridge** is the same one you then see on HOME.
@@ -78,7 +78,7 @@ Más formas de iniciar un juego, todas las imágenes de una vez, la SD por USB y
 
 ### Más rápido y arreglado
 
-- **Al volver a HOME desde un juego**, la primera imagen tarda de 0,3 a 0,6 s en nuestra consola, y las carátulas que dejaste ya están ahí.
+- **Al volver a HOME desde un juego**, la primera imagen sale de 0,2 a 0,6 s después de arrancar el menú (cerca de 1 s desde que pulsas HOME, en nuestra consola), y las carátulas que dejaste ya están ahí.
 - **Las carátulas, los iconos y los fondos** se guardan listos para dibujar, y las carátulas y los fondos ocupan la cuarta parte de la memoria. La primera vez, el menú los prepara mientras no haces nada.
 - **Cambiar de vista** ya no se queda pegado.
 - **La vista previa de un cartucho** es la misma que después ves en HOME.

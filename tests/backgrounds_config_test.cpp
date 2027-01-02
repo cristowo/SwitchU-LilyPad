@@ -61,6 +61,21 @@ int main() {
         assert(again.backgrounds == places && again.looks[0].look.backgrounds == kEveryBackground - places);
     }
 
+    // How much they are seen: as always for who never chose it, in range, and each style its own.
+    assert(of("{}").backgroundOpacity == kUsualOpacity && of(R"({"looks":[{"name":"a"}]})").looks[0].look.backgroundOpacity == kUsualOpacity);
+    assert((of(R"({"backgroundOpacity":[0,500,"x"]})").backgroundOpacity == BackgroundOpacity{kLeastOpacity, 100, 25, 25}));
+    assert(of(R"({"backgroundOpacity":7})").backgroundOpacity == kUsualOpacity);
+    {
+        AppConfig c;
+        c.backgroundOpacity = {40, 60, 80, 100};
+        c.looks.push_back({"a", HomeLook{}, HomeView::Grid});
+        c.looks[0].look.backgroundOpacity = {10, 20, 30, 50};
+        assert(c.save());
+        AppConfig again;
+        assert(again.load());
+        assert(again.backgroundOpacity == c.backgroundOpacity && again.looks[0].look == c.looks[0].look);
+    }
+
     { // a style from before it kept them has those in use, and then its own
         AppConfig c = of(R"({"launchMotions":[[8,13],[4,5],[8],[9,11]],"launchClose":2,"looks":[{"name":"a"},
             {"name":"b","launchMotions":[[1],[1],[99],"x"],"launchClose":7}]})");

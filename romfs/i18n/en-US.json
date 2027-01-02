@@ -1213,7 +1213,8 @@
       "logo_on_picture": "On the wide picture it is always the same.",
       "logo_height_desc": "Held upright it is always at the top.",
       "backgrounds_show": "Show the backgrounds",
-      "backgrounds_where": "Where they are seen"
+      "backgrounds_where": "Where they are seen",
+      "backgrounds_opacity": "Opacity of the background"
     },
     "badge": {
       "icons": "Icons",

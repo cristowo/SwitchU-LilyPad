@@ -800,6 +800,7 @@ void WiiUMenuApp::syncArtworkSettings() {
                                      m_config.steamGridDbHeroQuality,
                                      m_config.steamGridDbHeroBlur,
                                      steamGridDbScanKinds());
+    m_themeShop->setBackgroundOpacity(m_config.backgroundOpacity);
 }
 
 void WiiUMenuApp::countArtwork() {
@@ -2743,6 +2744,10 @@ void WiiUMenuApp::createThemeShop() {
         m_config.backgrounds = places;
         queueConfigSave();
         refreshBackdropPlaces();
+    });
+    m_themeShop->onBackgroundOpacityChange([this](const BackgroundOpacity& opacity) {
+        m_config.backgroundOpacity = opacity;
+        queueConfigSave();
     });
     m_themeShop->onSteamGridDbLogoInLineChange([this](bool enabled) {
         m_config.steamGridDbShowLogoInDynamicLine = enabled;
@@ -4977,11 +4982,8 @@ void WiiUMenuApp::applyHomeChrome() {
 
 void WiiUMenuApp::updateHeroAwareChrome(bool force) {
     HeroChromeAdapt desired = HeroChromeAdapt::Off;
-    // Full-opacity heroes are single-row only; dimmed grid heroes leave chrome alone.
-    const bool fullHeroContext =
-        presentationLayoutMode() == AppLayoutMode::DynamicLine;
-
-    if (fullHeroContext && m_steamGridDbBackdrop
+    // Faint heroes leave chrome alone.
+    if (strongHeroHere() && m_steamGridDbBackdrop
         && m_steamGridDbBackdrop->hasDisplayedHero()) {
         const float luma = m_steamGridDbBackdrop->displayedHeroLuminance();
         if (luma >= 0.f) {
@@ -5546,11 +5548,11 @@ void WiiUMenuApp::rematchIconPackTintsToTheme(bool syncSidebar) {
 }
 
 void WiiUMenuApp::syncColourIconContrast() {
-    // Single-row + hero: colour icons follow HOME chrome (same light/dark flip
-    // as mono glyphs). No hero / grid: authored colour, optionally HSL-shifted
+    // Strong hero: colour icons follow HOME chrome (same light/dark flip
+    // as mono glyphs). No hero / faint: authored colour, optionally HSL-shifted
     // when custom tint is on. Theme > Options arms the feature.
     const bool fullHero =
-        presentationLayoutMode() == AppLayoutMode::DynamicLine
+        strongHeroHere()
         && m_steamGridDbBackdrop
         && m_steamGridDbBackdrop->hasDisplayedHero();
     const bool adaptColour = m_config.iconContrastAdapt && fullHero;

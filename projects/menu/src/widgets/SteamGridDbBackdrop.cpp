@@ -707,11 +707,6 @@ float SteamGridDbBackdrop::sampleLuminance(const DecodedImage& image) {
     return count > 0 ? static_cast<float>(sum / count) : -1.f;
 }
 
-bool SteamGridDbBackdrop::useFullHeroOpacity() const {
-    // Full-opacity heroes are single-row only; folder grid stays dimmed.
-    return m_layoutMode == AppLayoutMode::DynamicLine;
-}
-
 const nxui::Texture* SteamGridDbBackdrop::displayedHero() const {
     if (!m_enabled || !isVisible())
         return nullptr;
@@ -957,8 +952,7 @@ void SteamGridDbBackdrop::drawSet(nxui::Renderer& renderer,
     const nxui::Rect screen = rect();
 
     if (set.hasHero && set.hero.valid()) {
-        const bool fullHero = useFullHeroOpacity();
-        const float heroAlpha = fullHero ? 0.94f : 0.24f;
+        const float heroAlpha = heroOpacity();
         // Decode already applied per-title crop onto the hero canvas — stretch
         // to the screen rect (center) so we do not double-bias the focus.
         renderer.pushClipRect(screen);
@@ -966,11 +960,13 @@ void SteamGridDbBackdrop::drawSet(nxui::Renderer& renderer,
                              nxui::Color::white().withAlpha(alpha * heroAlpha));
         renderer.popClipRect();
         // Soft bottom scrim so chrome stays legible over bright/dark heroes.
-        if (fullHero) {
+        // None over a faint one.
+        const float scrim = alpha * std::clamp((heroAlpha - 0.25f) / 0.7f, 0.f, 1.f);
+        if (scrim > 0.f) {
             renderer.drawGradientRect(
                 screen,
-                nxui::Color(0.f, 0.f, 0.f, 0.04f * alpha),
-                nxui::Color(0.f, 0.f, 0.f, 0.46f * alpha));
+                nxui::Color(0.f, 0.f, 0.f, 0.04f * scrim),
+                nxui::Color(0.f, 0.f, 0.f, 0.46f * scrim));
         }
     }
 

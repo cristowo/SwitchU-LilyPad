@@ -931,7 +931,8 @@
       "logo_on_picture": "Auf dem breiten Bild ist es immer gleich.",
       "logo_height_desc": "Hochkant ist es immer oben.",
       "backgrounds_show": "Hintergründe anzeigen",
-      "backgrounds_where": "Wo sie zu sehen sind"
+      "backgrounds_where": "Wo sie zu sehen sind",
+      "backgrounds_opacity": "Deckkraft des Hintergrunds"
     },
     "icons": {
       "tint_color": "Farbe",

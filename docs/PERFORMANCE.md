@@ -11,13 +11,16 @@ On one console, with about 150 titles and a nearly full card. Yours will give ot
 
 | | Before | Now |
 | --- | --- | --- |
-| First picture of HOME, back from a game | 1.02–1.03 s | 0.28–0.63 s |
-| The icons of the menu (about 30) | 380–700 ms | 80–120 ms |
-| The covers of the screen you left | one by one | 30–120 ms, all together |
-| The background of a game, decoded | 128–200 ms | 26–90 ms |
+| First picture of HOME, back from a game, since the menu starts | 1.02–1.03 s | 0.2–0.6 s |
+| The icons of the menu (about 30) | 380–700 ms | 80–150 ms |
+| The covers of the screen you left | one by one | 30–180 ms, all together |
+| The background of a game, decoded | 128–200 ms | ~35 ms (up to 300 while starting) |
 | Changing view | up to 0.7 s waiting | 0.12 s of waiting at most |
 
 The last row is the limit set in the code, not a measurement. The others come from `menu.log`.
+
+The menu does not start when HOME is pressed: first the game lets go of the screen and the system opens it, usually 0.7 to 1 s (at times, 3). Counting
+from the button, the picture usually comes up in 1–1.2 s and the menu is complete at 2 s. To measure it, match `daemon.log` and `menu.log` by their `tick_ms`.
 
 ## Why it is hard
 

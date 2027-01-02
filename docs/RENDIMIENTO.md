@@ -11,13 +11,16 @@ En una consola, con unos 150 títulos y la tarjeta casi llena. En la tuya saldr�
 
 | | Antes | Ahora |
 | --- | --- | --- |
-| Primera imagen de HOME al volver de un juego | 1,02–1,03 s | 0,28–0,63 s |
-| Los iconos del menú (unos 30) | 380–700 ms | 80–120 ms |
-| Las carátulas de la pantalla que dejaste | de una en una | 30–120 ms, todas juntas |
-| El fondo de un juego, descodificado | 128–200 ms | 26–90 ms |
+| Primera imagen de HOME al volver de un juego, desde que arranca el menú | 1,02–1,03 s | 0,2–0,6 s |
+| Los iconos del menú (unos 30) | 380–700 ms | 80–150 ms |
+| Las carátulas de la pantalla que dejaste | de una en una | 30–180 ms, todas juntas |
+| El fondo de un juego, descodificado | 128–200 ms | ~35 ms (hasta 300 al arrancar) |
 | Cambiar de vista | hasta 0,7 s de espera | 0,12 s de espera como mucho |
 
 La última fila es el límite puesto en el código, no una medición. Las demás salen de `menu.log`.
+
+El menú no arranca al pulsar HOME: antes, el juego suelta la pantalla y el sistema lo abre, y eso suele llevar de 0,7 a 1 s (a veces, 3). Contando
+desde el botón, la imagen suele salir en 1–1,2 s y el menú está completo a los 2 s. Para medirlo se cruzan `daemon.log` y `menu.log` por su `tick_ms`.
 
 ## Por qué cuesta
 

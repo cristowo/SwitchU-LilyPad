@@ -12228,6 +12228,11 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
             m_frameTapLightActive || m_config.batterySaver
             || (paceWindow && app().input().hasUserActivity()));
         m_steamGridDbBackdrop->tendBakes(dt, app().input().hasUserActivity());
+        const auto seen = [this](int place) {
+            return static_cast<float>(m_config.backgroundOpacity[static_cast<std::size_t>(place)]) * 0.01f;
+        };
+        m_steamGridDbBackdrop->setHeroOpacity(seen(static_cast<int>(HomeView::Row)),
+            seen(m_openFolderId != 0 ? backgroundPlace() : static_cast<int>(slotsView())));
         // Hero decode finishes async — re-check contrast when art lands/clears.
         updateHeroAwareChrome();
     }

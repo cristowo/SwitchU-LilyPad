@@ -966,7 +966,8 @@
       "logo_on_picture": "En la imagen ancha siempre va igual.",
       "logo_height_desc": "En vertical va siempre arriba.",
       "backgrounds_show": "Mostrar los fondos",
-      "backgrounds_where": "Dónde se ven"
+      "backgrounds_where": "Dónde se ven",
+      "backgrounds_opacity": "Opacidad del fondo"
     },
     "shelf_installed": "Instalados",
     "shelf_shop": "Tienda"

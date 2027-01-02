@@ -78,6 +78,29 @@ inside is in the options of each game (**X**) → *Artwork*. The button beside i
 | --- | --- |
 | ![Choosing the animations of cartridges, with one of your games playing them above](screenshots/start-options.jpg) | ![The artwork of a game: a cartridge or a disc inside its box, its background and its logo](screenshots/start-inside.jpg) |
 
+## 🎵 Music
+
+<p align="center"><img src="screenshots/players.jpg" width="100%" alt="The turntable, the record with its sleeve and the cassette, in 3D"/></p>
+
+Three sources on the same turntable, now in 3D: move it with the right stick. They play while you browse and on the lock screen, and
+Spotify and YouTube also inside games.
+
+| Your songs | Spotify | YouTube Music |
+| --- | --- | --- |
+| ![The player with the menu's songs and the sleep timer](screenshots/music-songs.jpg) | ![The player with a Spotify list](screenshots/music-spotify.jpg) | ![The player with the pages of YouTube Music](screenshots/music-youtube.jpg) |
+
+| On the lock screen | Quick settings | Music your way |
+| --- | --- | --- |
+| ![The turntable on the lock screen](screenshots/lock-album.jpg) | ![Quick settings with music, brightness, the USB connection and power](screenshots/quick-settings.jpg) | ![Music settings: what is shown or plays on HOME, when locked and with the screen off](screenshots/music-options.jpg) |
+
+- **YouTube Music with no account**: save public playlists or paste your links in `config/SwitchU/ytmusic/links.txt`.
+- **"Confirm you're not a bot"**: YouTube sometimes says this and refuses a song. It is up to them and usually goes away after a while; another
+  song may play meanwhile.
+- **Real spectrum bars**, search, playlists and a queue (**Y** moves songs).
+- **Sleep timer** (**L3** in the player): from 15 minutes, or when the song ends. The music fades out and, if you want, the console sleeps.
+- **You choose what the lock screen shows**: turntable, cassette, disc or a record with its sleeve.
+- When the console wakes up, the same song goes on.
+
 ## 🗂️ Groups and folders
 
 <p align="center"><img src="screenshots/groups.jpg" width="100%" alt="With R, HOME goes from All to a group with your apps"/></p>
@@ -136,29 +159,6 @@ own PNG, photo frames and your playlists as records.
 
 **Medals** for your hours of play, taken from the console's own records.
 
-## 🎵 Music
-
-<p align="center"><img src="screenshots/players.jpg" width="100%" alt="The turntable, the record with its sleeve and the cassette, in 3D"/></p>
-
-Three sources on the same turntable, now in 3D: move it with the right stick. They play while you browse and on the lock screen, and
-Spotify and YouTube also inside games.
-
-| Your songs | Spotify | YouTube Music |
-| --- | --- | --- |
-| ![The player with the menu's songs and the sleep timer](screenshots/music-songs.jpg) | ![The player with a Spotify list](screenshots/music-spotify.jpg) | ![The player with the pages of YouTube Music](screenshots/music-youtube.jpg) |
-
-| On the lock screen | Quick settings | Music your way |
-| --- | --- | --- |
-| ![The turntable on the lock screen](screenshots/lock-album.jpg) | ![Quick settings with music, brightness, the USB connection and power](screenshots/quick-settings.jpg) | ![Music settings: what is shown or plays on HOME, when locked and with the screen off](screenshots/music-options.jpg) |
-
-- **YouTube Music with no account**: save public playlists or paste your links in `config/SwitchU/ytmusic/links.txt`.
-- **"Confirm you're not a bot"**: YouTube sometimes says this and refuses a song. It is up to them and usually goes away after a while; another
-  song may play meanwhile.
-- **Real spectrum bars**, search, playlists and a queue (**Y** moves songs).
-- **Sleep timer** (**L3** in the player): from 15 minutes, or when the song ends. The music fades out and, if you want, the console sleeps.
-- **You choose what the lock screen shows**: turntable, cassette, disc or a record with its sleeve.
-- When the console wakes up, the same song goes on.
-
 ## 🐸 The LilyPad icon pack
 
 <p align="center"><img src="screenshots/icons-lilypad.jpg" width="100%" alt="The icons of the LilyPad pack, with a frog and a water lily"/></p>
@@ -202,7 +202,19 @@ Measured on the console, before and after this fork's first changes:
 
 In 2.1.0, the settings windows take 6–8 ms to draw, instead of 17–20 ms.
 
-Do you make homebrew? [How it was done, and what did not work](docs/PERFORMANCE.md).
+And in 2.5:
+
+| | Before | Now | How |
+| --- | --- | --- | --- |
+| First picture of HOME, since the menu starts | ~1 s | 0.2–0.6 s | It shows HOME as you left it while the rest loads |
+| The covers of the screen you left | one by one | 30–180 ms, all together | In a single file, ready for the GPU, and read first |
+| The icons of the menu (about 30) | 380–700 ms | 80–150 ms | Already scaled and tinted, in a single file |
+| The background of a game | 128–200 ms | ~35 ms (up to 300 while starting) | Kept for the GPU; those beside it are read ahead |
+| Changing view | up to 0.7 s waiting | 0.12 s at most | It does not wait for the new picture, which comes in on the way |
+
+Since you press HOME, the picture usually comes up in 1–1.2 s and the menu is complete at 2 s; at times it takes longer, up to 4 s.
+
+Do you make homebrew? [How it was done, step by step, and what did not work](docs/PERFORMANCE.md).
 
 ## 💿 Install
 

@@ -111,6 +111,11 @@ public:
     void onRowShapeChange(std::function<void(RowShape)> cb) { m_rowShapeCb = std::move(cb); }
     // The Artwork tab (SteamGridDB), and the logo switch of the row view.
     void onBackgroundsChange(IntCb cb) { m_backgroundsCb = std::move(cb); } // (the bits of the config)
+    void setBackgroundOpacity(const BackgroundOpacity& opacity) {
+        m_backgroundOpacity = opacity;
+        m_opacityShown = 100;
+    }
+    void onBackgroundOpacityChange(std::function<void(const BackgroundOpacity&)> cb) { m_backgroundOpacityCb = std::move(cb); }
     void onSteamGridDbLogoInLineChange(BoolCb cb) {
         m_steamGridDbLogoInLineCb = std::move(cb);
     }
@@ -568,6 +573,7 @@ private:
     std::function<void(const switchu::sidebar::StripSetup&)> m_homeStripCb;
     std::function<void(RowShape)> m_rowShapeCb;
     IntCb m_backgroundsCb;
+    std::function<void(const BackgroundOpacity&)> m_backgroundOpacityCb;
     BoolCb m_steamGridDbLogoInLineCb;
     IntCb m_steamGridDbHeroQualityCb;
     IntCb m_steamGridDbHeroBlurCb;
@@ -637,6 +643,8 @@ private:
     std::function<const LaunchSample*()> m_launchSampleCb;
     std::function<void(const ShellColors&)> m_shellColorsCb;
     int m_backgrounds = kEveryBackground;
+    BackgroundOpacity m_backgroundOpacity = kUsualOpacity;
+    int m_opacityShown = 100; // in the preview: whole, until one of them is moved
     bool m_steamGridDbShowLogoInDynamicLine = true;
     int m_steamGridDbHeroQuality = 2;
     int m_steamGridDbHeroBlur = 0;

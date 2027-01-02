@@ -1296,7 +1296,8 @@
       "logo_on_picture": "在宽图上始终不变。",
       "logo_height_desc": "竖屏时始终在顶部。",
       "backgrounds_show": "显示背景",
-      "backgrounds_where": "显示位置"
+      "backgrounds_where": "显示位置",
+      "backgrounds_opacity": "背景不透明度"
     },
     "badge": {
       "icons": "图标",

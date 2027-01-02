@@ -931,7 +931,8 @@
       "logo_on_picture": "Op de brede afbeelding is dit altijd gelijk.",
       "logo_height_desc": "Rechtop staat het altijd bovenaan.",
       "backgrounds_show": "Achtergronden tonen",
-      "backgrounds_where": "Waar ze te zien zijn"
+      "backgrounds_where": "Waar ze te zien zijn",
+      "backgrounds_opacity": "Dekking van de achtergrond"
     },
     "icons": {
       "tint_color": "Kleur",

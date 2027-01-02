@@ -1296,7 +1296,8 @@
       "logo_on_picture": "A széles képen mindig ugyanolyan.",
       "logo_height_desc": "Álló helyzetben mindig felül van.",
       "backgrounds_show": "Hátterek megjelenítése",
-      "backgrounds_where": "Hol láthatók"
+      "backgrounds_where": "Hol láthatók",
+      "backgrounds_opacity": "A háttér átlátszatlansága"
     },
     "badge": {
       "icons": "Ikonok",
